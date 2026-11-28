@@ -34,7 +34,7 @@ export default function OficinaConversasPage() {
     if (!oficina?.id || !user?.id) return;
     (async () => {
       const { data: msgs } = await supabase.from('mensagens')
-        .select('solicitacao_id, pagador_id, remetente_id, texto, tipo, lida, created_at')
+        .select('solicitacao_id, pagador_id, remetente_id, texto, tipo, lida, da_oficina, created_at')
         .eq('oficina_id', oficina.id).order('created_at', { ascending: false }).limit(1000);
       const porConversa = new Map<string, Conversa>();
       for (const m of (msgs || []) as any[]) {
@@ -44,7 +44,8 @@ export default function OficinaConversasPage() {
           c = { solicitacaoId: m.solicitacao_id, pagadorId: m.pagador_id, ultima: { texto: m.texto, tipo: m.tipo, created_at: m.created_at, minha: m.remetente_id === user.id }, novas: 0, carro: '', placa: '', cliente: '', numero: null };
           porConversa.set(chave, c);
         }
-        if (!m.lida && m.remetente_id !== user.id) c.novas++;
+        // nova = do lado do motorista e nao lida (mensagem de colega nao conta: B4 28/11)
+        if (!m.lida && !m.da_oficina && m.remetente_id !== user.id) c.novas++;
       }
       const ids = Array.from(new Set(Array.from(porConversa.values()).map((c) => c.solicitacaoId)));
       const fora = new Set<string>();

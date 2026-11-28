@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../../lib/auth-context';
+import SemPermissaoEquipe from '../../components/oficina/SemPermissaoEquipe';
+import { cargoDaConta } from '../../lib/permissoes-oficina';
 import { cotacaoDoPedido, uuidOuNulo } from '../../lib/pecas';
 import { usePecasV3 } from '../../components/pecas/api';
 import { useCompras } from '../../components/pecas/useCompras';
@@ -18,7 +20,7 @@ import { Botao, Cartao } from '../../components/pecas/ui';
 export default function PecasOficinaScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
-  const { user, oficina, refreshProfile } = useAuth();
+  const { user, oficina, refreshProfile, funcionario } = useAuth();
   const params = useLocalSearchParams<{ pedido?: string; aba?: string }>();
   const [aba, setAba] = useState<'comprar' | 'vender'>(params.aba === 'vender' ? 'vender' : 'comprar');
   useEffect(() => { if (params.aba === 'vender') setAba('vender'); }, [params.aba]);
@@ -39,6 +41,8 @@ export default function PecasOficinaScreen() {
   }, [params.pedido, cotacoes]);
 
   if (!oficina || !user) return null;
+  // pecas nao sao do mecanico (PB13 28/11: chegava pela lista/link direto e via precos e fornecedores)
+  if (cargoDaConta(funcionario) === 'mecanico') return <SemPermissaoEquipe testID="pecas-sem-permissao" />;
 
   return (
     <ScrollView className="flex-1 bg-gray-50" contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, paddingBottom: 32 }}

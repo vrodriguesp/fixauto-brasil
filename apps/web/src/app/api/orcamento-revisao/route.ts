@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/utils';
 import { currencyForCountry } from '@/lib/currency';
 import { notifRevisaoProposta } from '@/lib/notif-revisao';
 import { emTodasAsLinguas } from '@/lib/notif-textos';
+import { cargoNaOficina, cargoPodeEntregarERevisar } from '@/lib/acesso-servico';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,9 +41,10 @@ export async function POST(req: NextRequest) {
     .eq('id', orcamentoId).maybeSingle();
   if (!orc) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
   const of = (orc as any).oficina;
-  const ehDono = of?.profile_id === userId;
-  const { data: func } = ehDono ? { data: null } : await supabaseAdmin.from('funcionarios').select('id').eq('oficina_id', orc.oficina_id).eq('profile_id', userId).eq('ativo', true).maybeSingle();
-  if (!ehDono && !func) return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  // dona ou admin (funcionario ativo que nao e mecanico): o app diz "so dona ou admin" (podeRevisar) e o
+  // servidor agora tambem (reteste 28/11, S-04 / I-140: o mecanico mandava revisao de preco ao motorista)
+  const cargo = await cargoNaOficina(userId, orc.oficina_id, of?.profile_id ?? null);
+  if (!cargoPodeEntregarERevisar(cargo?.cargo)) return NextResponse.json({ error: 'Acesso negado', codigo: 'SEM_PERMISSAO' }, { status: 403 });
 
   // carro entregue ou pedido cancelado: orcamento fechado (teste do dono 31/10)
   const statusSol = (orc as any).solicitacao?.status;
