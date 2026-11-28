@@ -137,7 +137,7 @@ try {
     const r7 = await A.adminAvaliacao(avR, false, 'Revisto', S.adm);
     const eR2 = await esperar(async () => para(dR.email), (l) => l.length >= 2);
     ok('C.16 real: mostrar de novo com motivo -> e-mail "Rating visible again" com "Reason: Revisto"', r7.d?.avisados === 2 && eR2[1]?.subject === `Rating visible again: ${PR.descricao}` && (eR2[1]?.html || '').includes('Reason: Revisto'), JSON.stringify(eR2.map((e) => e.subject)));
-    ok('C.17 log do servidor: "[email] conta de teste - nao enviado" e nenhum endereco de conta de teste', /\[email\] conta de teste - nao enviado/.test(log) && ![dC.email, dL.email].some((e) => log.toLowerCase().includes(e)));
+    ok('C.17 log do servidor: "[email] conta de teste - PULADO" e nenhum endereco de conta de teste', /\[email\] conta de teste - PULADO/.test(log) && ![dC.email, dL.email].some((e) => log.toLowerCase().includes(e)));
     ok('C.18 sem erro do aviso no log', !/aviso da decisao/.test(log), log.split('\n').filter((l) => /aviso da decisao/.test(l)).join(' | '));
   });
 

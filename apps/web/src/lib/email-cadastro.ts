@@ -134,7 +134,9 @@ export async function enviarConfirmacaoEmail(email: string, nome: string, idioma
   const s = TEXTOS[loc];
   // app=1: quem se cadastrou pelo app volta para ele depois de confirmar
   const url = urlNoIdioma(loc, `/confirmar-email?token_hash=${encodeURIComponent(tokenHash)}${doApp ? '&app=1' : ''}`);
+  // confirmar e-mail = codigo pedido pela pessoa: sai tambem para conta de teste (decisao A 28/11)
   return enviarEmail({
+    codigo: true,
     para: email,
     assunto: s.assunto,
     html: moldura(s.titulo, `

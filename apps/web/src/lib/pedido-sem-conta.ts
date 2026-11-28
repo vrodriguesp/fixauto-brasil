@@ -258,7 +258,8 @@ export async function enviarConfirmacao(
   const x = TXT[idioma] || TXT.en;
   const { tipo, carro } = resumoPedido(idioma, p.dados);
   const token = tokenLink(p);
-  return enviarEmail({ para: p.email, assunto: x.assunto.replace('{c}', codigo), html: `
+  // codigo pedido pela pessoa: sai tambem para conta de teste (decisao A 28/11); o lembrete abaixo nao
+  return enviarEmail({ codigo: true, para: p.email, assunto: x.assunto.replace('{c}', codigo), html: `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
       <div style="background:#0c4a6e;color:white;padding:24px;border-radius:12px 12px 0 0;"><h1 style="margin:0;font-size:24px;">BipFix</h1></div>
       <div style="background:white;padding:24px;border:1px solid #e5e7eb;border-radius:0 0 12px 12px;">

@@ -67,7 +67,7 @@ try {
     ok('E1.a recuperar senha: as 2 rotas respondem 200 (nada muda para quem pede)', a.status === 200 && b.status === 200, `${a.status} ${b.status}`);
     ok('E1.b conta REAL: 1 e-mail chegou ao Resend (falso)', paraReal(emails).length === 1, JSON.stringify(emails.map((e) => e.subject)));
     ok('E1.c conta de TESTE (e-mail em maiusculas): nenhum e-mail ao Resend', paraTeste(emails).length === 0);
-    ok('E1.d log "[email] conta de teste - nao enviado" sem o endereco', /\[email\] conta de teste - nao enviado/.test(log) && !log.toLowerCase().includes(teste.email), log.split('\n').filter((l) => /\[email\]/.test(l)).join(' | ').slice(0, 300));
+    ok('E1.d log "[email] conta de teste - PULADO" sem o endereco', /\[email\] conta de teste - PULADO/.test(log) && !log.toLowerCase().includes(teste.email), log.split('\n').filter((l) => /\[email\]/.test(l)).join(' | ').slice(0, 300));
   });
 
   // 2) lib/notifications.ts (sendOrThrow): cotacao de peca respondida -> e-mail a compradora

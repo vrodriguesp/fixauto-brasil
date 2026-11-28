@@ -50,7 +50,8 @@ const TXT: Record<string, { assunto: string; ola: string; texto: string; validad
 export async function enviarCodigoLogin(email: string, nome: string, codigo: string, idioma: string | null): Promise<boolean> {
   const x = TXT[idiomaDoSite(idioma)] || TXT.en;
   const f = (s: string) => s.replace('{c}', codigo).replace('{n}', escapeHtml(nome));
-  return enviarEmail({ para: email, assunto: f(x.assunto), html: `
+  // codigo pedido pela pessoa: sai tambem para conta de teste (decisao A do dono 28/11)
+  return enviarEmail({ codigo: true, para: email, assunto: f(x.assunto), html: `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">
       <div style="background:#0c4a6e;color:white;padding:24px;border-radius:12px 12px 0 0;"><h1 style="margin:0;font-size:24px;">BipFix</h1></div>
       <div style="background:white;padding:24px;border:1px solid #e5e7eb;border-radius:0 0 12px 12px;">
