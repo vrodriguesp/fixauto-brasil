@@ -2,7 +2,8 @@
 //  (5) e-mail a dona da oficina quando a mensagem do motorista fica 15 min sem ler (migracao 120): 10 min -> nada;
 //      16 min -> 1 e-mail (rajada de 2 mensagens = 1); sem ler e o motorista escreve de novo -> nada; leu + nova
 //      mensagem -> 1 e-mail; mensagem da equipe/dona nao conta; quem paga (acidente) -> link &pg=; mensagem de 30 h
-//      -> nada; pedido cancelado -> nada; conta de teste -> nada; envio falhou -> trava volta e a proxima manda;
+//      -> nada; mensagem automatica (gravada pelo servidor) do motorista -> nada, so a DIGITADA conta (gatilho da 120:
+//      papel authenticated = digitada); pedido cancelado -> nada; conta de teste -> nada; envio falhou -> trava volta e a proxima manda;
 //      link /r/<n>?o=&m=1 abre o chat da oficina. E-mails gravados numa pasta temporaria (EMAIL_PASTA_TESTE).
 //  (4) push so para a dona: nota interna ao mecanico -> 0 push; a dona -> push; mecanico que e motorista, aviso do
 //      proprio pedido -> push. Servidor FALSO da Expo.
@@ -12,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
 
 for (const linha of fs.readFileSync(path.resolve(__dirname, '../.env.local'), 'utf8').split(/\r?\n/)) {
   const m = /^([A-Z_]+)=(.*)$/.exec(linha); if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim();
@@ -52,12 +54,17 @@ async function main() {
 
     const conta = async (apelido: string, { tipo = 'cliente', idioma = 'et', contaTeste = false } = {}) => {
       const email = `teste-naolida-${apelido}-${tag}@example.test`;
-      const { data, error } = await admin.auth.admin.createUser({ email, password: `NL-${crypto.randomBytes(6).toString('hex')}A1`, email_confirm: true });
+      const senha = `NL-${crypto.randomBytes(6).toString('hex')}A1`;
+      const { data, error } = await admin.auth.admin.createUser({ email, password: senha, email_confirm: true });
       if (error) throw new Error(`createUser ${apelido}: ${error.message}`);
       criado.contas.push(data.user.id);
       const { error: e2 } = await admin.from('profiles').insert({ id: data.user.id, tipo, nome: `TESTE-NL ${apelido}`, email, idioma, telefone: '+372 5000 0002', conta_teste: contaTeste, senha_definida: true, ativo: true, termos_aceitos_em: new Date().toISOString() });
       if (e2) throw new Error(`profile ${apelido}: ${e2.message}`);
-      return { id: data.user.id, email };
+      // cliente com o login da propria pessoa (papel 'authenticated', como o chat do site/app)
+      const cli = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+      const { error: e3 } = await cli.auth.signInWithPassword({ email, password: senha });
+      if (e3) throw new Error(`login ${apelido}: ${e3.message}`);
+      return { id: data.user.id, email, cli };
     };
     const HORARIO = Object.fromEntries(['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'].map((d) => [d, { aberto: true, inicio: '08:00', fim: '18:00' }]));
     const oficina = async (dono: { id: string }, apelido: string) => {
@@ -74,9 +81,23 @@ async function main() {
       criado.sols.push(data.id); return data as { id: string; numero: number };
     };
     const SEGREDO = `SEGREDO-${tag}`;
-    const escrever = async (sol: { id: string }, of: string, remetente: { id: string }, min: number, pagador: string | null = null) => {
-      const { error } = await admin.from('mensagens').insert({ solicitacao_id: sol.id, oficina_id: of, remetente_id: remetente.id, pagador_id: pagador, texto: `${SEGREDO} ${min}`, created_at: em(min) });
+    // mensagem gravada pelo SERVIDOR (service_role): o gatilho da 120 marca automatica = true
+    const gravarPeloSistema = async (sol: { id: string }, of: string, remetente: { id: string }, min: number, pagador: string | null = null) => {
+      const { data, error } = await admin.from('mensagens').insert({ solicitacao_id: sol.id, oficina_id: of, remetente_id: remetente.id, pagador_id: pagador, texto: `${SEGREDO} ${min}`, created_at: em(min) }).select('id, automatica').single();
       if (error) throw new Error(`mensagem: ${error.message}`);
+      return data as { id: string; automatica: boolean };
+    };
+    // mensagem DIGITADA pela propria pessoa, pelo chat (papel authenticated + RLS de verdade)
+    const digitar = async (sol: { id: string }, of: string, quem: { id: string; cli: any }, min: number, extra: Record<string, unknown> = {}) => {
+      const { data, error } = await quem.cli.from('mensagens').insert({ solicitacao_id: sol.id, oficina_id: of, remetente_id: quem.id, texto: `${SEGREDO} ${min}`, created_at: em(min), ...extra }).select('id, automatica').single();
+      if (error) throw new Error(`digitar: ${error.message}`);
+      return data as { id: string; automatica: boolean };
+    };
+    // conversas onde a RLS nao deixa o teste escrever pelo chat (quem paga sem orcamento aceito, pedido cancelado):
+    // grava pelo servidor e marca como digitada - o gatilho so roda no INSERT
+    const escrever = async (sol: { id: string }, of: string, remetente: { id: string }, min: number, pagador: string | null = null) => {
+      const m = await gravarPeloSistema(sol, of, remetente, min, pagador);
+      await admin.from('mensagens').update({ automatica: false }).eq('id', m.id);
     };
     const ler = (sol: { id: string }, of: string) => admin.from('mensagens').update({ lida: true }).eq('solicitacao_id', sol.id).eq('oficina_id', of);
     const emailsPara = (email: string) => fs.readdirSync(PASTA).filter((f) => f.endsWith('.html') && f.includes(email.replace(/[^a-z0-9@._-]/gi, '_'))).map((f) => fs.readFileSync(path.join(PASTA, f), 'utf8'));
@@ -93,10 +114,15 @@ async function main() {
 
     // ---------- (5) e-mail da mensagem nao lida ----------
     ok('constantes: 15 min, janela 24 h, teto 200', MINUTOS_SEM_LER === 15 && JANELA_HORAS_NAO_LIDA === 24 && LIMITE_POR_EXECUCAO === 200);
-    await escrever(sol, of, motorista, -10);
+    // a oficina abre a conversa (ja lida); o motorista responde pelo chat de verdade
+    await gravarPeloSistema(sol, of, dona, -60);
+    await ler(sol, of);
+    const d1 = await digitar(sol, of, motorista, -10);
+    ok('mensagem digitada pelo chat (authenticated): automatica = false', d1.automatica === false, d1);
     let r = await rodar(0);
     ok('10 min sem ler: nenhum e-mail', emailsPara(dona.email).length === 0, r);
-    await escrever(sol, of, motorista, -5);
+    const d2 = await digitar(sol, of, motorista, -5, { automatica: true });
+    ok('cliente mandando automatica=true: o gatilho grava false (decide pelo papel, nao pelo corpo)', d2.automatica === false, d2);
     r = await rodar(6);
     let mails = emailsPara(dona.email);
     ok('16 min sem ler (2 mensagens): 1 e-mail so', mails.length === 1 && r.enviados >= 1, { r, n: mails.length });
@@ -144,17 +170,32 @@ async function main() {
     ok('proxima execucao: manda', emailsPara(dona.email).length === 4 && r.enviados === 1, r);
     await ler(sol, of);
 
+    // mensagens automaticas do lado do motorista ("confirmei a nova data", telefone compartilhado...): nunca disparam
+    const solAuto = await pedido(motorista);
+    const a0 = await gravarPeloSistema(solAuto, of, motorista, 100);
+    ok('mensagem gravada pelo servidor: automatica = true', a0.automatica === true, a0);
+    await gravarPeloSistema(solAuto, of, pagador, 101, pagador.id);
+    r = await rodar(168);
+    ok('so mensagens automaticas do motorista/quem paga, 1 h sem ler: nenhum e-mail', emailsPara(dona.email).length === 4 && r.conversas === 0, r);
+    // automatica + digitada na mesma conversa: so a digitada conta (e o e-mail sai pelos 15 min dela)
+    await digitar(solAuto, of, motorista, 160);
+    r = await rodar(170);
+    ok('automatica antiga + digitada de 10 min: ainda nada', emailsPara(dona.email).length === 4 && r.conversas === 0, r);
+    r = await rodar(176);
+    ok('digitada com 16 min: 1 e-mail', emailsPara(dona.email).length === 5 && r.enviados === 1, r);
+    await ler(solAuto, of);
+
     // mensagem velha (mais de 24 h, de antes do deploy) nunca dispara
     const solVelho = await pedido(motorista);
     await escrever(solVelho, of, motorista, -30 * 60);
-    r = await rodar(170);
-    ok('mensagem nao lida de 30 h: nenhum e-mail', emailsPara(dona.email).length === 4 && r.conversas === 0, r);
+    r = await rodar(177);
+    ok('mensagem nao lida de 30 h: nenhum e-mail', emailsPara(dona.email).length === 5 && r.conversas === 0, r);
 
     // pedido cancelado: nada (e nao tenta de novo a cada 5 min)
     const solCancelado = await pedido(motorista, 'cancelada');
     await escrever(solCancelado, of, motorista, 150);
-    r = await rodar(175);
-    ok('pedido cancelado: pulado (pedido_fechado), sem e-mail', emailsPara(dona.email).length === 4 && r.pulados.pedido_fechado === 1, r);
+    r = await rodar(178);
+    ok('pedido cancelado: pulado (pedido_fechado), sem e-mail', emailsPara(dona.email).length === 5 && r.pulados.pedido_fechado === 1, r);
     r = await rodar(180);
     ok('pedido cancelado: nao volta na execucao seguinte', r.conversas === 0, r);
 
@@ -167,7 +208,7 @@ async function main() {
     const solMT = await pedido(motoristaTeste);
     await escrever(solMT, of, motoristaTeste, 150);
     r = await rodar(185);
-    ok('conta de teste (dona ou motorista): pulado, nenhum e-mail', r.pulados.conta_teste === 2 && emailsPara(donaTeste.email).length === 0 && emailsPara(dona.email).length === 4, r);
+    ok('conta de teste (dona ou motorista): pulado, nenhum e-mail', r.pulados.conta_teste === 2 && emailsPara(donaTeste.email).length === 0 && emailsPara(dona.email).length === 5, r);
 
     // link curto -> chat da oficina
     const { GET } = await import('../src/app/r/[numero]/route');
