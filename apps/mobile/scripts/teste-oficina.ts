@@ -12,6 +12,11 @@ import { mesmaTela } from '../lib/mesma-tela';
 import { cacheOficinaVale } from '../lib/cache-perfil';
 import { cargoDaConta, abasDoCargo, abaInicial, podeVerPedidos, podeEntregar, podeAtribuir, podeCriarCotacao, podeRevisar, podeRegistrarNaoVeio, veSoOsProprios } from '../lib/permissoes-oficina';
 import { PACOTES, comPacotes, IDIOMAS_APP } from '../i18n/pacotes';
+import { propostaDataVencida } from '../lib/turnos';
+import { situacaoDoPedido } from '../lib/situacao';
+import { folgaComSugestoes, FOLGA_TECLADO } from '../lib/folga-teclado';
+import { avisosVisiveis } from '../lib/dispensar-avisos';
+import { diaPreferido, partePreferida, textoPreferencia, temPreferencia } from '../lib/preferencia-horario';
 import localePt from '../i18n/locales/pt.json';
 import localePtPT from '../i18n/locales/pt-PT.json';
 import localeEn from '../i18n/locales/en.json';
@@ -223,6 +228,49 @@ for (const ns of Object.keys(PACOTES)) {
   ok(`pacote ${ns}: mesmas chaves nos 6 idiomas`, IDIOMAS_APP.every((l) => chaves(l) === chaves('pt')));
 }
 ok('abas e titulos novos existem nos 6 idiomas', IDIOMAS_APP.every((l) => ['abaHoje', 'abaPecas', 'tituloServico', 'tituloRevisao', 'tituloCotacao', 'tituloNovaCotacao', 'tituloConversaPeca', 'tituloGarantias', 'tituloAvaliacoes', 'tituloEquipe', 'emPreparo'].every((k) => typeof (LOCALES[l].oficinaApp || {})[k] === 'string' && LOCALES[l].oficinaApp[k].length > 0)));
+
+// 16. app-ciclo (teste do dono 28/11): proposta de data vencida, teclado no endereco, X nos avisos, preferencia
+{
+  const rev = { nova_data_checkin: '2026-12-01', nova_hora: '08:00:00', novo_turno: 'manha' };
+  // Tallinn no inverno = UTC+2: 08:00 local = 06:00 UTC
+  ok('proposta: antes do inicio nao vence', !propostaDataVencida(rev, 'EE', new Date('2026-12-01T05:59:00Z')));
+  ok('proposta: depois do inicio vence (mesma regra do servidor ao aprovar)', propostaDataVencida(rev, 'EE', new Date('2026-12-01T06:01:00Z')));
+  ok('proposta 100143 (18/11) vencida em 28/11', propostaDataVencida({ nova_data_checkin: '2026-11-18', nova_hora: null, novo_turno: 'manha' }, 'IT', new Date('2026-11-28T07:00:00Z')));
+  ok('proposta so com turno: tarde comeca 13:00 local', !propostaDataVencida({ nova_data_checkin: '2026-12-01', novo_turno: 'tarde' }, 'EE', new Date('2026-12-01T10:59:00Z')) && propostaDataVencida({ nova_data_checkin: '2026-12-01', novo_turno: 'tarde' }, 'EE', new Date('2026-12-01T11:01:00Z')));
+  ok('proposta sem data nao vence', !propostaDataVencida(null) && !propostaDataVencida({ nova_data_checkin: null }));
+  const passou = { status: 'pendente', tipo: 'data', nova_data_checkin: '2026-11-18', nova_hora: '08:00', novo_turno: 'manha' };
+  const futura = { ...passou, nova_data_checkin: '2099-01-05' };
+  const sAceita = (r: any) => ({ status: 'aceita', orcamentos: [], orcamento_revisoes: [r], agenda: [{ status: 'agendado', data_inicio: '2026-11-19T06:00:00Z', oficina: { pais: 'EE' } }] });
+  ok('motorista: proposta vencida nao prende em "aprove a nova data"', situacaoDoPedido(sAceita(passou)).chave === 'agendado');
+  ok('motorista: proposta futura continua "aprove a nova data"', situacaoDoPedido(sAceita(futura)).chave === 'aprovarNovaData');
+  ok('motorista: revisao de valor pendente nao depende da data', situacaoDoPedido(sAceita({ status: 'pendente', tipo: 'valor' })).chave === 'aprovarRevisao');
+  // teclado: sem timer; o bottomOffset abre espaco para as sugestoes abaixo do campo, com teto
+  ok('folga sem sugestoes = padrao', folgaComSugestoes(0) === FOLGA_TECLADO && folgaComSugestoes(-1) === FOLGA_TECLADO);
+  ok('folga com 2 sugestoes cobre a lista', folgaComSugestoes(2) === FOLGA_TECLADO + 2 * 45 + 8);
+  ok('folga com 6 sugestoes tem teto', folgaComSugestoes(6) === 240 && folgaComSugestoes(20) === 240);
+  // avisos: o X tira na hora, maximo no inicio
+  const av = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+  ok('avisos: 3 no inicio', avisosVisiveis(av, new Set()).map((x) => x.id).join() === 'a,b,c');
+  ok('avisos: dispensado some e o proximo sobe', avisosVisiveis(av, new Set(['b'])).map((x) => x.id).join() === 'a,c,d');
+  ok('avisos: limpar todos esvazia', avisosVisiveis(av, new Set(av.map((x) => x.id))).length === 0);
+  ok('avisos: oficina mostra 2', avisosVisiveis(av, new Set(), 2).length === 2);
+  // preferencia do motorista (114): ter/qui a tarde; "qualquer" = seg-sex
+  const pref = { v: 1 as const, dias: [2, 4], partes: ['tarde' as const], opcao: null };
+  ok('preferencia: terca 01/12 serve, quarta nao', diaPreferido('2026-12-01', pref) && !diaPreferido('2026-12-02', pref) && diaPreferido('2026-12-03', pref));
+  ok('preferencia: qualquer dia util = seg-sex', diaPreferido('2026-11-30', { v: 1, dias: [], partes: [], opcao: 'qualquer' }) && !diaPreferido('2026-12-05', { v: 1, dias: [], partes: [], opcao: 'qualquer' }));
+  ok('preferencia: sem dias nao realca nenhum dia', !diaPreferido('2026-12-01', { v: 1, dias: [], partes: ['manha'], opcao: null }) && !diaPreferido('2026-12-01', null));
+  ok('preferencia: parte so com uma marcada', partePreferida(pref) === 'tarde' && partePreferida({ v: 1, dias: [], partes: ['manha', 'tarde'], opcao: null }) === null && partePreferida(null) === null);
+  const tFalso = (k: string) => LOCALES.pt.oficina[k.replace('oficina.', '')] ?? k;
+  ok('preferencia: texto "ter., qui. · à tarde"', textoPreferencia(pref, tFalso) === `${LOCALES.pt.oficina.diaSemana_2}, ${LOCALES.pt.oficina.diaSemana_4} · ${LOCALES.pt.oficina.tarde}`, textoPreferencia(pref, tFalso));
+  ok('preferencia: urgente', textoPreferencia({ v: 1, dias: [], partes: [], opcao: 'urgente' }, tFalso) === LOCALES.pt.oficina.prefUrgente);
+  ok('preferencia vazia/estranha nao mostra nada', !temPreferencia({ v: 1, dias: [], partes: [], opcao: null }) && !temPreferencia('x') && !temPreferencia(null) && textoPreferencia(null, tFalso) === '');
+  // textos do pacote appCiclo nos 6 idiomas
+  const CHAVES_CICLO = ['botaoSempre', 'enviarSempre', 'enquantoResponde', 'originalContinua', 'propostaPassou', 'propostaAguardando', 'chegadaPassou', 'diaPreferido', 'legendaPreferido', 'limparAvisos', 'dispensarAviso'];
+  ok('pacote appCiclo registrado', !!PACOTES.appCiclo);
+  ok('appCiclo: textos nos 6 idiomas', IDIOMAS_APP.every((l) => CHAVES_CICLO.every((k) => typeof LOCALES[l].appCiclo?.[k] === 'string' && LOCALES[l].appCiclo[k].length > 0)));
+  ok('appCiclo: {{quando}} na proposta aguardando (6 idiomas)', IDIOMAS_APP.every((l) => LOCALES[l].appCiclo.propostaAguardando.includes('{{quando}}')));
+  ok('appCiclo: sem chaves {x} do next-intl', IDIOMAS_APP.every((l) => Object.values(LOCALES[l].appCiclo as Record<string, string>).every((v) => !/(^|[^{])\{\w+\}(?!\})/.test(v))));
+}
 
 console.log(falhas ? `\n${falhas} falha(s)` : '\ntudo certo');
 process.exit(falhas ? 1 : 0);

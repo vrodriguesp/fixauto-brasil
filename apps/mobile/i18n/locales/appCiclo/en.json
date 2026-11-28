@@ -1,0 +1,13 @@
+{
+  "botaoSempre": "I need another date",
+  "enviarSempre": "Send date request",
+  "enquantoResponde": "While the repair shop answers, the quote you already have still stands.",
+  "originalContinua": "The original date still stands: you can still choose it.",
+  "propostaPassou": "The proposed date has passed without an answer from the customer. Propose another date.",
+  "diaPreferido": "suits the customer",
+  "legendaPreferido": "Days that suit the customer",
+  "limparAvisos": "Clear all",
+  "dispensarAviso": "Dismiss notification",
+  "propostaAguardando": "New date proposed, waiting for the customer: {{quando}}",
+  "chegadaPassou": "The arrival date has passed and the car has not arrived yet. Agree a new date with the customer."
+}

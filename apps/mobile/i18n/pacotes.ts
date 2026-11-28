@@ -45,6 +45,12 @@ import balcao_en from './locales/balcao/en.json';
 import balcao_et from './locales/balcao/et.json';
 import balcao_it from './locales/balcao/it.json';
 import balcao_ru from './locales/balcao/ru.json';
+import appCiclo_pt from './locales/appCiclo/pt.json';
+import appCiclo_ptPT from './locales/appCiclo/pt-PT.json';
+import appCiclo_en from './locales/appCiclo/en.json';
+import appCiclo_et from './locales/appCiclo/et.json';
+import appCiclo_it from './locales/appCiclo/it.json';
+import appCiclo_ru from './locales/appCiclo/ru.json';
 
 export const IDIOMAS_APP = ['pt', 'pt-PT', 'en', 'et', 'it', 'ru'] as const;
 export type IdiomaApp = (typeof IDIOMAS_APP)[number];
@@ -58,6 +64,7 @@ export const PACOTES: Record<string, Record<IdiomaApp, Textos>> = {
   pecasApp: { pt: pecasApp_pt, 'pt-PT': pecasApp_ptPT, en: pecasApp_en, et: pecasApp_et, it: pecasApp_it, ru: pecasApp_ru },
   oficinaMais: { pt: oficinaMais_pt, 'pt-PT': oficinaMais_ptPT, en: oficinaMais_en, et: oficinaMais_et, it: oficinaMais_it, ru: oficinaMais_ru },
   balcao: { pt: balcao_pt, 'pt-PT': balcao_ptPT, en: balcao_en, et: balcao_et, it: balcao_it, ru: balcao_ru },
+  appCiclo: { pt: appCiclo_pt, 'pt-PT': appCiclo_ptPT, en: appCiclo_en, et: appCiclo_et, it: appCiclo_it, ru: appCiclo_ru },
 };
 
 /** locale principal + pastas dos pacotes: translation.<ns> = { ...principal[ns], ...pasta } (merge raso) */

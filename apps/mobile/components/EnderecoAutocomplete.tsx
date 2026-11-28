@@ -25,7 +25,7 @@ export interface SugestaoEndereco {
 // Endereco com sugestoes enquanto digita (mesma rota do site, a partir de 3
 // letras). Aceita texto livre; ao escolher, devolve coordenadas e pais.
 export default function EnderecoAutocomplete({
-  value, onChange, onSelect, placeholder, perto, rotulo, aoFocar, campoRef, erro,
+  value, onChange, onSelect, placeholder, perto, rotulo, aoFocar, aoSugestoes, campoRef, erro,
 }: {
   rotulo?: string;
   /** referencia do campo (para a tela levar o foco ate ele) */
@@ -34,6 +34,9 @@ export default function EnderecoAutocomplete({
   erro?: string;
   /** a tela rola para deixar o campo no alto: a lista de sugestoes fica acima do teclado */
   aoFocar?: () => void;
+  /** quantas sugestoes estao abertas embaixo do campo (0 = nenhuma): a tela reserva esse espaco acima do teclado
+   *  (bottomOffset do KeyboardAwareScrollView), em vez de rolar com um timer fixo (teste do dono 28/11) */
+  aoSugestoes?: (n: number) => void;
   value: string;
   onChange: (v: string) => void;
   onSelect: (s: SugestaoEndereco) => void;
@@ -43,6 +46,7 @@ export default function EnderecoAutocomplete({
   const [sugestoes, setSugestoes] = useState<SugestaoEndereco[]>([]);
   const escolhido = useRef('');
   const focado = useRef(false);
+  useEffect(() => { if (Platform.OS !== 'web') aoSugestoes?.(sugestoes.length); }, [sugestoes.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const q = value.trim();
@@ -72,7 +76,7 @@ export default function EnderecoAutocomplete({
         // na versao web o navegador ja rola ate o campo; a rolagem do app tirava o foco no
         // Safari e nada mais entrava no endereco (teste do dono 08/11, "trava")
         onFocus={() => { focado.current = true; if (Platform.OS !== 'web') aoFocar?.(); }}
-        onBlur={() => { focado.current = false; }}
+        onBlur={() => { focado.current = false; if (Platform.OS !== 'web') aoSugestoes?.(0); }}
         autoCorrect={false}
         className={`border rounded-lg px-4 py-3 text-[16px] ${erro ? 'border-red-500' : 'border-gray-300'}`}
       />

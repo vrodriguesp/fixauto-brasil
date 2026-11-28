@@ -150,7 +150,7 @@ export default function SolicitacaoDetailScreen() {
   const carregar = useCallback(async () => {
     const { data } = await supabase
       .from('solicitacoes')
-      .select('*, veiculo:veiculos(*), orcamentos(*, oficina:oficinas(id, nome_fantasia, pais, profile_id, cidade, avaliacao_media, total_avaliacoes, horario_funcionamento, recepcao_inicio, recepcao_fim, almoco_inicio, almoco_fim), itens:orcamento_itens(id, descricao, quantidade, valor_total), disponibilidade:orcamento_disponibilidade!orcamento_disponibilidade_orcamento_id_fkey(*)), orcamento_revisoes(status, tipo)')
+      .select('*, veiculo:veiculos(*), orcamentos(*, oficina:oficinas(id, nome_fantasia, pais, profile_id, cidade, avaliacao_media, total_avaliacoes, horario_funcionamento, recepcao_inicio, recepcao_fim, almoco_inicio, almoco_fim), itens:orcamento_itens(id, descricao, quantidade, valor_total), disponibilidade:orcamento_disponibilidade!orcamento_disponibilidade_orcamento_id_fkey(*)), orcamento_revisoes(status, tipo, nova_data_checkin, nova_hora, novo_turno)')
       .eq('id', id)
       .single();
     setSolicitacao(data as Solicitacao);
@@ -531,6 +531,12 @@ export default function SolicitacaoDetailScreen() {
                 >
                   {processando === orc.id ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold">{t('orcamentos.aceitar')}</Text>}
                 </Pressable>
+                {/* "Preciso de outra data" sempre visivel com as datas ainda valendo (114; site desde 21/11, app 28/11 -
+                    pedido 100165, acidente): mesma rota do servidor, a proposta original continua aceitavel */}
+                {['aberta', 'em_orcamento', 'no_show'].includes(solicitacao.status) && (
+                  <PedirNovasDatas sempre orcamentoId={orc.id} pais={of?.pais ?? null} horario={of?.horario_funcionamento}
+                    ctx={{ horario: of?.horario_funcionamento, recepcao_inicio: of?.recepcao_inicio, recepcao_fim: of?.recepcao_fim, almoco_inicio: of?.almoco_inicio, almoco_fim: of?.almoco_fim }} />
+                )}
                 {/* recusar deixou de ser um botao do mesmo tamanho (auditoria 10/10, A5) */}
                 <Pressable onPress={() => handleRecusar(orc)} disabled={processando === orc.id} accessibilityRole="button" hitSlop={8} className="self-center mt-3">
                   <Text className="text-gray-500 text-sm underline">{t('orcamentos.naoMeInteressa')}</Text>

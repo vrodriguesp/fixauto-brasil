@@ -250,3 +250,13 @@ export function erroValidade(validade: string, datas: string[], hoje: string): '
   if (validade < hoje) return 'passado';
   return null;
 }
+
+/** Proposta de nova data (077) cujo INICIO ja passou = vencida (28/11, pedido 100143: a proposta de 18/11 ficou
+ *  "pendente" para sempre e a oficina presa em "aguardando o cliente"). Mesma regra do servidor ao aprovar
+ *  (lib/mudanca-data.ts decidirMudanca: inicio < agora -> HORARIO_VENCIDO). A rotina de hora em hora
+ *  (lembretesMudanca) grava "cancelada"; ate la as telas ja tratam como vencida. */
+export function propostaDataVencida(rev: { nova_data_checkin?: string | null; nova_hora?: string | null; novo_turno?: string | null } | null | undefined, pais?: Pais, agora = new Date()): boolean {
+  if (!rev?.nova_data_checkin) return false;
+  const ini = rev.nova_hora ? horaCurta(rev.nova_hora) : LEGADO[rev.novo_turno === 'tarde' ? 'tarde' : 'manha'].inicio;
+  return Date.parse(localParaIso(String(rev.nova_data_checkin).slice(0, 10), ini, pais)) < agora.getTime();
+}

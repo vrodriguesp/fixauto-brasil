@@ -7,7 +7,7 @@ import { apiFetch } from '../lib/api';
 import { mensagemErro } from '../lib/erro';
 import { tDias } from '../i18n';
 import { fusoDoPais } from '../lib/fuso';
-import { formatarJanela, minutosDe, hhmm, JANELA_MIN, LEGADO, textoDaAgenda, semQuebra } from '../lib/turnos';
+import { formatarJanela, minutosDe, hhmm, JANELA_MIN, LEGADO, textoDaAgenda, semQuebra, propostaDataVencida } from '../lib/turnos';
 import { confirmar, avisar } from '../lib/confirmar';
 import { useRouter } from 'expo-router';
 
@@ -94,6 +94,8 @@ export default function RevisaoPendente({ solicitacaoId, recarregar, aoDecidir }
     );
   }
   if (!rev) return null;
+  // proposta de data cujo inicio ja passou: nada a decidir (o servidor recusaria - HORARIO_VENCIDO; 28/11, igual ao site)
+  if (rev.tipo === 'data' && propostaDataVencida(rev, rev.oficina?.pais)) return null;
   const chave = (d: string) => (d || '').trim().toLowerCase();
   const moeda = currencyForCountry(rev.oficina?.pais);
   const fmt = (v: number) => formatCurrency(Number(v), moeda, i18n.language);

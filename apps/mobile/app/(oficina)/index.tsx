@@ -8,6 +8,7 @@ import { formatCurrency, currencyForCountry, TIPOS_SERVICO } from '@fixauto/shar
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { useAvisos } from '../../lib/avisos';
+import AvisosInicio from '../../components/AvisosInicio';
 import { TextoTraduzido } from '../../lib/traducao';
 import { limparDescricao } from '../../lib/texto';
 import { hojeLocal, janelaDoSlot, formatarJanela, janelaDaAgenda, semQuebra } from '../../lib/turnos';
@@ -147,6 +148,8 @@ export default function PedidosOficinaScreen() {
       {(oficina as any)?.ativa === false ? (
         <Text accessibilityRole="alert" className="mx-4 mb-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{t('oficina.cadastroEmAnalise')}</Text>
       ) : null}
+      {/* avisos nao lidos com X e "Limpar todos" (teste do dono 28/11) */}
+      <View className="px-4"><AvisosInicio max={2} /></View>
       {semRede ? <FaixaSemRede aoTentar={carregar} /> : null}
       {erroServidor ? <FaixaSemRede aoTentar={carregar} variante="servidor" texto={t('oficina.erroCarregar', { codigo: erroServidor })} /> : null}
       <View className="mx-4 mb-3 flex-row rounded-xl bg-gray-200 p-1" accessibilityRole="tablist">

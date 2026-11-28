@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, Pressable, ActivityIndicator, Image, Linking, RefreshControl, TextInput } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, Image, Linking, RefreshControl, TextInput } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useFocusEffect, router, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,10 +13,13 @@ import { limparDescricao } from '../../lib/texto';
 import { rotuloTipoOficina } from '../../lib/rotulo-pedido';
 import { orcamentoVencido } from '../../lib/orcamento-validade';
 import { urlAssinada } from '../../lib/midia';
-import { formatarJanela, janelaDoSlot, janelaDaAgenda, semQuebra } from '../../lib/turnos';
+import { formatarJanela, janelaDoSlot, janelaDaAgenda, semQuebra, propostaDataVencida, LEGADO, horaCurta } from '../../lib/turnos';
 import { fusoDoPais } from '../../lib/fuso';
 import { confirmar } from '../../lib/confirmar';
 import SemRede from '../../components/SemRede';
+import RolagemTeclado from '../../components/RolagemTeclado';
+import PreferenciaMotorista from '../../components/PreferenciaMotorista';
+import { FOLGA_TECLADO } from '../../lib/folga-teclado';
 import { abrirNoSite, urlPedidoNoSite, urlOrcamentoNoSite } from '../../lib/links-site';
 import { ehAcidente, type Dispensa } from '../../lib/caixa-pedidos';
 
@@ -36,7 +39,9 @@ export default function PedidoOficinaScreen() {
   const [telefone, setTelefone] = useState<string | null>(null);
   const [dispensa, setDispensa] = useState<Dispensa | null>(null);
   const [pedemDatas, setPedemDatas] = useState(false);
-  const [agenda, setAgenda] = useState<{ inicio: string; ate: string | null } | null>(null);
+  const [agenda, setAgenda] = useState<{ inicio: string; ate: string | null; status: string; checkin: string | null } | null>(null);
+  // proposta de nova data esperando o cliente (077); vencida = o inicio ja passou (28/11, pedido 100143)
+  const [proposta, setProposta] = useState<{ nova_data_checkin: string; nova_hora: string | null; nova_hora_fim: string | null; novo_turno: string | null } | null>(null);
   const [puxando, setPuxando] = useState(false);
   const [semRede, setSemRede] = useState(false);
 
@@ -51,12 +56,13 @@ export default function PedidoOficinaScreen() {
     if (!data) { setSol(null); setPuxando(false); return; }
     const s: any = data;
     // nome/codigo do cliente (resumo por pedido, 102) e telefone so com orcamento aceito (contato_clientes, 086)
-    const [{ data: resumo }, { data: contato }, { data: disp }, { data: datas }, { data: ag }] = await Promise.all([
+    const [{ data: resumo }, { data: contato }, { data: disp }, { data: datas }, { data: ag }, { data: prop }] = await Promise.all([
       supabase.rpc('resumo_clientes_pedidos', { p_sols: [s.id] }),
       supabase.rpc('contato_clientes', { p_sols: [s.id] }),
       supabase.from('pedido_dispensas').select('solicitacao_id, motivo, comentario, created_at').eq('solicitacao_id', s.id).eq('oficina_id', oficina.id).maybeSingle(),
       supabase.from('orcamento_pedido_datas').select('id').eq('solicitacao_id', s.id).eq('oficina_id', oficina.id).eq('status', 'pendente').limit(1),
-      supabase.from('agenda').select('data_inicio, checkin_ate').eq('solicitacao_id', s.id).eq('oficina_id', oficina.id).in('status', ['agendado', 'em_andamento']).limit(1).maybeSingle(),
+      supabase.from('agenda').select('data_inicio, checkin_ate, status, checkin_em').eq('solicitacao_id', s.id).eq('oficina_id', oficina.id).in('status', ['agendado', 'em_andamento']).limit(1).maybeSingle(),
+      supabase.from('orcamento_revisoes').select('nova_data_checkin, nova_hora, nova_hora_fim, novo_turno').eq('solicitacao_id', s.id).eq('oficina_id', oficina.id).eq('tipo', 'data').eq('status', 'pendente').limit(1).maybeSingle(),
     ]);
     const r = ((resumo as any[]) || [])[0];
     const c = ((contato as any[]) || [])[0];
@@ -66,7 +72,8 @@ export default function PedidoOficinaScreen() {
     setSol(s);
     setDispensa((disp as Dispensa) || null);
     setPedemDatas(((datas as any[]) || []).length > 0);
-    setAgenda(ag ? { inicio: (ag as any).data_inicio, ate: (ag as any).checkin_ate ?? null } : null);
+    setAgenda(ag ? { inicio: (ag as any).data_inicio, ate: (ag as any).checkin_ate ?? null, status: (ag as any).status, checkin: (ag as any).checkin_em ?? null } : null);
+    setProposta((prop as any) || null);
     // telefone: do contato liberado, do acidente "podem me ligar" (074) ou o que o motorista enviou (081)
     let tel: string | null = c?.telefone || null;
     if (!tel && s.emergencia_id) { const { data: ta } = await supabase.rpc('telefone_acidente', { p_sol: s.id }); tel = (ta as string) || null; }
@@ -112,13 +119,19 @@ export default function PedidoOficinaScreen() {
   const slot = meu?.disponibilidade?.find((d: any) => d.id === meu.disponibilidade_escolhida_id);
   const chegada = agenda ? t('oficina.chegaEm', { dia: fmtDiaAg.format(new Date(agenda.inicio)), periodo: formatarJanela(janelaDaAgenda(agenda.inicio, agenda.ate, oficina?.pais ?? null)) })
     : slot ? t('oficina.chegaEm', { dia: fmtDia.format(new Date(`${slot.data_checkin}T12:00:00Z`)), periodo: formatarJanela(janelaDoSlot(slot)) }) : '';
+  // carro ainda nao chegou: proposta esperando o cliente, proposta vencida, ou a data marcada ja passou
+  const antesDaChegada = !!agenda && agenda.status === 'agendado' && !agenda.checkin;
+  const propostaVencida = antesDaChegada && !!proposta && propostaDataVencida(proposta, oficina?.pais ?? null);
+  const textoProposta = proposta ? t('oficina.chegaEm', { dia: fmtDia.format(new Date(`${String(proposta.nova_data_checkin).slice(0, 10)}T12:00:00Z`)), periodo: formatarJanela(proposta.nova_hora ? { inicio: horaCurta(proposta.nova_hora), fim: horaCurta(proposta.nova_hora_fim || proposta.nova_hora) } : LEGADO[proposta.novo_turno === 'tarde' ? 'tarde' : 'manha']) }) : '';
+  const chegadaPassou = antesDaChegada && !proposta && !!agenda && Date.parse(agenda.ate || agenda.inicio) < Date.now();
   const abrirConversa = () => router.push({ pathname: '/conversa/[id]', params: { id: sol.id, oficina: oficina!.id } });
   // botao principal: orcar (sem orcamento) / alterar (enviado, recusado, vencido) / revisao do aceito = site (v2)
   // equipe nao orca (a RLS so deixa a conta da dona): sem o botao (revisao Fable S4)
   const podeOrcar = !fechado && (!meu || !aceito) && !emAndamento && !funcionario;
 
   return (
-    <ScrollView className="flex-1 bg-gray-50" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+    // comentario do "nao tenho interesse" no fim da tela: rola para ficar acima do teclado (28/11)
+    <RolagemTeclado bottomOffset={FOLGA_TECLADO} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" className="flex-1 bg-gray-50" contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
       refreshControl={<RefreshControl refreshing={puxando} onRefresh={() => { setPuxando(true); carregar(); }} />}>
       <Stack.Screen options={{ title: sol.numero ? t('constants.numeroPedido', { n: sol.numero }) : t('oficina.pedidoTitulo') }} />
       <View className="flex-row items-center gap-2 flex-wrap">
@@ -154,6 +167,9 @@ export default function PedidoOficinaScreen() {
         <View className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
           <Text className="font-semibold text-emerald-900">✔ {t('oficina.clienteAceitou')}</Text>
           {chegada ? <Text className="text-emerald-900 mt-1">{semQuebra(chegada)}</Text> : null}
+          {antesDaChegada && proposta && !propostaVencida ? <Text className="mt-2 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2" testID="proposta-aguardando">{semQuebra(t('appCiclo.propostaAguardando', { quando: textoProposta }))}</Text> : null}
+          {propostaVencida ? <Text className="mt-2 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2" testID="proposta-passou">{t('appCiclo.propostaPassou')}</Text> : null}
+          {chegadaPassou ? <Text className="mt-2 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2" testID="chegada-passou">{t('appCiclo.chegadaPassou')}</Text> : null}
         </View>
       ) : null}
       {pedemDatas && meu && ['enviado', 'visualizado'].includes(meu.status) ? (
@@ -215,12 +231,8 @@ export default function PedidoOficinaScreen() {
       <View className="mt-4 bg-white rounded-xl border border-gray-200 p-4">
         <Text className="font-semibold text-gray-900 mb-1">{t('oficina.descricaoDoProblema')}</Text>
         <TextoTraduzido texto={limparDescricao(sol.descricao)} className="text-gray-700" />
-        {sol.preferencia_horario?.dias?.length || sol.preferencia_horario?.partes?.length || sol.preferencia_horario?.opcao ? (
-          <Text className="text-sm text-gray-600 mt-3">🕒 {t('oficina.preferenciaMotorista')}: {[
-            sol.preferencia_horario.opcao === 'urgente' ? t('oficina.prefUrgente') : sol.preferencia_horario.opcao === 'qualquer' ? t('oficina.prefQualquerDia') : (sol.preferencia_horario.dias || []).map((d: number) => t(`oficina.diaSemana_${d}`)).join(', '),
-            (sol.preferencia_horario.partes || []).map((p: string) => t(`oficina.${p}`)).join(' / '),
-          ].filter(Boolean).join(' · ')}</Text>
-        ) : null}
+        {/* quando o motorista pode levar o carro (114): mesma faixa azul do site e do formulario do orcamento */}
+        <PreferenciaMotorista preferencia={sol.preferencia_horario} className="mt-3" />
       </View>
 
       {fotos.length ? (
@@ -266,7 +278,7 @@ export default function PedidoOficinaScreen() {
           </Pressable>
         ) : null}
       </View>
-    </ScrollView>
+    </RolagemTeclado>
   );
 }
 

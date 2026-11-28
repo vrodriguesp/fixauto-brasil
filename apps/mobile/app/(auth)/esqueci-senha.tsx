@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RolagemTeclado from '../../components/RolagemTeclado';
 import { View, Text, TextInput, Pressable, ActivityIndicator} from 'react-native';
 import { avisar } from '../../lib/confirmar';
 import { useTranslation } from 'react-i18next';
@@ -32,7 +33,8 @@ export default function EsqueciSenhaScreen() {
   };
 
   return (
-    <View className="flex-1 bg-white justify-center px-6">
+    // campo centrado: num celular pequeno o teclado cobria o botao Enviar (varredura 28/11)
+    <RolagemTeclado bottomOffset={24} keyboardShouldPersistTaps="handled" className="flex-1 bg-white" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24 }}>
       <Text className="text-xl font-semibold text-gray-900 mb-2">{t('auth.recuperarTitulo')}</Text>
       <Text className="text-gray-600 mb-6">{t('auth.recuperarTexto')}</Text>
 
@@ -59,6 +61,6 @@ export default function EsqueciSenhaScreen() {
           </Pressable>
         </>
       )}
-    </View>
+    </RolagemTeclado>
   );
 }

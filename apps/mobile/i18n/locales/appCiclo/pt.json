@@ -1,0 +1,13 @@
+{
+  "botaoSempre": "Preciso de outra data",
+  "enviarSempre": "Enviar pedido de data",
+  "enquantoResponde": "Enquanto a oficina responde, o orçamento de antes continua valendo.",
+  "originalContinua": "A data original continua valendo: você ainda pode escolhê-la.",
+  "propostaPassou": "A data proposta já passou sem resposta do cliente. Proponha outra data.",
+  "diaPreferido": "serve ao cliente",
+  "legendaPreferido": "Dias que servem ao cliente",
+  "limparAvisos": "Limpar todos",
+  "dispensarAviso": "Dispensar aviso",
+  "propostaAguardando": "Nova data proposta, aguardando o cliente: {{quando}}",
+  "chegadaPassou": "A data de chegada já passou e o carro ainda não chegou. Combine uma nova data com o cliente."
+}

@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import CartaoPedido from '../../components/CartaoPedido';
 import { Ionicons } from '@expo/vector-icons';
 import { useAvisos } from '../../lib/avisos';
+import AvisosInicio from '../../components/AvisosInicio';
 import { TextoTraduzido } from '../../lib/traducao';
 import GarantiasAtivas from '../../components/GarantiasAtivas';
 import AvaliacaoPendente from '../../components/AvaliacaoPendente';
@@ -28,7 +29,7 @@ export default function DashboardScreen() {
     if (!user) return;
     const { data } = await supabase
       .from('solicitacoes')
-      .select('*, veiculo:veiculos(*), orcamentos(*), agenda(status, data_inicio, checkin_ate, oficina_id, oficina:oficinas(pais), etapas:manutencao_etapas(status, created_at)), orcamento_revisoes(status, tipo)')
+      .select('*, veiculo:veiculos(*), orcamentos(*), agenda(status, data_inicio, checkin_ate, oficina_id, oficina:oficinas(pais), etapas:manutencao_etapas(status, created_at)), orcamento_revisoes(status, tipo, nova_data_checkin, nova_hora, novo_turno)')
       .eq('cliente_id', user.id)
       // expirada (072) continua no Inicio: o motorista reabre com um toque
       .in('status', ['aberta', 'em_orcamento', 'aceita', 'em_andamento', 'expirada'])
@@ -81,20 +82,8 @@ export default function DashboardScreen() {
       <AvaliacaoPendente recarregar={avisoChegou} />
       <GarantiasAtivas recarregar={avisoChegou} />
 
-      {naoLidos.length > 0 && (
-        <View className="mb-4">
-          <Text className="text-base font-semibold text-gray-900 mb-2">{t('dashboard.avisos')}</Text>
-          {naoLidos.slice(0, 3).map((a) => (
-            <Pressable key={a.id} onPress={() => abrir(a)} accessibilityRole="button" className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-2 flex-row items-center gap-3">
-              <Ionicons name="notifications-outline" size={18} color="#92400e" />
-              <View className="flex-1">
-                <Text className="text-amber-900 font-semibold" numberOfLines={1}>{a.titulo}</Text>
-                {a.mensagem ? <TextoTraduzido texto={a.tipo === 'nova_mensagem' ? a.mensagem : semQuebra(a.mensagem)} ativo={a.tipo === 'nova_mensagem'} className="text-amber-800 text-sm" numberOfLines={2} /> : null}
-              </View>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      {/* X em cada aviso + "Limpar todos" (teste do dono 28/11) */}
+      <AvisosInicio />
 
       <Text className="text-base font-semibold text-gray-900 mb-2">{pedidos.length ? t('pedidoCartao.ativos', { n: pedidos.length }) : t('dashboard.solicitacoesAtivas')}</Text>
     </View>

@@ -11,6 +11,9 @@ import { hojeLocal, faixasDoDia, turnoDaJanela, janelaDaSugestao, formatarJanela
 // de amanha, no fuso da OFICINA (igual ao servidor),
 // sem domingo e sem os dias em que a oficina esta fechada; mensagem opcional de ate 300 caracteres.
 // Com pedido pendente: "Pedido enviado em ..., aguardando a oficina".
+// `sempre` (114, igual ao site desde 21/11; no app desde 28/11, pedido 100165): as datas ainda valem e o motorista
+// pode dizer "Preciso de outra data" - botao secundario, a proposta original continua aceitavel (mesma rota
+// /api/orcamento/[id]/pedir-datas, motivo 'nao_sobe' decidido no servidor).
 const DIAS = 14;
 const MAX = 3;
 const MSG_MAX = 300;
@@ -21,7 +24,7 @@ const somar = (ymd: string, n: number) => { const d = new Date(`${ymd}T12:00:00Z
 
 // Check-in v2: cada turno ja mostra a faixa que vai valer se a oficina confirmar (1a faixa do perfil dela nesse
 // turno, igual ao site; e so previa, a verdade e gravada na confirmacao); turno sem faixa nesse dia nao aparece.
-export default function PedirNovasDatas({ orcamentoId, pais, horario, ctx: ctxProp }: { orcamentoId: string; pais?: string | null; horario?: Record<string, { aberto?: boolean }> | null; ctx?: ContextoOficina | null }) {
+export default function PedirNovasDatas({ orcamentoId, pais, horario, ctx: ctxProp, sempre = false }: { orcamentoId: string; pais?: string | null; horario?: Record<string, { aberto?: boolean }> | null; ctx?: ContextoOficina | null; sempre?: boolean }) {
   const ctx: ContextoOficina = ctxProp ?? { horario: horario as ContextoOficina['horario'] };
   const { t, i18n } = useTranslation();
   const loc = i18n.language === 'pt' ? 'pt-BR' : i18n.language;
@@ -87,17 +90,19 @@ export default function PedirNovasDatas({ orcamentoId, pais, horario, ctx: ctxPr
       <View className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-2" testID="novas-datas-pendente">
         <Text className="text-sm font-medium text-blue-900">⏳ {t('novasDatas.pendente', { data: new Date(pedido.created_at).toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })}</Text>
         {sugs.length > 0 && <Text className="text-sm text-blue-800 mt-1">{t('novasDatas.suasDatas', { datas: sugs.map((s) => `${diaTxt(s.data)} ${semQuebra(turnoTxt(s.turno, s.data))}`).join('; ') })}</Text>}
+        {sempre ? <Text className="text-xs text-blue-800 mt-1">{t('appCiclo.originalContinua')}</Text> : null}
       </View>
     );
   }
 
   return (
-    <View className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-2" testID="pedir-novas-datas">
-      <Text className="text-base font-semibold text-amber-900">📅 {t('novasDatas.titulo')}</Text>
-      <Text className="text-sm text-amber-900 mt-1">{t('novasDatas.texto')}</Text>
+    <View className={sempre ? (aberto ? 'bg-white border border-primary-200 rounded-lg p-3 mt-2' : 'mt-2') : 'bg-amber-50 border border-amber-200 rounded-lg p-3 mb-2'} testID={sempre ? 'pedir-outra-data' : 'pedir-novas-datas'}>
+      {!sempre ? <Text className="text-base font-semibold text-amber-900">📅 {t('novasDatas.titulo')}</Text> : null}
+      {!sempre ? <Text className="text-sm text-amber-900 mt-1">{t('novasDatas.texto')}</Text> : null}
       {!aberto ? (
-        <Pressable onPress={() => setAberto(true)} accessibilityRole="button" className="bg-primary-600 rounded-lg py-3 px-3 items-center mt-3" testID="abrir-pedir-datas">
-          <Text className="text-white font-semibold text-center">{t('novasDatas.botao')}</Text>
+        <Pressable onPress={() => setAberto(true)} accessibilityRole="button" testID="abrir-pedir-datas"
+          className={sempre ? 'bg-white border border-primary-300 rounded-lg py-3 px-3 items-center min-h-[48px] justify-center' : 'bg-primary-600 rounded-lg py-3 px-3 items-center mt-3'}>
+          <Text className={sempre ? 'text-primary-800 font-semibold text-center' : 'text-white font-semibold text-center'}>📅 {sempre ? t('appCiclo.botaoSempre') : t('novasDatas.botao')}</Text>
         </Pressable>
       ) : (
         <View className="mt-3">
@@ -128,14 +133,14 @@ export default function PedirNovasDatas({ orcamentoId, pais, horario, ctx: ctxPr
           <TextInput value={mensagem} onChangeText={(v) => setMensagem(v.slice(0, MSG_MAX))} maxLength={MSG_MAX} multiline placeholder={t('novasDatas.mensagemPlaceholder')}
             className="bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-900 min-h-[64px]" testID="mensagem-datas" />
           <Text className="text-xs text-gray-500 text-right mt-0.5">{t('novasDatas.caracteres', { n: mensagem.length })}</Text>
-          <Text className="text-xs text-gray-700 mt-2">{t('novasDatas.avisoConfirmar')}</Text>
+          <Text className="text-xs text-gray-700 mt-2">{sempre ? t('appCiclo.enquantoResponde') : t('novasDatas.avisoConfirmar')}</Text>
           {erro ? <Text className="text-sm text-red-700 bg-red-50 rounded-lg p-2 mt-2" accessibilityRole="alert">{erro}</Text> : null}
           <View className="flex-row gap-2 mt-3">
             <Pressable onPress={() => { setAberto(false); setErro(''); }} accessibilityRole="button" className="flex-1 bg-white border border-gray-300 rounded-lg py-3 items-center">
               <Text className="text-gray-700 font-medium">{t('novasDatas.cancelar')}</Text>
             </Pressable>
             <Pressable onPress={enviar} disabled={enviando} accessibilityRole="button" className="flex-1 bg-primary-600 rounded-lg py-3 items-center" testID="enviar-pedir-datas">
-              {enviando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold">{t('novasDatas.enviar')}</Text>}
+              {enviando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold">{sempre ? t('appCiclo.enviarSempre') : t('novasDatas.enviar')}</Text>}
             </Pressable>
           </View>
         </View>

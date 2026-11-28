@@ -1,0 +1,13 @@
+{
+  "botaoSempre": "Mi serve un’altra data",
+  "enviarSempre": "Invia richiesta di data",
+  "enquantoResponde": "Mentre l’officina risponde, il preventivo di prima resta valido.",
+  "originalContinua": "La data originale resta valida: puoi ancora sceglierla.",
+  "propostaPassou": "La data proposta è passata senza risposta del cliente. Proponi un'altra data.",
+  "diaPreferido": "va bene al cliente",
+  "legendaPreferido": "Giorni che vanno bene al cliente",
+  "limparAvisos": "Nascondi tutti",
+  "dispensarAviso": "Nascondi avviso",
+  "propostaAguardando": "Nuova data proposta, in attesa del cliente: {{quando}}",
+  "chegadaPassou": "La data di arrivo è passata e l'auto non è ancora arrivata. Concorda una nuova data con il cliente."
+}

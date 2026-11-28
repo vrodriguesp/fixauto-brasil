@@ -4,6 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, router, Stack, useNavigation } from 'expo-router';
 import { confirmar } from '../../lib/confirmar';
 import SemRede from '../../components/SemRede';
+import RolagemTeclado from '../../components/RolagemTeclado';
+import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
+import { FOLGA_TECLADO } from '../../lib/folga-teclado';
+import PreferenciaMotorista from '../../components/PreferenciaMotorista';
+import { ehPreferencia, diaPreferido, partePreferida } from '../../lib/preferencia-horario';
 import { lerValor } from '../../lib/valor';
 import { abrirNoSite, urlOrcamentoNoSite } from '../../lib/links-site';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +19,7 @@ import { apiFetch } from '../../lib/api';
 import { limparDescricao } from '../../lib/texto';
 import { rotuloTipoOficina } from '../../lib/rotulo-pedido';
 import { TextoTraduzido } from '../../lib/traducao';
-import { hojeLocal, somarDias, faixasDoDia, formatarJanela, janelaAindaVale, expedienteDoDia, janelaDoSlot, maiorData, validadeSugerida, conflitoHorario, type ContextoOficina } from '../../lib/turnos';
+import { hojeLocal, somarDias, faixasDoDia, formatarJanela, turnoDaJanela, janelaAindaVale, expedienteDoDia, janelaDoSlot, maiorData, validadeSugerida, conflitoHorario, type ContextoOficina } from '../../lib/turnos';
 import { validarOrcamento, validadeMinima, itensParaGravar, slotsParaGravar, observacoesComComissao, percentualComissao, totalDosItens, TIPOS_ITEM, type ItemForm, type SlotForm, type ErrosForm } from '../../lib/orcamento-form';
 
 const PRAZO_PADRAO_DIAS = 1;
@@ -56,7 +61,8 @@ export default function OrcamentoScreen() {
   // o que veio do banco (para saber se a alteracao mudou algo - sem mudanca nao avisa o cliente; A3-c)
   const inicial = useRef<string>('');
   const retrato = () => JSON.stringify({ itens: itens.map((i) => [i.descricao.trim(), i.tipo, i.quantidade, i.valor_unitario]), prazoDias, garantia, observacoes: observacoes.trim(), slots, validade });
-  const rolagem = useRef<ScrollView>(null);
+  // formulario longo (descricao, valor, observacoes no fim): rola para o campo ficar acima do teclado (28/11)
+  const rolagem = useRef<KeyboardAwareScrollViewRef>(null);
   // voltar com algo preenchido pergunta antes de perder (M1); depois de enviar nao pergunta
   const navigation = useNavigation();
   const saiuSemPerguntar = useRef(false);
@@ -82,7 +88,7 @@ export default function OrcamentoScreen() {
   const carregar = useCallback(async () => {
     if (!id || !oficina) return;
     const [{ data, error }, { data: of }] = await Promise.all([
-      supabase.from('solicitacoes').select('id, numero, status, tipo, descricao, created_at, urgencia, veiculo:veiculos(fipe_marca, fipe_modelo, fipe_ano, placa), orcamentos(*, itens:orcamento_itens(*), disponibilidade:orcamento_disponibilidade!orcamento_disponibilidade_orcamento_id_fkey(*))').eq('id', id).maybeSingle(),
+      supabase.from('solicitacoes').select('id, numero, status, tipo, descricao, created_at, urgencia, preferencia_horario, veiculo:veiculos(fipe_marca, fipe_modelo, fipe_ano, placa), orcamentos(*, itens:orcamento_itens(*), disponibilidade:orcamento_disponibilidade!orcamento_disponibilidade_orcamento_id_fkey(*))').eq('id', id).maybeSingle(),
       supabase.from('oficinas').select('horario_funcionamento, recepcao_inicio, recepcao_fim, almoco_inicio, almoco_fim').eq('id', oficina.id).maybeSingle(),
     ]);
     // erro de leitura (sem rede) nao e "pedido nao encontrado": mantem o que havia e oferece tentar de novo (M6)
@@ -131,6 +137,10 @@ export default function OrcamentoScreen() {
   const validadeManual = useRef(false);
   useEffect(() => { if (!validadeManual.current && (sugestaoValidade || !validade)) setValidade(sugestaoValidade || opcoesValidade[0]); }, [sugestaoValidade]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // quando o motorista pode levar o carro (114, 28/11): faixa azul + dias/faixas que servem com o ponto azul do site
+  const pref = ehPreferencia(sol?.preferencia_horario) ? sol.preferencia_horario : null;
+  const parteP = partePreferida(pref);
+  const temDiasPref = dias.some((d) => diaPreferido(d, pref));
   const fmtDia = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
   const fmtLonga = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), [i18n.language]);
   const dataUtc = (ymd: string) => new Date(`${ymd}T12:00:00Z`);
@@ -271,7 +281,7 @@ export default function OrcamentoScreen() {
   }
   const v = sol.veiculo;
   return (
-    <ScrollView ref={rolagem} className="flex-1 bg-gray-50" contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+    <RolagemTeclado ref={rolagem} bottomOffset={FOLGA_TECLADO} keyboardDismissMode="on-drag" className="flex-1 bg-gray-50" contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: meu ? t('oficina.modificarOrcamento') : t('oficina.orcamentoTitulo') }} />
       {/* resumo do pedido */}
       <Pressable onPress={() => router.push(`/pedido-oficina/${sol.id}`)} accessibilityRole="button" className="bg-white rounded-xl border border-gray-200 p-3 mb-4">
@@ -347,6 +357,7 @@ export default function OrcamentoScreen() {
         <View className="mb-5">
           <Text className="text-base font-semibold text-gray-900">{t('oficina.disponibilidadeCheckin')}</Text>
           <Text className="text-sm text-gray-600 mb-2">{t('oficina.ofereceDatas')}</Text>
+          <PreferenciaMotorista preferencia={sol.preferencia_horario} className="mb-3" />
           {slots.map((s, i) => {
             const passou = !janelaAindaVale(s.data, { inicio: s.hora_inicio, fim: s.hora_fim }, new Date(), pais);
             const fechadoDia = conflitoHorario(s.data, 'manha', horario?.horario) === 'fechado';
@@ -368,14 +379,25 @@ export default function OrcamentoScreen() {
                 <Text className="text-sm font-medium text-gray-700 mb-1">{t('oficina.escolhaDia')}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                   <View className="flex-row gap-2 pr-4">
-                    {dias.filter((d) => faixasDe(d).length).map((d) => (
-                      <Pressable key={d} onPress={() => setDiaEscolhendo(d)} accessibilityRole="button" testID={`dia-${d}`}
-                        className={`px-3 py-2 rounded-xl border ${slots.some((s) => s.data === d) ? 'border-primary-600 bg-primary-50' : 'border-gray-300 bg-white'}`}>
-                        <Text className="text-sm text-gray-900 text-center">{fmtDia.format(dataUtc(d))}</Text>
-                      </Pressable>
-                    ))}
+                    {dias.filter((d) => faixasDe(d).length).map((d) => {
+                      const serve = diaPreferido(d, pref);
+                      return (
+                        <Pressable key={d} onPress={() => setDiaEscolhendo(d)} accessibilityRole="button" testID={`dia-${d}`}
+                          accessibilityLabel={`${fmtLonga.format(dataUtc(d))}${serve ? ` – ${t('appCiclo.diaPreferido')}` : ''}`}
+                          className={`px-3 py-2 rounded-xl border ${slots.some((s) => s.data === d) ? 'border-primary-600 bg-primary-50' : serve ? 'border-sky-300 bg-sky-50' : 'border-gray-300 bg-white'}`}>
+                          <Text className="text-sm text-gray-900 text-center">{fmtDia.format(dataUtc(d))}</Text>
+                          {serve ? <View className="absolute right-1 top-1 w-2 h-2 rounded-full bg-sky-500" testID={`dia-preferido-${d}`} /> : null}
+                        </Pressable>
+                      );
+                    })}
                   </View>
                 </ScrollView>
+                {temDiasPref || parteP ? (
+                  <View className="flex-row items-center gap-1.5 mt-2" testID="legenda-preferido">
+                    <View className="w-2 h-2 rounded-full bg-sky-500" />
+                    <Text className="text-xs text-gray-600">{t('appCiclo.legendaPreferido')}</Text>
+                  </View>
+                ) : null}
               </View>
             ) : (
               <View className="bg-white rounded-xl border border-primary-200 p-3" testID="faixas">
@@ -385,12 +407,17 @@ export default function OrcamentoScreen() {
                 </View>
                 <Text className="text-sm text-gray-600 mb-2">{t('oficina.escolhaPeriodo')}</Text>
                 <View className="flex-row flex-wrap gap-2">
-                  {faixasDe(diaEscolhendo).map((j) => (
-                    <Pressable key={j.inicio} onPress={() => addSlot(diaEscolhendo, j)} accessibilityRole="button" testID={`faixa-${j.inicio}`}
-                      className="px-3 py-2 rounded-full border border-gray-300 bg-white">
-                      <Text className="text-sm text-gray-900">{formatarJanela(j)}</Text>
-                    </Pressable>
-                  ))}
+                  {faixasDe(diaEscolhendo).map((j) => {
+                    // turno que o motorista marcou (so manha ou so tarde): faixa realcada, mesma cor do dia preferido
+                    const serve = !!parteP && turnoDaJanela(j) === parteP;
+                    return (
+                      <Pressable key={j.inicio} onPress={() => addSlot(diaEscolhendo, j)} accessibilityRole="button" testID={`faixa-${j.inicio}`}
+                        accessibilityLabel={`${formatarJanela(j)}${serve ? ` – ${t('appCiclo.diaPreferido')}` : ''}`}
+                        className={`px-3 py-2 rounded-full border ${serve ? 'border-sky-300 bg-sky-50' : 'border-gray-300 bg-white'}`}>
+                        <Text className="text-sm text-gray-900">{serve ? <Text className="text-sky-500">● </Text> : null}{formatarJanela(j)}</Text>
+                      </Pressable>
+                    );
+                  })}
                 </View>
               </View>
             )
@@ -427,6 +454,6 @@ export default function OrcamentoScreen() {
         className="bg-primary-600 rounded-xl min-h-[52px] items-center justify-center" style={{ opacity: enviando ? 0.6 : 1 }}>
         {enviando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{meu ? t('oficina.atualizarOrcamento') : t('oficina.enviarOrcamento')} · {formatCurrency(total, moeda, i18n.language)}</Text>}
       </Pressable>
-    </ScrollView>
+    </RolagemTeclado>
   );
 }

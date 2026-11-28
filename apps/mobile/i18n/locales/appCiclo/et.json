@@ -1,0 +1,13 @@
+{
+  "botaoSempre": "Vajan teist aega",
+  "enviarSempre": "Saada soov",
+  "enquantoResponde": "Kuni töökoda vastab, kehtib senine hinnapakkumine edasi.",
+  "originalContinua": "Algne aeg kehtib edasi: võid selle endiselt valida.",
+  "propostaPassou": "Pakutud aeg on möödas ja klient ei vastanud. Paku uus aeg.",
+  "diaPreferido": "sobib kliendile",
+  "legendaPreferido": "Päevad, mis sobivad kliendile",
+  "limparAvisos": "Peida kõik",
+  "dispensarAviso": "Peida teade",
+  "propostaAguardando": "Uus aeg pakutud, ootab kliendi vastust: {{quando}}",
+  "chegadaPassou": "Saabumisaeg on möödas ja autot pole veel toodud. Lepi kliendiga kokku uus aeg."
+}

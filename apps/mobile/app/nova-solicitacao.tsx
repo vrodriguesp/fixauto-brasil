@@ -1,5 +1,6 @@
 import { type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import RolagemTeclado from '../components/RolagemTeclado';
+import { FOLGA_TECLADO, folgaComSugestoes } from '../lib/folga-teclado';
 import IconeServico from '../components/IconeServico';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, Image, Linking, Keyboard } from 'react-native';
@@ -29,7 +30,8 @@ export default function NovaSolicitacaoScreen() {
   const { t } = useTranslation();
   // campo de endereco: ao focar, a tela rola para ele ficar no alto e as sugestoes aparecerem acima do teclado
   const rolagem = useRef<KeyboardAwareScrollViewRef>(null);
-  const posEndereco = useRef(0);
+  // sugestoes do endereco abertas: a biblioteca do teclado deixa o espaco delas acima do teclado (28/11)
+  const [folgaEndereco, setFolgaEndereco] = useState(FOLGA_TECLADO);
   // Android ponta a ponta: a barra do sistema cobria o botao Enviar (teste do dono 26/10)
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -203,7 +205,7 @@ export default function NovaSolicitacaoScreen() {
   }
 
   return (
-    <RolagemTeclado bottomOffset={24} keyboardDismissMode="on-drag" ref={rolagem} className="flex-1 bg-white px-4 pt-4" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom }}>
+    <RolagemTeclado bottomOffset={folgaEndereco} keyboardDismissMode="on-drag" ref={rolagem} className="flex-1 bg-white px-4 pt-4" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom }}>
 
       {/* o problema primeiro, depois o carro (auditoria 10/10, B3) */}
       <Text className="text-sm font-medium text-gray-700 mb-2">{t('novaSolicitacao.passoServico')}</Text>
@@ -268,9 +270,8 @@ export default function NovaSolicitacaoScreen() {
       <Text className="text-sm font-medium text-gray-700 mb-1">
         {t('novaSolicitacao.passoLocal')} {buscandoLocal && <ActivityIndicator size="small" color="#2563eb" />}
       </Text>
-      <View onLayout={(e) => { posEndereco.current = e.nativeEvent.layout.y; }} />
       <EnderecoAutocomplete
-        aoFocar={() => setTimeout(() => rolagem.current?.scrollTo({ y: Math.max(0, posEndereco.current - 40), animated: true }), 250)}
+        aoSugestoes={(n) => setFolgaEndereco(folgaComSugestoes(n))}
         value={endereco}
         onChange={setEndereco}
         perto={coords}
