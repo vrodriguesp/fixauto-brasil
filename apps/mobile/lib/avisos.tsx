@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import i18n from '../i18n';
 import { View, Text, Pressable, Animated, AppState } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router, usePathname, useGlobalSearchParams } from 'expo-router';
+import { usePathname, useGlobalSearchParams } from 'expo-router';
 import { mesmaTela } from './mesma-tela';
+import { abrirDestinoDoAviso } from './abrir-aviso';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from './supabase';
 import { naLinguaDoApp } from './aviso-lingua';
@@ -113,7 +114,7 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
     supabase.from('notificacoes').update({ lida: true }).eq('id', a.id).then(() => {});
     const para = destinoDoAviso(a, papel || 'cliente');
     // ja estou nessa tela: so marca lido (A1)
-    if (para && !mesmaTela(telaAtual.current.pathname, telaAtual.current.params, para)) router.push(para as any);
+    if (para && !mesmaTela(telaAtual.current.pathname, telaAtual.current.params, para)) abrirDestinoDoAviso(para);
   }, [papel]);
 
   // Tempo real. Com o app em segundo plano o iOS corta a conexao: o que chega

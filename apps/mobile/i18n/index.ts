@@ -8,6 +8,7 @@ import et from './locales/et.json';
 import it from './locales/it.json';
 import ptPT from './locales/pt-PT.json';
 import ru from './locales/ru.json';
+import { comPacotes } from './pacotes';
 
 const SUPPORTED = ['pt', 'pt-PT', 'en', 'et', 'it', 'ru'] as const;
 export type SupportedLocale = (typeof SUPPORTED)[number];
@@ -23,13 +24,14 @@ function detectDeviceLocale(): SupportedLocale {
 }
 
 i18n.use(initReactI18next).init({
+  // + textos dos pacotes do ciclo da oficina (i18n/locales/<ns>/<idioma>.json -> translation.<ns>; i18n/pacotes.ts)
   resources: {
-    pt: { translation: pt },
-    en: { translation: en },
-    et: { translation: et },
-    it: { translation: it },
-    'pt-PT': { translation: ptPT },
-    ru: { translation: ru },
+    pt: { translation: comPacotes('pt', pt) },
+    en: { translation: comPacotes('en', en) },
+    et: { translation: comPacotes('et', et) },
+    it: { translation: comPacotes('it', it) },
+    'pt-PT': { translation: comPacotes('pt-PT', ptPT) },
+    ru: { translation: comPacotes('ru', ru) },
   },
   lng: detectDeviceLocale(),
   fallbackLng: 'en',

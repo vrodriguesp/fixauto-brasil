@@ -68,6 +68,15 @@ export default function RootLayout() {
           <Stack.Screen name="(oficina)" />
           <Stack.Screen name="pedido-oficina/[id]" options={{ headerShown: true, title: t('oficina.pedidoTitulo') }} />
           <Stack.Screen name="orcamento/[id]" options={{ headerShown: true, title: t('oficina.orcamentoTitulo') }} />
+          {/* ciclo completo da oficina (P0, 28/11): telas de cada pacote, com o cabecalho fixo aqui (a tela nao liga o seu) */}
+          <Stack.Screen name="servico/[id]" options={{ headerShown: true, title: t('oficinaApp.tituloServico') }} />
+          <Stack.Screen name="revisao/[id]" options={{ headerShown: true, title: t('oficinaApp.tituloRevisao') }} />
+          <Stack.Screen name="pecas/[id]" options={{ headerShown: true, title: t('oficinaApp.tituloCotacao') }} />
+          <Stack.Screen name="pecas/nova" options={{ headerShown: true, title: t('oficinaApp.tituloNovaCotacao') }} />
+          <Stack.Screen name="pecas/conversa/[respostaId]" options={{ headerShown: true, title: t('oficinaApp.tituloConversaPeca') }} />
+          <Stack.Screen name="oficina-mais/garantias" options={{ headerShown: true, title: t('oficinaApp.tituloGarantias') }} />
+          <Stack.Screen name="oficina-mais/avaliacoes" options={{ headerShown: true, title: t('oficinaApp.tituloAvaliacoes') }} />
+          <Stack.Screen name="oficina-mais/equipe" options={{ headerShown: true, title: t('oficinaApp.tituloEquipe') }} />
           {/* Modais com o cabecalho fixo desde a abertura: no iPhone, ligar o
               cabecalho de dentro da tela (Stack.Screen) recria a tela e ela
               recomeca sem parar (novo pedido carregando sem fim, teste 09/10) */}

@@ -10,6 +10,8 @@ import { destinoDoLinkCurto } from '../lib/link-curto';
 import { lerValor } from '../lib/valor';
 import { mesmaTela } from '../lib/mesma-tela';
 import { cacheOficinaVale } from '../lib/cache-perfil';
+import { cargoDaConta, abasDoCargo, abaInicial, podeVerPedidos, podeEntregar, podeAtribuir, podeCriarCotacao, podeRevisar, podeRegistrarNaoVeio, veSoOsProprios } from '../lib/permissoes-oficina';
+import { PACOTES, comPacotes, IDIOMAS_APP } from '../i18n/pacotes';
 import localePt from '../i18n/locales/pt.json';
 import localePtPT from '../i18n/locales/pt-PT.json';
 import localeEn from '../i18n/locales/en.json';
@@ -32,7 +34,7 @@ ok('oficina: nova_mensagem -> conversa (oficina + pagador uuid)', destinoDoAviso
 ok('oficina: nova_mensagem sem pagador', destinoDoAviso({ tipo: 'nova_mensagem', dados: { solicitacao_id: sol, oficina_id: of } }, 'oficina') === `/conversa/${sol}?oficina=${of}`);
 for (const t of ['orcamento_aceito', 'orcamento_recusado', 'pedido_novas_datas', 'pedido_fotos', 'revisao_orcamento_decidida', 'pedido_expirado', 'nova_avaliacao', 'emergencia'])
   ok(`oficina: ${t} -> pedido`, destinoDoAviso({ tipo: t, dados: { solicitacao_id: sol } }, 'oficina') === `/pedido-oficina/${sol}`);
-ok('oficina: sem solicitacao_id -> nada (pecas, conta)', destinoDoAviso({ tipo: 'cotacao_peca_respondida', dados: { cotacao_id: 'x' } }, 'oficina') === null);
+ok('oficina: sem solicitacao_id nem peca -> nada (conta)', destinoDoAviso({ tipo: 'conta_excluida', dados: {} }, 'oficina') === null);
 ok('oficina: emergencia sem pedido -> nada', destinoDoAviso({ tipo: 'emergencia', dados: { emergencia_id: 'x' } }, 'oficina') === null);
 ok('dados nulos nao quebram', destinoDoAviso({ tipo: 'nova_solicitacao', dados: null }, 'oficina') === null);
 
@@ -161,7 +163,8 @@ ok('recusado com outra aceita -> perdido', gP.encerrados.find((x) => x.s.id === 
 ok('recusa do cliente continua recusado', gP.encerrados.find((x) => x.s.id === 'recusou-mesmo')?.estado === 'recusado');
 
 // 11. nenhuma chave de traducao do app com ICU ({x, plural ...}) - o i18next do app nao entende (A2)
-const LOCALES: Record<string, any> = { pt: localePt, 'pt-PT': localePtPT, en: localeEn, et: localeEt, it: localeIt, ru: localeRu };
+// com as pastas dos pacotes juntas, como o app carrega (i18n/index.ts)
+const LOCALES: Record<string, any> = Object.fromEntries(Object.entries({ pt: localePt, 'pt-PT': localePtPT, en: localeEn, et: localeEt, it: localeIt, ru: localeRu }).map(([l, j]) => [l, comPacotes(l as any, j as any)]));
 for (const l of Object.keys(LOCALES)) {
   const j = LOCALES[l];
   const ruins: string[] = [];
@@ -175,6 +178,51 @@ ok('cache da dona vale', cacheOficinaVale({ oficina: { profile_id: 'u1' }, funci
 ok('cache da equipe vale', cacheOficinaVale({ oficina: { profile_id: 'dona' }, funcionario: { profile_id: 'u2' } }, 'u2'));
 ok('cache de outra conta nao vale', !cacheOficinaVale({ oficina: { profile_id: 'dona' }, funcionario: null }, 'u3'));
 ok('cache vazio nao vale', !cacheOficinaVale(null, 'u1') && !cacheOficinaVale({ oficina: null }, 'u1'));
+
+// 13. ciclo completo (P0, 28/11): destino dos passos do servico e das pecas (espelho de link-notificacao.ts)
+const ag = '44444444-4444-4444-4444-444444444444', cot = '55555555-5555-5555-5555-555555555555', resp = '66666666-6666-6666-6666-666666666666', ped = '77777777-7777-7777-7777-777777777777';
+ok('nota interna -> servico do carro', destinoDoAviso({ tipo: 'nota_interna_veiculo', dados: { agenda_id: ag } }, 'oficina') === `/servico/${ag}`);
+ok('nota interna sem agenda -> Hoje', destinoDoAviso({ tipo: 'nota_interna_veiculo', dados: {} }, 'oficina') === '/hoje');
+for (const t of ['revisao_orcamento_decidida', 'data_proposta_aceita', 'data_contestada', 'agendamento_cancelado_cliente', 'novas_datas_respondidas', 'servico_atualizado'])
+  ok(`oficina: passo ${t} -> pedido (com o cartao do servico)`, destinoDoAviso({ tipo: t, dados: { solicitacao_id: sol } }, 'oficina') === `/pedido-oficina/${sol}`);
+for (const t of ['servico_atualizado', 'servico_concluido', 'revisao_orcamento', 'data_mudada', 'data_combinada', 'agendamento_cancelado_oficina', 'no_show'])
+  ok(`motorista: passo ${t} -> pedido (sem mudanca)`, destinoDoAviso({ tipo: t, dados: { solicitacao_id: sol, agenda_id: ag } }, 'cliente') === `/solicitacao/${sol}`);
+const pecaO = (tipo: string, dados: Record<string, string>) => destinoDoAviso({ tipo, dados }, 'oficina');
+ok('peca respondida -> cotacao', pecaO('cotacao_peca_respondida', { cotacao_id: cot }) === `/pecas/${cot}`);
+ok('peca expirada -> cotacao', pecaO('cotacao_peca_expirada', { cotacao_id: cot }) === `/pecas/${cot}`);
+ok('cotacao disponivel (aba Vender) -> site', pecaO('cotacao_peca_disponivel', { cotacao_id: cot, link: '/oficina/pecas?aba=vender' }) === 'site:/oficina/pecas?aba=vender');
+ok('pedido confirmado para a fornecedora -> site', pecaO('pedido_peca_confirmado', { cotacao_id: cot, pedido_id: ped, link: '/oficina/pecas?aba=vender' }) === 'site:/oficina/pecas?aba=vender');
+ok('fechada com outro (fornecedora) -> site', pecaO('cotacao_peca_fechada_outro', { cotacao_id: cot, link: '/oficina/pecas?aba=vender' }) === 'site:/oficina/pecas?aba=vender');
+ok('mensagem de peca com conversa -> conversa do app', pecaO('mensagem_peca', { cotacao_id: cot, link: `/oficina/pecas/conversa/${resp}` }) === `/pecas/conversa/${resp}`);
+ok('1a mensagem para a compradora -> cotacao', pecaO('mensagem_peca', { cotacao_id: cot, link: `/oficina/pecas/conversa/nova?cotacaoId=${cot}&pecaDescricao=x&fornecedorTipo=loja&fornecedorId=f` }) === `/pecas/${cot}`);
+const nova = `/oficina/pecas/conversa/nova?cotacaoId=${cot}&pecaDescricao=x&compradoraNome=Oficina%20A`;
+ok('1a mensagem para a fornecedora -> site', pecaO('mensagem_peca', { cotacao_id: cot, link: nova }) === `site:${nova}`);
+ok('pedido cancelado (compradora) -> aba Pecas com o pedido', pecaO('pedido_peca_cancelado', { cotacao_id: cot, pedido_id: ped, link: `/oficina/pecas?pedido=${ped}` }) === `/pecas?pedido=${ped}`);
+ok('pedido entregue sem cotacao -> aba Pecas com o pedido', pecaO('pedido_peca_entregue', { pedido_id: ped }) === `/pecas?pedido=${ped}`);
+ok('link estranho nao vale: cotacao', pecaO('cotacao_peca_respondida', { cotacao_id: cot, link: 'https://exemplo.com' }) === `/pecas/${cot}`);
+ok('novidades -> site (Melhorias)', pecaO('novidades', {}) === 'site:/oficina/melhorias' && pecaO('novidades', { link: '/oficina/perfil' }) === 'site:/oficina/perfil' && pecaO('novidades', { link: 'https://x' }) === 'site:/oficina/melhorias');
+ok('acidente antigo sem pedido continua sem tela', pecaO('emergencia', { emergencia_id: 'x' }) === null);
+ok('motorista: aviso de peca nao abre nada', destinoDoAviso({ tipo: 'cotacao_peca_respondida', dados: { cotacao_id: cot } }, 'cliente') === null);
+
+// 14. permissoes por cargo (espelho do Navbar e das rotas do site)
+ok('cargo: sem funcionario = dona; admin; mecanico', cargoDaConta(null) === 'dona' && cargoDaConta({ cargo: 'admin' }) === 'admin' && cargoDaConta({ cargo: 'mecanico' }) === 'mecanico');
+ok('abas da dona', abasDoCargo('dona').join(',') === 'hoje,pedidos,mensagens,pecas,perfil');
+ok('abas do admin: sem Pecas', abasDoCargo('admin').join(',') === 'hoje,pedidos,mensagens,perfil');
+ok('abas do mecanico: Hoje, Mensagens, Perfil', abasDoCargo('mecanico').join(',') === 'hoje,mensagens,perfil');
+ok('aba inicial: dona e admin Pedidos (P-2), mecanico Hoje', abaInicial('dona') === 'pedidos' && abaInicial('admin') === 'pedidos' && abaInicial('mecanico') === 'hoje');
+ok('aba inicial sempre e uma aba do cargo', (['dona', 'admin', 'mecanico'] as const).every((c) => abasDoCargo(c).includes(abaInicial(c))));
+ok('entregar e revisar: dona e admin', podeEntregar('dona') && podeEntregar('admin') && !podeEntregar('mecanico') && podeRevisar('dona') && podeRevisar('admin') && !podeRevisar('mecanico'));
+ok('atribuir, nao veio e cotacao: so a dona', podeAtribuir('dona') && !podeAtribuir('admin') && !podeAtribuir('mecanico') && podeRegistrarNaoVeio('dona') && !podeRegistrarNaoVeio('admin') && podeCriarCotacao('dona') && !podeCriarCotacao('admin') && !podeCriarCotacao('mecanico'));
+ok('pedidos e carros proprios', podeVerPedidos('admin') && !podeVerPedidos('mecanico') && veSoOsProprios('mecanico') && !veSoOsProprios('admin'));
+
+// 15. textos por pacote (i18n/locales/<ns>/): merge raso em translation.<ns>, mesmas chaves nos 6 idiomas
+ok('merge raso: pasta por cima do principal, resto mantido', JSON.stringify((comPacotes('pt', { oficinaApp: { velho: 'a', abaHoje: 'x' }, outro: 1 }) as any).oficinaApp) === JSON.stringify({ velho: 'a', ...PACOTES.oficinaApp.pt }) && (comPacotes('pt', { outro: 1 }) as any).outro === 1);
+ok('pastas registradas', ['oficinaApp', 'servico', 'posAceite', 'andamento', 'pecasApp', 'oficinaMais', 'balcao'].every((ns) => !!PACOTES[ns]));
+for (const ns of Object.keys(PACOTES)) {
+  const chaves = (l: (typeof IDIOMAS_APP)[number]) => Object.keys(PACOTES[ns][l]).sort().join(',');
+  ok(`pacote ${ns}: mesmas chaves nos 6 idiomas`, IDIOMAS_APP.every((l) => chaves(l) === chaves('pt')));
+}
+ok('abas e titulos novos existem nos 6 idiomas', IDIOMAS_APP.every((l) => ['abaHoje', 'abaPecas', 'tituloServico', 'tituloRevisao', 'tituloCotacao', 'tituloNovaCotacao', 'tituloConversaPeca', 'tituloGarantias', 'tituloAvaliacoes', 'tituloEquipe', 'emPreparo'].every((k) => typeof (LOCALES[l].oficinaApp || {})[k] === 'string' && LOCALES[l].oficinaApp[k].length > 0)));
 
 console.log(falhas ? `\n${falhas} falha(s)` : '\ntudo certo');
 process.exit(falhas ? 1 : 0);

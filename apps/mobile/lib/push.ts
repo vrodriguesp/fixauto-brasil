@@ -4,12 +4,12 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router } from 'expo-router';
 import i18n from '../i18n';
 import { supabase } from './supabase';
 import { destinoDoAviso, type Papel } from './destino-aviso';
 import { CANAIS, type Canal } from './canal-aviso';
 import { mesmaTela } from './mesma-tela';
+import { abrirDestinoDoAviso } from './abrir-aviso';
 
 // tela aberta agora (lib/avisos.tsx informa): o toque no push nao reabre a tela em que a pessoa ja esta
 let telaAtualDoPush: { pathname: string | null; params: Record<string, string | string[] | undefined> } = { pathname: null, params: {} };
@@ -112,7 +112,7 @@ function abrirDoPush(resp: Notifications.NotificationResponse | null) {
   if (d.notificacao_id) supabase.from('notificacoes').update({ lida: true }).eq('id', d.notificacao_id).then(() => {});
   const para = destinoDoAviso({ tipo: d.tipo, dados: d }, papelAtual);
   // push tocado com a tela ja aberta: nao empilha outra (A1); lib/avisos.tsx faz o mesmo para o banner
-  if (para && !mesmaTela(telaAtualDoPush.pathname, telaAtualDoPush.params, para)) router.push(para as any);
+  if (para && !mesmaTela(telaAtualDoPush.pathname, telaAtualDoPush.params, para)) abrirDestinoDoAviso(para);
 }
 
 /** No layout raiz: registra ao entrar e abre a tela do aviso tocado (conforme o papel de quem entrou). */

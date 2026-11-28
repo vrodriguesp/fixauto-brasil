@@ -1,10 +1,17 @@
 // Gera o grupo "oficina" (e push/auth) dos 6 idiomas do app a partir das traducoes JA REVISADAS do painel
 // da oficina no site (apps/web/messages/<idioma>.oficina.json) + chaves novas do app. Rodado em 27/11;
 // depois disso as chaves vivem nos locales do app como as outras (rodar de novo so repoe as mesmas).
-//   node scripts/gerar-traducoes-oficina.mjs
+//   node scripts/gerar-traducoes-oficina.mjs                      (grupo "oficina" nos locales principais, como antes)
+//   node scripts/gerar-traducoes-oficina.mjs --pacote servico     (so i18n/locales/servico/<idioma>.json)
+//   node scripts/gerar-traducoes-oficina.mjs --pacotes            (todos os scripts/traducoes/*.mjs)
+// Pacotes do ciclo da oficina (P0, 28/11): cada pacote tem o mapa em scripts/traducoes/<ns>.mjs
+//   export const DO_SITE = { <namespace do site>: ['chave', ['destino', 'origem'], ...] };  (apps/web/messages/<idioma>*.json)
+//   export const NOVAS = { chave: { pt, 'pt-PT', en, et, it, ru } };                       (sem equivalente no site)
+// e a saida vai SO para i18n/locales/<ns>/<idioma>.json (regerada inteira; os locales principais nao mudam).
+// Sem ICU ({n, plural, ...}): o i18next do app nao entende - use NOVAS com a variante "_um" (tDias).
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = path.resolve(RAIZ, '../web/messages');
@@ -82,6 +89,44 @@ const PUSH = {
   canal_avisos: { pt: 'Outros avisos', 'pt-PT': 'Outros avisos', en: 'Other notifications', et: 'Muud teated', it: 'Altri avvisi', ru: 'Другие уведомления' },
 };
 const INTL = { pt: 'pt-BR', 'pt-PT': 'pt-PT', en: 'en-GB', et: 'et-EE', it: 'it-IT', ru: 'ru-RU' };
+
+// ---- modo pacote ----
+const args = process.argv.slice(2);
+if (args.includes('--pacote') || args.includes('--pacotes')) {
+  const DIR = path.join(RAIZ, 'scripts/traducoes');
+  const nomes = args.includes('--pacotes')
+    ? fs.readdirSync(DIR).filter((f) => f.endsWith('.mjs')).map((f) => f.replace(/\.mjs$/, ''))
+    : args.filter((a, i) => args[i - 1] === '--pacote');
+  if (!nomes.length) throw new Error('uso: --pacote <ns> ou --pacotes');
+  // todas as mensagens do site num objeto por idioma (<l>.json + <l>.<area>.json, como o next-intl junta)
+  const siteTudo = (l) => fs.readdirSync(WEB).filter((f) => f === `${l}.json` || (f.startsWith(`${l}.`) && f.endsWith('.json')))
+    .reduce((o, f) => ({ ...o, ...JSON.parse(fs.readFileSync(path.join(WEB, f), 'utf8')) }), {});
+  const comIcu = (v) => (typeof v === 'string' ? /\{\w+,\s*(plural|select|selectordinal)/.test(v) : v && typeof v === 'object' ? Object.values(v).some(comIcu) : false);
+  for (const ns of nomes) {
+    const arqMapa = path.join(DIR, `${ns}.mjs`);
+    if (!fs.existsSync(arqMapa)) throw new Error(`${arqMapa} nao existe`);
+    if (!fs.existsSync(path.join(RAIZ, 'i18n/locales', ns))) throw new Error(`pasta i18n/locales/${ns} nao existe (criar e registrar em i18n/pacotes.ts)`);
+    const { DO_SITE: mapaSite = {}, NOVAS: novas = {} } = await import(pathToFileURL(arqMapa).href);
+    for (const l of IDIOMAS) {
+      const site = siteTudo(l);
+      const out = {};
+      for (const [nsSite, chaves] of Object.entries(mapaSite)) for (const c of chaves) {
+        const [destino, origem] = Array.isArray(c) ? c : [c, c];
+        const v = site[nsSite]?.[origem];
+        if (v === undefined) throw new Error(`${ns} ${l}: ${nsSite}.${origem} nao existe no site`);
+        if (comIcu(v)) throw new Error(`${ns} ${l}: ${nsSite}.${origem} tem ICU (plural/select) - use NOVAS`);
+        out[destino] = v;
+      }
+      for (const [k, v] of Object.entries(novas)) {
+        if (v?.[l] === undefined) throw new Error(`${ns}: NOVAS.${k} sem ${l}`);
+        out[k] = v[l];
+      }
+      fs.writeFileSync(path.join(RAIZ, 'i18n/locales', ns, `${l}.json`), JSON.stringify(out, null, 2) + '\n');
+      console.log(ns, l, Object.keys(out).length, 'chaves');
+    }
+  }
+  process.exit(0);
+}
 
 for (const l of IDIOMAS) {
   const arq = path.join(RAIZ, 'i18n/locales', `${l}.json`);
