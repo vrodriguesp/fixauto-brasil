@@ -20,8 +20,9 @@ import SemRede from '../../components/SemRede';
 import RolagemTeclado from '../../components/RolagemTeclado';
 import PreferenciaMotorista from '../../components/PreferenciaMotorista';
 import { FOLGA_TECLADO } from '../../lib/folga-teclado';
-import { abrirNoSite, urlPedidoNoSite, urlOrcamentoNoSite } from '../../lib/links-site';
 import { ehAcidente, type Dispensa } from '../../lib/caixa-pedidos';
+import CartaoServico from '../../components/oficina/CartaoServico';
+import AcoesPosAceite from '../../components/oficina/AcoesPosAceite';
 
 // motivos de "nao tenho interesse" (migracao 070; mesmos do site, components/oficina/DispensarPedido.tsx)
 const MOTIVOS_DISPENSA = ['nao_faz', 'faz_parte', 'sem_agenda', 'longe', 'outro'] as const;
@@ -172,13 +173,9 @@ export default function PedidoOficinaScreen() {
           {chegadaPassou ? <Text className="mt-2 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2" testID="chegada-passou">{t('appCiclo.chegadaPassou')}</Text> : null}
         </View>
       ) : null}
-      {pedemDatas && meu && ['enviado', 'visualizado'].includes(meu.status) ? (
-        <View className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4" testID="selo-novas-datas">
-          <Text className="font-semibold text-amber-900">📅 {t('oficina.novasDatasPedidas')}</Text>
-          <Text className="text-sm text-amber-900 mt-1">{t('oficina.novasDatasPedidasTexto')}</Text>
-          <Pressable onPress={() => abrirNoSite(urlPedidoNoSite(i18n.language, sol.id))} accessibilityRole="button" testID="abrir-no-site-datas" className="mt-2 self-start border border-amber-700 rounded-lg px-3 py-2"><Text className="text-amber-900 font-semibold">{t('oficina.abrirNoSite')}</Text></Pressable>
-        </View>
-      ) : null}
+      {/* servico do carro (P1) e acoes depois do aceite (P2): encaixes do ciclo completo */}
+      <CartaoServico solicitacaoId={sol.id} />
+      <AcoesPosAceite parte="datas" solicitacaoId={sol.id} orcamento={meu} pedemDatas={pedemDatas} aoMudar={carregar} />
 
       {/* meu orcamento */}
       {meu ? (
@@ -212,12 +209,7 @@ export default function PedidoOficinaScreen() {
             </View>
           ) : null}
           {limparDescricao(meu.observacoes) ? <Text className="text-sm text-gray-600 mt-3">{limparDescricao(meu.observacoes)}</Text> : null}
-          {aceito && !fechado ? (
-            <View className="mt-3">
-              <Text className="text-xs text-gray-500">{t('oficina.revisaoNoSite')}</Text>
-              <Pressable onPress={() => abrirNoSite(urlOrcamentoNoSite(i18n.language, sol.id))} accessibilityRole="button" testID="abrir-no-site-revisao" className="mt-2 self-start border border-primary-600 rounded-lg px-3 py-2"><Text className="text-primary-700 font-semibold">{t('oficina.abrirNoSite')}</Text></Pressable>
-            </View>
-          ) : null}
+          <AcoesPosAceite parte="revisao" solicitacaoId={sol.id} orcamento={meu} aceito={aceito} fechado={fechado} aoMudar={carregar} />
           {sol.status === 'concluida' && aceito ? <Text className="text-sm text-gray-600 mt-3">{t('oficina.orcamentoFechadoEntregue')}</Text> : null}
         </View>
       ) : null}

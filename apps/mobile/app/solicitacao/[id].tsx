@@ -23,6 +23,7 @@ import { useAvisos } from '../../lib/avisos';
 import { abrirOficina } from '../../lib/oficina-link';
 import { tDias } from '../../i18n';
 import CartaoSituacao from '../../components/CartaoSituacao';
+import AndamentoServico from '../../components/AndamentoServico';
 import OpcaoCartao from '../../components/OpcaoCartao';
 import { situacaoDoPedido } from '../../lib/situacao';
 import { useTraducoes, AvisoTraducao } from '../../lib/traducao';
@@ -552,24 +553,8 @@ export default function SolicitacaoDetailScreen() {
           </Pressable>
         )}
 
-        {etapas.length > 0 && (
-          <>
-            <Text className="text-base font-semibold text-gray-900 mb-3 mt-2">{t('acompanhamento.titulo')}</Text>
-            <View className="bg-white rounded-xl p-4 mb-6 border border-gray-200">
-              {etapas.map((etapa, i) => (
-                <View key={etapa.id} className={`flex-row items-start gap-3 ${i < etapas.length - 1 ? 'pb-4' : ''}`}>
-                  <View className={`w-3 h-3 rounded-full mt-1 ${i === etapas.length - 1 ? 'bg-primary-600' : 'bg-gray-300'}`} />
-                  <View className="flex-1">
-                    <Text className={`text-sm ${i === etapas.length - 1 ? 'font-semibold text-gray-900' : 'text-gray-500'}`}>
-                      {t(`constants.statusManutencao.${etapa.status}`, etapa.status)}
-                    </Text>
-                    <Text className="text-xs text-gray-400">{formatDate(etapa.created_at, locale)}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          </>
-        )}
+        {/* andamento do servico (P3 do ciclo completo): barra de passos, check-in/entrega, tempo real */}
+        <AndamentoServico solicitacaoId={solicitacao.id} etapas={etapas} locale={locale} aoMudar={carregar} mostrarGarantia={false} />
 
         {solicitacao.status === 'concluida' && (
           <View className="bg-white rounded-xl p-4 mb-6 border border-gray-200">
