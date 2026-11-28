@@ -119,11 +119,29 @@ export function temposDoCarro(ev: any, agora = Date.now()): Tempos {
   };
 }
 
-/** 95 min -> "1 h 35"; 3 dias -> "3 d 4 h" */
-export function duracao(min: number | null | undefined): string {
+// unidades por lingua (reteste 28/11, H3: "уже 5 h 03" / "2 d" com letras latinas no russo, "4 h 29" sem "min" no et)
+const UNIDADES: Record<string, { min: string; h: string; d: string }> = {
+  et: { min: 'min', h: 't', d: 'p' },
+  ru: { min: 'мин', h: 'ч', d: 'дн.' },
+  en: { min: 'min', h: 'h', d: 'd' },
+  pt: { min: 'min', h: 'h', d: 'd' },
+  'pt-PT': { min: 'min', h: 'h', d: 'd' },
+  it: { min: 'min', h: 'h', d: 'g' },
+};
+
+/** 95 min -> "1 h 35"; 3 dias -> "3 d 4 h". Com a lingua: "1 t 35 min" (et), "1 ч 35 мин" (ru), "3 дн. 4 ч". */
+export function duracao(min: number | null | undefined, locale?: string): string {
   if (min == null || !Number.isFinite(min)) return '—';
   // relogio do aparelho um pouco atras do servidor dava "juba -1 min" (teste em producao 09/11)
   const m = Math.max(0, Math.round(min));
+  const u = locale ? UNIDADES[locale] || UNIDADES[locale.split('-')[0]] : undefined;
+  if (u) {
+    if (m < 60) return `${m} ${u.min}`;
+    const h = Math.floor(m / 60), r = m % 60;
+    if (h < 24) return r ? `${h} ${u.h} ${String(r).padStart(2, '0')} ${u.min}` : `${h} ${u.h}`;
+    const d = Math.floor(h / 24), hh = h % 24;
+    return hh ? `${d} ${u.d} ${hh} ${u.h}` : `${d} ${u.d}`;
+  }
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60), r = m % 60;
   if (h < 24) return r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`;

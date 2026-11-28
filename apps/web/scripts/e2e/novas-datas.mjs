@@ -97,7 +97,9 @@ const design = async (page, nome, sel = 'main button, main a, main input, main s
   ok(`${nome}: sem chave sem traducao`, !crua, crua?.[0]);
   const r = await page.evaluate((s) => {
     const sw = document.documentElement.scrollWidth - innerWidth;
-    const fora = [...document.querySelectorAll(s)].filter((e) => e.offsetParent)
+    // dentro de uma faixa que rola de lado de proposito (pilulas de filtro, overflow-x auto) o item pode ficar fora da tela
+    const naFaixa = (e) => { for (let x = e.parentElement; x; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };
+    const fora = [...document.querySelectorAll(s)].filter((e) => e.offsetParent && !naFaixa(e))
       .map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0 && (b.left < -1 || b.right > innerWidth + 1)).length;
     return { sw, fora };
   }, sel);
@@ -623,8 +625,10 @@ try {
     await pa.getByText(TA('auth.entrar'), { exact: true }).locator('visible=true').last().click(); await sleep(4500);
     await pa.goto(`${APP}/solicitacao/${F.sol.id}`, { waitUntil: 'networkidle' });
     const tem = await esperarTeste(pa, 'pedir-novas-datas', 20000);
-    ok(`F(${lg}) app: cartao "${TA('novasDatas.titulo')}"`, tem && (await pa.getByTestId('pedir-novas-datas').innerText()).includes(TA('novasDatas.titulo')));
-    await pa.getByTestId('abrir-pedir-datas').click(); await sleep(500);
+    // desde o ponto 9 (28/11) o "Preciso de outra data" aparece em TODO orcamento com datas: com 2 orcamentos ha 2 cartoes
+    // (um por orcamento, cada um com o seu botao) - o 1o e o do orcamento do cenario
+    ok(`F(${lg}) app: cartao "${TA('novasDatas.titulo')}"`, tem && (await pa.getByTestId('pedir-novas-datas').first().innerText()).includes(TA('novasDatas.titulo')));
+    await pa.getByTestId('pedir-novas-datas').first().getByTestId('abrir-pedir-datas').click(); await sleep(500);
     {
       const idsApp = await pa.locator('[data-testid^="chip-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
       let primeiro = 1; while (new Date(`${dia(primeiro)}T12:00:00Z`).getUTCDay() === 0) primeiro++;

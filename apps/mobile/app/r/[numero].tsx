@@ -41,13 +41,19 @@ export default function LinkCurtoScreen() {
       const { data } = await supabase.from('solicitacoes').select('id').eq('numero', Number(n)).maybeSingle();
       if (!data?.id) { setErro(true); return; }
       pegarDestino(); // consumido: um login seguinte no mesmo processo nao reabre este link (M2)
-      router.replace((papel === 'oficina' ? `/orcamento/${data.id}` : `/solicitacao/${data.id}`) as any);
+      // oficina: &p=1 -> o pedido (novas datas, aceite); &m=1 -> a conversa; senao o formulario do orcamento (28/11, B7)
+      const rotaOficina = decisao.tipo === 'app' && decisao.rota === 'pedido' ? `/pedido-oficina/${data.id}`
+        : decisao.tipo === 'app' && decisao.rota === 'conversa' ? `/conversa/${data.id}${decisao.pagador ? `?pagador=${decisao.pagador}` : ''}`
+        : `/orcamento/${data.id}`;
+      router.replace((papel === 'oficina' ? rotaOficina : `/solicitacao/${data.id}`) as any);
     })();
-  }, [loading, user?.id, papel, n, decisao.tipo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loading, user?.id, papel, n, decisao]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // guardado uma vez (nao a cada desenho)
   const semLogin = decisao.tipo === 'app' && !loading && !user;
-  useEffect(() => { if (semLogin && n) guardarDestino(`/r/${n}`); }, [semLogin, n]);
+  // a query volta junto (&p=1 / &m=1 levam ao pedido / a conversa depois do login - 28/11)
+  const qsApp = useMemo(() => { const q = new URLSearchParams(); for (const k of ['o', 'p', 'm', 'pg']) { const v = (params as Record<string, string>)[k]; if (v) q.set(k, String(v)); } return q.toString(); }, [params]);
+  useEffect(() => { if (semLogin && n) guardarDestino(`/r/${n}${qsApp ? `?${qsApp}` : ''}`); }, [semLogin, n, qsApp]);
   if (decisao.tipo === 'navegador') return <View className="flex-1 items-center justify-center bg-white"><ActivityIndicator color="#2563eb" /></View>;
   if (semLogin) return <LoginScreen />;
   if (erro || !n) {

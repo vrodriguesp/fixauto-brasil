@@ -78,6 +78,12 @@ export async function POST(req: NextRequest) {
         .update({ status: 'enviado', disponibilidade_escolhida_id: null })
         .eq('solicitacao_id', solicitacaoId)
         .eq('status', 'aceito');
+
+      // 457 (reteste 28/11): revisao (valor ou data) que esperava o cliente perde o sentido sem o carro: fecha. Antes
+      // ficava pendente e o "Keeldu" do motorista cancelava o pedido que tinha acabado de voltar a aberto.
+      const { error: eRev } = await supabaseAdmin.from('orcamento_revisoes').update({ status: 'cancelada' })
+        .eq('solicitacao_id', solicitacaoId).eq('status', 'pendente');
+      if (eRev) console.error('[registrar-no-show] revisoes', eRev.message);
     }
 
     // 6. Create no_show_historico

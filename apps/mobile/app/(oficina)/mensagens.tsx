@@ -59,6 +59,10 @@ export default function MensagensOficinaScreen() {
         c.numero = s?.numero ?? null;
       }
       (sols || []).filter((s: any) => ['cancelada', 'no_show'].includes(s.status)).forEach((s: any) => fora.add(s.id));
+      // pedido que a RLS nao devolve (cancelado, ou de outra oficina) aparecia como "Paring ilma autota" e abria
+      // "Vestlus on suletud" (reteste 28/11, B3 = M9): fica fora, como no site
+      const vistos = new Set((sols || []).map((s: any) => s.id));
+      ids.filter((id) => !vistos.has(id)).forEach((id) => fora.add(id));
       const entregues = (sols || []).filter((s: any) => s.status === 'concluida').map((s: any) => s.id);
       if (entregues.length) {
         // mesma regra do banco (conversa_aberta): entregue so na garantia e se o cliente reabriu

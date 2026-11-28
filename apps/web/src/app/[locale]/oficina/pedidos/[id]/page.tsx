@@ -1,10 +1,9 @@
 'use client';
 
 import TextoTraduzido from '@/components/ui/TextoTraduzido';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
-import { useSolicitacoes } from '@/hooks/use-solicitacoes';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 import { completarClientesEContato, comEnderecoPrivado } from '@/lib/resumo-clientes';
@@ -30,34 +29,37 @@ export default function SolicitacaoDetalhePage() {
   const tp = useTranslations('pecas');
   const locale = useLocale();
   const params = useParams();
-  const { oficina, funcionario } = useAuth();
+  const { oficina, funcionario, user, loading: carregandoLogin } = useAuth();
   // lote 2 de pecas: botao "pedir peca" so com o interruptor (o resto da pagina nao espera por ele)
   // 21/11 (113): o botao "Pedir peca" tem interruptor proprio e minimo de lojas (nao basta o v3)
   const botaoPeca = usePecasBotaoPedido();
-  const { solicitacoes, refresh } = useSolicitacoes();
-  const solicitacao = solicitacoes.find((s) => s.id === params.id);
-
+  // 28/11 (422/B03): so este pedido, depois do login carregar. Antes lia a lista inteira e, em paralelo, buscava o
+  // pedido direto ANTES da sessao (voltava vazio) e marcava "busca feita" antes de completar o cliente: a tela dizia
+  // "Paringut ei leitud" por 0,5-15 s (o mesmo erro do ponto 7a, ja corrigido em /oficina/orcamento/<id>).
   const [directSol, setDirectSol] = useState<any>(null);
-  // so mostra "nao encontrado" depois que a busca direta respondeu (antes aparecia por um instante ao abrir)
   const [buscaFeita, setBuscaFeita] = useState(false);
+  const refresh = useCallback(async () => {
+    if (!user || !params.id) return;
+    const { data } = await supabase
+      .from('solicitacoes')
+      .select(
+        '*, veiculo:veiculos(*), fotos:solicitacao_fotos(*), cliente:profiles!solicitacoes_cliente_id_fkey(id, nome, avatar_url, tipo, codigo), convites:pedido_convites(oficina_id, origem), privado:solicitacoes_privado(endereco, latitude, longitude), orcamentos(*, itens:orcamento_itens(*), oficina:oficinas(*, profile:profiles(*)), disponibilidade:orcamento_disponibilidade!orcamento_disponibilidade_orcamento_id_fkey(*))'
+      )
+      .eq('id', params.id as string)
+      .maybeSingle();
+    // nome do cliente (074) e o contato so se o orcamento desta oficina foi aceito NESTE pedido (086)
+    const completo = data ? (await completarClientesEContato(supabase, comEnderecoPrivado([data as any])))[0] : null;
+    setDirectSol(completo);
+    setBuscaFeita(true);
+  }, [user, params.id]);
   useEffect(() => {
-    if (!solicitacao && params.id) {
-      supabase
-        .from('solicitacoes')
-        .select(
-          '*, veiculo:veiculos(*), fotos:solicitacao_fotos(*), cliente:profiles!solicitacoes_cliente_id_fkey(id, nome, avatar_url, tipo, codigo), convites:pedido_convites(oficina_id, origem), privado:solicitacoes_privado(endereco, latitude, longitude), orcamentos(*, itens:orcamento_itens(*), oficina:oficinas(*, profile:profiles(*)), disponibilidade:orcamento_disponibilidade!orcamento_disponibilidade_orcamento_id_fkey(*))'
-        )
-        .eq('id', params.id)
-        .single()
-        .then(({ data }) => {
-          // nome do cliente (074) e o contato so se o orcamento desta oficina foi aceito NESTE pedido (086)
-          if (data) completarClientesEContato(supabase, comEnderecoPrivado([data as any])).then(([d]) => setDirectSol(d));
-          setBuscaFeita(true);
-        });
-    }
-  }, [solicitacao, params.id]);
+    if (carregandoLogin) return;
+    // sem login a pagina nao tem o que buscar: mostra a mensagem (o menu leva ao login)
+    if (!user) { setBuscaFeita(true); return; }
+    refresh();
+  }, [carregandoLogin, user, refresh]);
 
-  const sol = solicitacao || directSol;
+  const sol = directSol;
 
   // acidente com "podem me ligar": a oficina avisada recebe SO o telefone (074, telefone_acidente)
   const [telAcidente, setTelAcidente] = useState<string | null>(null);

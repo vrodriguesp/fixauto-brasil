@@ -32,6 +32,28 @@ interface Ctx {
   abrir: (a: Aviso) => void;
   atualizar: () => void;
 }
+// numero da aba Mensagens (reteste 28/11, B1 = M10): so as conversas que a lista mostra - a mesma conta da bolinha do
+// site (components/layout/Navbar.tsx): conversa fechada (conversa_aberta: outra oficina escolhida, orcamento recusado,
+// fora da garantia) e, para a oficina, pedido no_show ou que a RLS nao devolve (cancelado) nao contam. Antes contava
+// tudo e o numero nunca zerava (app 19 x site 16).
+async function contarSoConversasAbertas(msgs: { solicitacao_id: string; oficina_id: string | null }[], ehOficina: boolean): Promise<number> {
+  if (!msgs.length) return 0;
+  const pares = Array.from(new Set(msgs.map((m) => `${m.solicitacao_id}|${m.oficina_id || ''}`)));
+  const idsSol = Array.from(new Set(msgs.map((m) => m.solicitacao_id)));
+  const [abertas, sols] = await Promise.all([
+    Promise.all(pares.map((p) => { const [s, o] = p.split('|'); return o ? Promise.resolve(supabase.rpc('conversa_aberta', { p_sol: s, p_of: o })).then((r) => !!r.data).catch(() => true) : Promise.resolve(true); })),
+    ehOficina ? Promise.resolve(supabase.from('solicitacoes').select('id, status').in('id', idsSol)).then((r) => (r.data || []) as { id: string; status: string }[]).catch(() => null) : Promise.resolve(null),
+  ]);
+  const fora = new Set<string>();
+  if (sols) {
+    const vistos = new Set(sols.map((s) => s.id));
+    sols.filter((s) => ['no_show', 'cancelada'].includes(s.status)).forEach((s) => fora.add(s.id));
+    idsSol.filter((id) => !vistos.has(id)).forEach((id) => fora.add(id));
+  }
+  const valem = new Set(pares.filter((p, i) => abertas[i] && !fora.has(p.split('|')[0])));
+  return msgs.filter((m) => valem.has(`${m.solicitacao_id}|${m.oficina_id || ''}`)).length;
+}
+
 const AvisosCtx = createContext<Ctx>({ chegou: 0, naoLidos: [], mensagensNaoLidas: 0, abrir: () => {}, atualizar: () => {} });
 export const useAvisos = () => useContext(AvisosCtx);
 
@@ -54,12 +76,12 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
     if (!user) { setNaoLidos([]); setMensagensNaoLidas(0); return; }
     // oficina (27/11): as mensagens nao lidas sao as das conversas da oficina (mesma conta do site)
     if (papel === 'oficina') {
-      const [{ data: avisos }, { count }] = await Promise.all([
+      const [{ data: avisos }, { data: msgs }] = await Promise.all([
         supabase.from('notificacoes').select('*').eq('profile_id', user.id).eq('lida', false).order('created_at', { ascending: false }).limit(30),
-        oficina ? supabase.from('mensagens').select('id', { count: 'exact', head: true }).eq('oficina_id', oficina.id).eq('lida', false).neq('remetente_id', user.id) : Promise.resolve({ count: 0 } as any),
+        oficina ? supabase.from('mensagens').select('solicitacao_id, oficina_id').eq('oficina_id', oficina.id).eq('lida', false).neq('remetente_id', user.id).limit(300) : Promise.resolve({ data: [] } as any),
       ]);
       setNaoLidos(((avisos as Aviso[]) || []).map(naLinguaDoApp));
-      setMensagensNaoLidas(count || 0);
+      setMensagensNaoLidas(await contarSoConversasAbertas((msgs as any[]) || [], true));
       return;
     }
     const [{ data: avisos }, { data: sols }] = await Promise.all([
@@ -69,13 +91,13 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
     setNaoLidos(((avisos as Aviso[]) || []).map(naLinguaDoApp));
     const ids = (sols || []).map((s: any) => s.id);
     // mensagens nao lidas: as dos meus pedidos e as da conversa em que eu pago o reparo
-    const [{ count: c1 }, { count: c2 }] = await Promise.all([
+    const [{ data: m1 }, { data: m2 }] = await Promise.all([
       ids.length
-        ? supabase.from('mensagens').select('id', { count: 'exact', head: true }).in('solicitacao_id', ids).is('pagador_id', null).eq('lida', false).neq('remetente_id', user.id)
-        : Promise.resolve({ count: 0 } as any),
-      supabase.from('mensagens').select('id', { count: 'exact', head: true }).eq('pagador_id', user.id).eq('lida', false).neq('remetente_id', user.id),
+        ? supabase.from('mensagens').select('solicitacao_id, oficina_id').in('solicitacao_id', ids).is('pagador_id', null).eq('lida', false).neq('remetente_id', user.id).limit(300)
+        : Promise.resolve({ data: [] } as any),
+      supabase.from('mensagens').select('solicitacao_id, oficina_id').eq('pagador_id', user.id).eq('lida', false).neq('remetente_id', user.id).limit(300),
     ]);
-    setMensagensNaoLidas((c1 || 0) + (c2 || 0));
+    setMensagensNaoLidas(await contarSoConversasAbertas([...((m1 as any[]) || []), ...((m2 as any[]) || [])], false));
   }, [user?.id, papel, oficina?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // numero no icone do app = avisos nao lidos (boas praticas das lojas: zera quando a pessoa le)

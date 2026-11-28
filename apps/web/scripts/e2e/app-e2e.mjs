@@ -196,7 +196,8 @@ try {
       const { data: of } = await admin.from('oficinas').insert({ profile_id: uo.user.id, nome_fantasia: 'TESTE OFICINA APP', endereco: 'x', cidade: 'Tallinn', estado: 'Harju', cep: '1', pais: 'EE', latitude: 59.43, longitude: 24.75, ativa: true, especialidades: ['mecanica'] }).select('id').single();
       limpar.oficinas.push(of.id);
       const { data: orc } = await admin.from('orcamentos').insert({ solicitacao_id: sols[0].id, oficina_id: of.id, valor_total: 180, prazo_dias: 2, status: 'enviado', validade: '2030-01-01' }).select('id').single();
-      const amanha = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      // +2 dias (nao +1): logo depois da meia-noite de Tallinn o 'amanha' em UTC e hoje e o horario das 08:00 ja passou
+      const amanha = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
       const depois = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
       const { error: eDisp } = await admin.from('orcamento_disponibilidade').insert({ orcamento_id: orc.id, data_checkin: amanha, turno: 'manha', data_previsao_entrega: depois });
       if (eDisp) throw new Error('disponibilidade: ' + eDisp.message);
@@ -209,8 +210,10 @@ try {
       ok('turno do horario traduzido (sem "manha" cru)', !/\bmanha\b/.test(tOrc));
       await page.screenshot({ path: 'app-orcamento.png', fullPage: true });
       ok('pede para escolher a data', tOrc.includes(T('orcamentos.escolhaData')));
-      ok('horario aparece com turno traduzido', tOrc.includes(T('orcamentos.turno_manha')));
-      await page.getByText(new RegExp(T('orcamentos.turno_manha'))).locator('visible=true').first().click();
+      // (semQuebra poe ⁠ em volta do traco)
+      // check-in v2 (21/11): o horario e uma JANELA de chegada (turno antigo "manha" = 08:00–12:00), nao a palavra do turno
+      ok('horario aparece como janela de chegada (08:00–12:00)', /08:00[\s⁠]*[–-][\s⁠]*12:00/.test(tOrc), (tOrc.match(/[^]{0,120}12:00[^]{0,40}/) || [tOrc.slice(-300)])[0]);
+      await page.getByText(/08:00[\s⁠]*[–-][\s⁠]*12:00/).locator('visible=true').first().click();
       await clicaTexto(page, T('orcamentos.aceitar'));
       await page.waitForTimeout(3000);
       const { data: o2 } = await admin.from('orcamentos').select('status').eq('id', orc.id).single();

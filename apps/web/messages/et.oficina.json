@@ -755,7 +755,7 @@
     "garantiaOutra": "Muu (sisesta päevad)",
     "garantiaDiasCampo": "Garantii päevad",
     "proporRevisaoTitulo": "Paku hinnapakkumise muudatust",
-    "proporRevisaoTexto": "Hinnapakkumine on juba kinnitatud. Muuda ridu ja selgita põhjust: klient kinnitab, keeldub (kehtib algne summa) või viib auto ära. Summa muutub ainult kliendi kinnitusel. Muudatused salvestatakse sinu profiilile.",
+    "proporRevisaoTexto": "Hinnapakkumine on juba kinnitatud. Muuda ridu ja selgita põhjust: klient kinnitab uue summa või keeldub. Keeldumine lõpetab teenuse sinu juures ja klient viib auto ära. Summa muutub ainult kliendi kinnitusel. Muudatused salvestatakse sinu profiilile.",
     "motivoRevisao": "Muudatuse põhjus (kohustuslik)",
     "motivoRevisaoPlaceholder": "Nt lahtivõtmisel selgus, et põrkeraua kinnitus on katki",
     "motivoRevisaoObrigatorio": "Selgita muudatuse põhjust.",

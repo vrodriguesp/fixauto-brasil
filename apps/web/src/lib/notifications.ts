@@ -228,12 +228,24 @@ export async function sendQuoteNotificationEmail(params: {
   }
 }
 
+/**
+ * Link do aviso de ENTREGA ao motorista: bipfix.com/r/<numero> (abre o pedido no idioma dele, com a avaliacao e a
+ * garantia). Sem numero (dado antigo): o pedido no idioma, nunca /cliente/acompanhamento (B05/B8, 28/11).
+ */
+export function linkDaEntrega(p: { solicitacaoId: string; numero?: number | string | null; locale?: string }): string {
+  const n = String(p.numero ?? '').replace(/\D/g, '');
+  if (n) return `${SITE_URL.replace('://www.', '://')}/r/${n}`;
+  return `${siteNoIdioma(p.locale)}/cliente/orcamentos/${p.solicitacaoId}`;
+}
+
 export async function sendServicoConcluidoEmail(params: {
   toEmail: string;
   toName: string;
   oficinaNome: string;
   veiculoNome: string;
   solicitacaoId: string;
+  /** numero do pedido: link curto neutro bipfix.com/r/<numero> (sem caminho em portugues; B05/B8 28/11) */
+  numero?: number | string | null;
   locale?: string;
 }) {
   if (!podeEnviar) {
@@ -242,7 +254,7 @@ export async function sendServicoConcluidoEmail(params: {
   }
 
   const s = EMAIL_I18N.servicoConcluido[resolveEmailLocale(params.locale)];
-  const acompanhamentoUrl = `${siteNoIdioma(params.locale)}/cliente/acompanhamento/${params.solicitacaoId}`;
+  const acompanhamentoUrl = linkDaEntrega(params);
 
   try {
     await sendOrThrow({
@@ -464,9 +476,10 @@ export async function sendServicoConcluidoWhatsApp(params: {
   oficinaNome: string;
   veiculoNome: string;
   solicitacaoId: string;
+  numero?: number | string | null;
   locale?: string;
 }) {
-  const url = `${siteNoIdioma(params.locale)}/cliente/acompanhamento/${params.solicitacaoId}`;
+  const url = linkDaEntrega(params);
   const tmpl = WHATSAPP_I18N.servicoConcluidoWhatsApp[resolveEmailLocale(params.locale)];
   const message = fmt(tmpl, { toName: params.toName, veiculoNome: params.veiculoNome, oficinaNome: params.oficinaNome, url });
   return sendWhatsApp(params.toPhone, message, params.pais);

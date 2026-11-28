@@ -336,14 +336,16 @@ export default function HojePage() {
               return (
                 <li key={ev.id} id={`carro-${ev.id}`} className={`card !p-4 border-l-4 ${bl.cor} ${aberto === ev.id ? 'ring-2 ring-primary-300' : ''}`} data-testid="hoje-cartao">
                   <button type="button" onClick={() => setAberto(exp ? null : ev.id)} aria-expanded={exp} className="block w-full text-left">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="font-semibold text-gray-900 text-base">{carroDe(ev)}{placaDe(ev) && <span className="ml-1.5 rounded bg-gray-100 px-1.5 py-0.5 text-sm font-mono">{placaDe(ev)}</span>}{ev.solicitacao?.numero && <span className="ml-1.5 text-sm font-normal text-gray-500">{tc('numeroPedido', { n: ev.solicitacao.numero })}</span>}</p>
-                      {bl.id === 'atrasados' && <span className="shrink-0 rounded-full bg-red-100 px-2.5 py-1 text-sm font-semibold text-red-800">⚠ {item.motivo === 'naoChegou' ? t('naoChegouDesde', { dia: fmtDiaCurto.format(new Date(ev.data_inicio)) }) : t('prazoEra', { dia: fmtDiaCurto.format(new Date(ev.data_fim_prevista || ev.data_fim)) })}</span>}
+                    {/* flex-wrap + max-w-full: a etiqueta de atraso desce para a linha de baixo no celular (reteste 28/11, 463:
+                        rolagem lateral a 360 px em et e 390 px em ru/pt/pt-PT/it) */}
+                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                      <p className="min-w-0 break-words font-semibold text-gray-900 text-base">{carroDe(ev)}{placaDe(ev) && <span className="ml-1.5 rounded bg-gray-100 px-1.5 py-0.5 text-sm font-mono">{placaDe(ev)}</span>}{ev.solicitacao?.numero && <span className="ml-1.5 text-sm font-normal text-gray-500">{tc('numeroPedido', { n: ev.solicitacao.numero })}</span>}</p>
+                      {bl.id === 'atrasados' && <span className="max-w-full rounded-full bg-red-100 px-2.5 py-1 text-sm font-semibold text-red-800" data-testid="etiqueta-atraso">⚠ {item.motivo === 'naoChegou' ? t('naoChegouDesde', { dia: fmtDiaCurto.format(new Date(ev.data_inicio)) }) : t('prazoEra', { dia: fmtDiaCurto.format(new Date(ev.data_fim_prevista || ev.data_fim)) })}</span>}
                     </div>
                     <p className="mt-0.5 text-sm text-gray-600">{[ev.solicitacao?.cliente?.nome, servicoDe(ev), mec ? t('mecanicoNome', { nome: mec }) : null].filter(Boolean).join(' · ')}</p>
                     {ev.solicitacao_id && ev.status === 'agendado' && naoConfirmadas.has(ev.solicitacao_id) && <p className="mt-1 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900" data-testid="data-nao-confirmada">⏳ {tMud('naoConfirmado')}</p>}
                     <p className="mt-1 text-sm text-gray-800">
-                      {ev.status === 'em_andamento' ? `${etapaTexto(ult)}${desdeEtapa ? ` · ${t('ha', { tempo: duracao((agora - Date.parse(desdeEtapa)) / 60e3) })}` : ''}`
+                      {ev.status === 'em_andamento' ? `${etapaTexto(ult)}${desdeEtapa ? ` · ${t('ha', { tempo: duracao((agora - Date.parse(desdeEtapa)) / 60e3, locale) })}` : ''}`
                         : ev.status === 'agendado' ? <SemQuebra>{t('chegaJanela', { dia: fmtDiaCurto.format(new Date(ev.data_inicio)), janela: formatarJanela(janelaDaAgenda(ev.data_inicio, ev.checkin_ate, (oficina as any)?.pais ?? null)) })}</SemQuebra>
                         : t('entregueAs', { hora: fmtHora.format(new Date(ev.entregue_em || ev.data_fim)) })}
                     </p>
@@ -358,7 +360,7 @@ export default function HojePage() {
                   {exp && (
                     <div className="mt-4 space-y-3 border-t border-gray-100 pt-3 text-sm">
                       {ev.solicitacao?.descricao && <p className="text-gray-700"><TextoTraduzido compacto texto={cleanDescricao(ev.solicitacao.descricao)} /></p>}
-                      {b.realIni && <p className="text-gray-600">{t('naOficinaHa', { tempo: duracao(tm.naOficinaMin) })}</p>}
+                      {b.realIni && <p className="text-gray-600">{t('naOficinaHa', { tempo: duracao(tm.naOficinaMin, locale) })}</p>}
                       {etapasOrdenadas(ev).length > 0 && (
                         <ol className="space-y-1">
                           {etapasOrdenadas(ev).map((e: any, i: number) => <li key={i} className="flex justify-between gap-3"><span>{etapaTexto(e.status)}</span><span className="text-gray-500">{fmtDiaCurto.format(new Date(e.created_at))} {fmtHora.format(new Date(e.created_at))}</span></li>)}

@@ -9,13 +9,14 @@
 // So com o banco LOCAL (Docker) e SEM emulador.  node app-motorista-andamento.mjs <apps/web/.env.local>
 // Exige o AndamentoServico encaixado em app/solicitacao/[id].tsx (insercao pendente do P0) e o app web exportado
 // do worktree (EXPO_PUBLIC_API_BASE_URL=http://localhost:8090 npx expo export --platform web ...).
-import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { createRequire } from 'node:module';
-const req = createRequire('C:/Users/vitor/Documents/Sites - Progetos/fixauto-brasil/apps/web/package.json');
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import crypto from 'node:crypto'; import { createRequire } from 'node:module';
+const req = createRequire(import.meta.url);
 const { createClient } = req('@supabase/supabase-js'); const { chromium } = createRequire(import.meta.url)('playwright-core');
 const env = Object.fromEntries(fs.readFileSync(process.argv[2], 'utf8').split('\n').filter((l) => l.includes('=') && !l.startsWith('#')).map((l) => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim().replace(/^"|"$/g, '')]));
 if (!/localhost|127.0.0.1/.test(env.NEXT_PUBLIC_SUPABASE_URL || '')) throw new Error('TESTE LOCAL: o banco configurado nao e o local - parado para nao tocar a producao');
 const APP = 'http://localhost:8090';
-const MOB = 'C:/Users/vitor/Documents/Sites - Progetos/fixauto-brasil/Documentos/_teste_local/site/apps/mobile/i18n/locales';
+// textos do app DESTE worktree (antes fixo no worktree site)
+const MOB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../mobile/i18n/locales');
 const tx = (l) => {
   const j = JSON.parse(fs.readFileSync(`${MOB}/${l}.json`, 'utf8'));
   j.andamento = { ...(j.andamento || {}), ...JSON.parse(fs.readFileSync(`${MOB}/andamento/${l}.json`, 'utf8')) };
@@ -109,7 +110,8 @@ try {
     await p.waitForTimeout(4500);
     t = await corpo(p);
     ok('B8 entregue 6/6 com a hora da entrega', t.includes(`${T('andamento.progressEntregue')} · 6/6`) && (await p.getByTestId('andamento-entrega').count()) > 0, t.slice(0, 500));
-    ok('B9 garantia depois da entrega', (await p.getByTestId('andamento-garantia').count()) > 0 && t.includes(T('andamento.garantiaComeca')));
+    // a garantia saiu do AndamentoServico (mostrarGarantia={false}) e fica no cartao de garantia da pagina (28/11, S-08)
+    ok('B9 garantia depois da entrega (cartao da pagina, sem repetir no andamento)', t.includes(T('garantia.desteServico')) && (await p.getByTestId('andamento-garantia').count()) === 0, t.slice(0, 500));
     await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(3500);
     t = await corpo(p);
     ok('B10 avaliacao oferecida depois da entrega', t.includes(T('avaliacao.titulo')) || t.includes(T('avaliacao.jaAvaliado')), t.slice(0, 400));
@@ -123,7 +125,9 @@ try {
     for (const l of ['pt', 'pt-PT', 'en', 'et', 'it', 'ru']) {
       const x = await entrar(l, 360);
       const tt = await corpo(x.p);
-      ok(`B14 ${l}: rotulos do andamento traduzidos e sem chave crua`, tt.includes(x.T('andamento.progressTitle')) && tt.includes(x.T('andamento.detailedHistoryTitle')) && !/andamento\.\w+/.test(tt), tt.slice(0, 300));
+      // os titulos tem "uppercase" no estilo: o innerText vem em MAIUSCULAS (28/11, S-08)
+      const TT = tt.toLocaleUpperCase();
+      ok(`B14 ${l}: rotulos do andamento traduzidos e sem chave crua`, TT.includes(x.T('andamento.progressTitle').toLocaleUpperCase()) && TT.includes(x.T('andamento.detailedHistoryTitle').toLocaleUpperCase()) && !/andamento\.\w+/.test(tt), tt.slice(0, 300));
       const larg = await x.p.evaluate(() => document.documentElement.scrollWidth);
       ok(`B15 ${l}: sem rolagem lateral a 360 px`, larg <= 362, String(larg));
       await x.c.close();

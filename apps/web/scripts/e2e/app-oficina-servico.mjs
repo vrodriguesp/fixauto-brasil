@@ -189,7 +189,10 @@ try {
       for (const largura of [360, 412]) for (const l of IDIOMAS) {
         const T = tx(l);
         await sb.from('profiles').update({ idioma: l }).eq('id', dono.id);
-        const c = await browser.newContext({ viewport: { width: largura, height: 800 }, isMobile: true, hasTouch: true });
+        // o app usa a lingua do APARELHO (expo-localization), nao profiles.idioma: o contexto do navegador leva a lingua
+        // (28/11, S-08: antes so "it" passava, a lingua do Chromium daqui)
+        const INTL = { pt: 'pt-BR', 'pt-PT': 'pt-PT', en: 'en-GB', et: 'et-EE', it: 'it-IT', ru: 'ru-RU' };
+        const c = await browser.newContext({ viewport: { width: largura, height: 800 }, isMobile: true, hasTouch: true, locale: INTL[l] });
         const p = await c.newPage();
         await p.goto(APP, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500);
         await p.locator('input[type="email"], input[autocomplete="email"]').locator('visible=true').first().fill(dono.email);
@@ -203,7 +206,8 @@ try {
         ok(`B ${l} ${largura}: sem rolagem lateral`, sobra <= 1, `${sobra}px`);
         await p.goto(`${APP}/servico/${c1.ag}`, { waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
         const srv = await p.innerText('body');
-        ok(`B ${l} ${largura}: servico entregue mostra "${T('servico.estado_entregue')}" e nenhuma acao`, srv.includes(T('servico.estado_entregue')) && (await p.locator('[data-testid^="servico-chegou"],[data-testid^="servico-etapa"],[data-testid^="servico-entregar"]').count()) === 0);
+        ok(`B ${l} ${largura}: servico entregue mostra "${T('servico.estado_entregue')}" e nenhuma acao`, srv.includes(T('servico.estado_entregue')) && (await p.locator('[data-testid="servico-chegou"],[role="button"][data-testid="servico-etapa"],[data-testid="servico-entregar"]').count()) === 0);
+        // ("servico-etapa" tambem e o testID das linhas do historico: so o BOTAO conta como acao - 28/11, S-08)
         ok(`B ${l} ${largura}: etapa com a observacao e nota interna`, srv.includes('Pidurid kontrollitud') && srv.includes('Vaja uusi klotse'));
         if (l === 'et') await p.screenshot({ path: path.join(OUT, `servico-${largura}.png`), fullPage: true });
         for (let i = 0; i < 3; i++) { await p.goBack().catch(() => {}); await p.waitForTimeout(500); }

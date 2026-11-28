@@ -6,6 +6,7 @@ import { dentroDoLimite } from '@/lib/rate-limit';
 import { umDeCadaVez } from '@/lib/triagem-pedido';
 import { avisarAdminSeSemOficinas } from '@/lib/concierge';
 import { coordenadasValidas, podeMudarEndereco, redistribuirPedido } from '@/lib/endereco-pedido';
+import { enderecoComArea } from '@/lib/endereco-area';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,10 +21,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!userId) return NextResponse.json({ error: 'Não autenticado', codigo: 'NAO_AUTENTICADO' }, { status: 401 });
   if (!ehUuid(params.id)) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
   const b = await req.json().catch(() => ({}));
-  const endereco = typeof b?.endereco === 'string' ? b.endereco.trim().slice(0, 300) : '';
+  const digitado = typeof b?.endereco === 'string' ? b.endereco.trim().slice(0, 300) : '';
   const latitude = Number(b?.latitude);
   const longitude = Number(b?.longitude);
-  if (endereco.length < 3 || !coordenadasValidas(latitude, longitude)) {
+  if (digitado.length < 3 || !coordenadasValidas(latitude, longitude)) {
     return NextResponse.json({ error: 'Endereço inválido', codigo: 'ENDERECO_INVALIDO' }, { status: 400 });
   }
 
@@ -35,6 +36,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     if (sol.cliente_id !== userId) return NextResponse.json({ error: 'Acesso negado', codigo: 'SEM_ACESSO' }, { status: 403 });
     const motivo = podeMudarEndereco(sol as any);
     if (motivo) return NextResponse.json({ error: motivo === 'ENDERECO_COM_ORCAMENTO' ? 'Pedido já tem orçamento' : 'Endereço não pode mudar', codigo: motivo }, { status: 409 });
+    // B10 (28/11): texto sem sugestao ("Tatari 25 Tallinn") dava area NULL e as oficinas viam so "EE": sem area,
+    // acrescenta a cidade das coordenadas; sem cidade, o motorista escolhe uma sugestao
+    const endereco = await enderecoComArea(digitado, latitude, longitude);
+    if (!endereco) return NextResponse.json({ error: 'Endereço inválido', codigo: 'ENDERECO_INVALIDO' }, { status: 400 });
     const priv = (Array.isArray((sol as any).privado) ? (sol as any).privado[0] : (sol as any).privado) as { endereco?: string; latitude?: number; longitude?: number } | null;
     if (priv && priv.endereco === endereco && priv.latitude === latitude && priv.longitude === longitude) return NextResponse.json({ ok: true, igual: true });
     // cada mudanca pode avisar oficinas novas: poucas por pedido e por pessoa (contra "passear" o pedido pelo pais)
