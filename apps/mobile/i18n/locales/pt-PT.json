@@ -86,7 +86,7 @@
     "tipoNaoSuportado": "Esta conta não pode usar a app. Lojas de peças e administradores entram pelo site bipfix.com.",
     "contaDesativada": "Esta conta foi desativada. Contacte o apoio do BipFix.",
     "pedirSemConta": "Pedir orçamentos",
-    "pedirSemContaTexto": "Grátis – paga diretamente na oficina",
+    "pedirSemContaTexto": "Cerca de 2 minutos",
     "receberCodigo": "Receber um código por e-mail",
     "codigoTitulo": "Entrar com código",
     "codigoTexto": "Indique o seu e-mail e enviamos um código de 6 dígitos – funciona com ou sem palavra-passe.",
@@ -643,7 +643,7 @@
   },
   "pedidoSemConta": {
     "titulo": "Peça orçamento às oficinas",
-    "subtitulo": "Grátis – paga diretamente na oficina.",
+    "subtitulo": "Cerca de 2 minutos.",
     "passoDe": "Passo {n} de {total}",
     "fotosTitulo": "Fotos (opcional)",
     "removerFoto": "Remover foto",

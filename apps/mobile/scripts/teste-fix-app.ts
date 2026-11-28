@@ -124,11 +124,13 @@ function ok(nome: string, cond: unknown, extra?: unknown) {
   // ---------- textos do pacote fixApp ----------
   for (const l of IDIOMAS_APP) {
     const tx = textos(l);
-    ok(`fixApp ${l}: sem promessa de tempo nem "sem cadastro"`, !Object.values(tx).some((v) => /2 minut|минут[ауы]? |konto pole vaja|без регистрации|sem cadastro|senza registr/i.test(v)));
+    // regras do dono para textos de motorista: nunca "tasuta/gratis/free", nem "sem cadastro"
+    ok(`fixApp ${l}: sem "tasuta/gratis" nem "sem cadastro"`, !Object.values(tx).some((v) => /tasuta|gr[aá]tis|бесплатн|free|konto pole vaja|без регистрации|sem cadastro|senza registr/i.test(v)));
   }
-  ok('H9: "Umbes 2 minutit" saiu dos 6 idiomas do app', IDIOMAS_APP.every((l) => {
+  // H9 revertido (dono 29/11): "Umbes 2 minutit" E permitido (a unica frase de tempo permitida); "tasuta" nao
+  ok('H9: textos da entrada do app iguais aos originais (sem "tasuta")', IDIOMAS_APP.every((l) => {
     const j = JSON.parse(fs.readFileSync(path.join(MOBILE, `i18n/locales/${l}.json`), 'utf8'));
-    return !/2 min/i.test(j.auth.pedirSemContaTexto) && !/2 min/i.test(j.pedidoSemConta.subtitulo) && !/2 минут/.test(j.auth.pedirSemContaTexto);
+    return /2/.test(j.auth.pedirSemContaTexto) && !/tasuta|gr[aá]tis|бесплатн|free/i.test(j.auth.pedirSemContaTexto + j.pedidoSemConta.subtitulo);
   }));
   ok('H7: andamento sem "Check-in" em ingles no et/ru/pt/it', ['et', 'ru', 'pt', 'pt-PT', 'it'].every((l) => !/check-in/i.test((PACOTES as any).andamento[l].checkin)));
   ok('H15: "aguardando pecas" e "pausa pecas" com nomes diferentes nos 6 idiomas', IDIOMAS_APP.every((l) => (PACOTES as any).servico[l].etapa_aguardando_pecas !== (PACOTES as any).servico[l].etapa_pausa_pecas));

@@ -86,7 +86,7 @@
     "tipoNaoSuportado": "See konto ei saa rakendust kasutada. Varuosapoed ja administraatorid logivad sisse veebis bipfix.com.",
     "contaDesativada": "See konto on deaktiveeritud. Võta ühendust BipFixi toega.",
     "pedirSemConta": "Küsi hinnapakkumisi",
-    "pedirSemContaTexto": "Tasuta – maksad otse töökojale",
+    "pedirSemContaTexto": "Umbes 2 minutit",
     "receberCodigo": "Saada kood e-postiga",
     "codigoTitulo": "Logi sisse koodiga",
     "codigoTexto": "Sisesta oma e-post ja saadame 6-kohalise koodi – toimib nii parooliga kui ilma.",
@@ -643,7 +643,7 @@
   },
   "pedidoSemConta": {
     "titulo": "Küsi hinda Tallinna töökodadelt",
-    "subtitulo": "Tasuta – maksad otse töökojale.",
+    "subtitulo": "Umbes 2 minutit.",
     "passoDe": "Samm {n}/{total}",
     "fotosTitulo": "Fotod (valikuline)",
     "removerFoto": "Eemalda foto",

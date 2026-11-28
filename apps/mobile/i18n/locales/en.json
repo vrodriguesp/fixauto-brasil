@@ -86,7 +86,7 @@
     "tipoNaoSuportado": "This account cannot use the app. Parts shops and administrators sign in at bipfix.com.",
     "contaDesativada": "This account has been deactivated. Please contact BipFix support.",
     "pedirSemConta": "Get repair quotes",
-    "pedirSemContaTexto": "Free – you pay the workshop directly",
+    "pedirSemContaTexto": "About 2 minutes",
     "receberCodigo": "Get a code by e-mail",
     "codigoTitulo": "Sign in with a code",
     "codigoTexto": "Enter your e-mail and we send a 6-digit code – works with or without a password.",
@@ -643,7 +643,7 @@
   },
   "pedidoSemConta": {
     "titulo": "Get prices from Tallinn repair shops",
-    "subtitulo": "Free – you pay the workshop directly.",
+    "subtitulo": "About 2 minutes.",
     "passoDe": "Step {n} of {total}",
     "fotosTitulo": "Photos (optional)",
     "removerFoto": "Remove photo",
