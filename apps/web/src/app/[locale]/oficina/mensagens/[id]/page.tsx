@@ -187,14 +187,16 @@ export default function OficinaMensagensPage() {
   // Mark messages as read
   useEffect(() => {
     if (!user || !oficina || messages.length === 0) return;
-    const unread = messages.filter((m) => !m.lida && m.remetente_id !== user.id);
+    // so as do lado do motorista (B4 28/11): a mensagem de um colega da oficina e lida pelo MOTORISTA, nao por
+    // nos (antes abrir a conversa apagava o "nao lida" dele). O banco tambem confere (gatilho da 121).
+    const unread = messages.filter((m) => !m.lida && !(m as any).da_oficina && m.remetente_id !== user.id);
     if (unread.length > 0) {
       let q = supabase
         .from('mensagens')
         .update({ lida: true })
         .eq('solicitacao_id', id)
         .eq('oficina_id', oficina.id)
-        .neq('remetente_id', user.id);
+        .eq('da_oficina', false);
       q = pagadorId ? q.eq('pagador_id', pagadorId) : q.is('pagador_id', null);
       q.then(() => window.dispatchEvent(new Event('bipfix:mensagens-lidas')));
     }

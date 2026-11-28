@@ -12,6 +12,7 @@ import type { CotacaoPeca, CotacaoPecaResposta } from '@fixauto/shared';
 import { Link } from '@/i18n/navigation';
 import DetalhesPedidoPeca from '@/components/pecas/DetalhesPedidoPeca';
 import { compressImage } from '@/lib/image-compress';
+import { enviarFotoPeca } from '@/lib/foto-peca-envio';
 import { usePecasV3, usePlacasDoFornecedor } from '@/hooks/use-pecas-v3';
 import { UNIDADES_PECA, TETO_REABERTURAS, lerQuantidade, numeroDaQuantidade, normalizarPlaca, placaValida, diasParaExpirar } from '@/lib/pecas-formato';
 import { totalDaOferta } from '@/lib/pecas-iva';
@@ -330,14 +331,14 @@ export default function OficinaPecasPage() {
     // placa: so na tabela da compradora (nunca em cotacoes_pecas, que vai no tempo real a todos os parceiros)
     if (placa) await supabase.from('cotacoes_pecas_placa').insert({ cotacao_id: nova.id, placa });
 
-    // fotos: pasta publica da propria oficina (a regra de envio ja permite)
+    // fotos: pasta publica da propria oficina, pelo servidor (tira EXIF/GPS; OS2 28/11 - antes subia o arquivo
+    // original do navegador, com a localizacao, quando ele tinha ate 300 KB)
     if (nova && fotosPeca.length) {
       const urls: string[] = [];
       for (const original of fotosPeca.slice(0, 4)) {
         const foto = await compressImage(original);
-        const caminho = `oficinas/${oficina.id}/pecas/${nova.id}/${crypto.randomUUID()}.jpg`;
-        const { error: eUp } = await supabase.storage.from('publico').upload(caminho, foto, { contentType: foto.type || 'image/jpeg' });
-        if (!eUp) urls.push(supabase.storage.from('publico').getPublicUrl(caminho).data.publicUrl);
+        const url = await enviarFotoPeca(foto, { cotacaoId: nova.id });
+        if (url) urls.push(url);
       }
       if (urls.length) await supabase.from('cotacoes_pecas').update({ fotos: urls }).eq('id', nova.id);
     }

@@ -56,7 +56,7 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
     if (papel === 'oficina') {
       const [{ data: avisos }, { count }] = await Promise.all([
         supabase.from('notificacoes').select('*').eq('profile_id', user.id).eq('lida', false).order('created_at', { ascending: false }).limit(30),
-        oficina ? supabase.from('mensagens').select('id', { count: 'exact', head: true }).eq('oficina_id', oficina.id).eq('lida', false).neq('remetente_id', user.id) : Promise.resolve({ count: 0 } as any),
+        oficina ? supabase.from('mensagens').select('id', { count: 'exact', head: true }).eq('oficina_id', oficina.id).eq('lida', false).eq('da_oficina', false) : Promise.resolve({ count: 0 } as any),
       ]);
       setNaoLidos(((avisos as Aviso[]) || []).map(naLinguaDoApp));
       setMensagensNaoLidas(count || 0);

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 import { compressImage } from '@/lib/image-compress';
+import { enviarFotoPeca } from '@/lib/foto-peca-envio';
 import { INTL_LOCALE } from '@/lib/utils';
 import type { CotacaoPecaMensagem, TipoFornecedorPeca } from '@fixauto/shared';
 import MidiaPrivada from '@/components/midia/MidiaPrivada';
@@ -121,19 +122,16 @@ export default function ChatCotacaoPeca({ cotacaoId, fornecedorTipo, fornecedorI
     setUploadingImg(true);
     try {
       const compressed = await compressImage(file);
-      const ext = compressed.name.split('.').pop() || 'jpg';
-      const path = `pecas-mensagens/${cotacaoId}/${fornecedorId}/${Date.now()}.${ext}`;
-      const { data: uploadData } = await supabase.storage
-        .from('damage-photos')
-        .upload(path, compressed, { contentType: compressed.type });
-      if (uploadData?.path) {
-        const { data: urlData } = supabase.storage.from('damage-photos').getPublicUrl(uploadData.path);
+      // pelo servidor, que tira EXIF/GPS e grava no mesmo lugar (pecas-mensagens/<cotacao>/<fornecedor>/) com a
+      // sessao de quem envia (OS2 28/11: antes o original pequeno subia com a localizacao)
+      const url = await enviarFotoPeca(compressed, { cotacaoId, fornecedorId });
+      if (url) {
         const { data: nova } = await supabase.from('cotacoes_pecas_mensagens').insert({
           cotacao_id: cotacaoId,
           fornecedor_tipo: fornecedorTipo,
           fornecedor_id: fornecedorId,
           remetente_id: user.id,
-          imagem_url: urlData.publicUrl,
+          imagem_url: url,
         }).select('id').single();
         avisarOutraParte(nova?.id);
         await fetchMessages();

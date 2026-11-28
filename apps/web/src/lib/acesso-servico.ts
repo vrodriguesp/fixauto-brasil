@@ -18,6 +18,23 @@ export async function oficinasDoUsuario(userId: string): Promise<string[]> {
   return Array.from(new Set([...(donas || []).map((o) => o.id), ...(func || []).map((f) => f.oficina_id)]));
 }
 
+export type CargoNaOficina = 'dona' | 'admin' | 'mecanico';
+
+/**
+ * Papel de quem chama NESTA oficina: dona (conta da oficina), funcionario ATIVO com o cargo dele, ou null
+ * (sem relacao, ou funcionario desativado). Espelho de apps/mobile/lib/permissoes-oficina.ts; o servidor vale
+ * mais que a tela (reteste 28/11, S-02/S-03/S-04: rotas so conferiam "funcionario ativo", nunca o cargo).
+ */
+export async function cargoNaOficina(userId: string, oficinaId: string, donaProfileId?: string | null): Promise<{ cargo: CargoNaOficina; funcionarioId: string | null } | null> {
+  if (donaProfileId !== undefined ? donaProfileId === userId : await oficinaDoUsuarioEhDona(userId, oficinaId)) return { cargo: 'dona', funcionarioId: null };
+  const { data: f } = await supabaseAdmin.from('funcionarios').select('id, cargo').eq('oficina_id', oficinaId).eq('profile_id', userId).eq('ativo', true).maybeSingle();
+  if (!f) return null;
+  return { cargo: f.cargo === 'mecanico' ? 'mecanico' : 'admin', funcionarioId: f.id };
+}
+
+/** Entregar o carro, revisar o orcamento aceito: dona e admin (o mecanico nao). */
+export const cargoPodeEntregarERevisar = (c: CargoNaOficina | null | undefined) => c === 'dona' || c === 'admin';
+
 export async function oficinaDoUsuarioEhDona(userId: string, oficinaId: string): Promise<boolean> {
   const { data } = await supabaseAdmin.from('oficinas').select('id').eq('id', oficinaId).eq('profile_id', userId).maybeSingle();
   return !!data;
@@ -47,7 +64,13 @@ export async function participaDaConversa(userId: string, solicitacaoId: string,
   if (!sol) return false;
   // conversa do responsavel pelo pagamento: ele, a oficina ou admin (o cliente nao)
   if (pagadorId ? pagadorId === userId : sol.cliente_id === userId) return true;
-  if ((await oficinasDoUsuario(userId)).includes(oficinaId)) return true;
+  // equipe: dona e admin em todas; mecanico so na conversa do carro dele (mesma regra da RLS, 121 equipe_ve_conversa)
+  const c = await cargoNaOficina(userId, oficinaId);
+  if (c && c.cargo !== 'mecanico') return true;
+  if (c?.cargo === 'mecanico') {
+    const { data: ag } = await supabaseAdmin.from('agenda').select('id').eq('solicitacao_id', solicitacaoId).eq('oficina_id', oficinaId).eq('funcionario_id', c.funcionarioId).limit(1);
+    if (ag?.length) return true;
+  }
   return ehAdmin(userId);
 }
 

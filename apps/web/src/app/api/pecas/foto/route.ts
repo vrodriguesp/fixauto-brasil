@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic';
 // Foto de peca do APP da oficina (P4, 28/11): tira EXIF/GPS no servidor antes de gravar (regras em lib/foto-peca.ts).
 // POST multipart { foto: File, destino: 'cotacao' | 'mensagem', cotacaoId, fornecedorId? } com Authorization: Bearer
 //   -> { url }  (o app grava a url em cotacoes_pecas.fotos ou na mensagem, com a propria sessao, como o site)
-// So com o token do app: o envio ao storage usa a sessao de quem chama (as politicas de storage do site valem).
+// Desde 28/11 (OS2) o SITE tambem envia por aqui (lib/foto-peca-envio.ts, Bearer da sessao do navegador).
+// So com o token (Bearer): o envio ao storage usa a sessao de quem chama (as politicas de storage do site valem).
 const STATUS_DO_ERRO: Record<string, number> = { NAO_ENCONTRADO: 404, SEM_ACESSO: 403, FOTO_STATUS: 409, FOTOS_MAX: 409 };
 
 export async function POST(req: NextRequest) {

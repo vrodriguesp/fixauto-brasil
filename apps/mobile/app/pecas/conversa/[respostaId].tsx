@@ -9,6 +9,8 @@ import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../lib/auth-context';
+import SemPermissaoEquipe from '../../../components/oficina/SemPermissaoEquipe';
+import { cargoDaConta } from '../../../lib/permissoes-oficina';
 import { supabase } from '../../../lib/supabase';
 import { ladoDaConversa, uuidOuNulo } from '../../../lib/pecas';
 import ChatPeca from '../../../components/pecas/ChatPeca';
@@ -17,7 +19,7 @@ type Alvo = { cotacaoId: string; fornecedorTipo: 'loja' | 'oficina'; fornecedorI
 
 export default function ConversaPecaScreen() {
   const { t } = useTranslation();
-  const { user, oficina } = useAuth();
+  const { user, oficina, funcionario } = useAuth();
   const p = useLocalSearchParams<{ respostaId: string; cotacaoId?: string; fornecedorTipo?: string; fornecedorId?: string; compradoraNome?: string; pecaDescricao?: string }>();
   const [alvo, setAlvo] = useState<Alvo | null>(null);
   const [estado, setEstado] = useState<'carregando' | 'pronto' | 'naoEncontrada' | 'invalida'>('carregando');
@@ -67,6 +69,8 @@ export default function ConversaPecaScreen() {
   const opcoes = useMemo(() => ({ title: alvo ? [alvo.titulo, alvo.subtitulo].filter(Boolean).join(' · ') : t('oficinaApp.tituloConversaPeca') }), [alvo?.titulo, alvo?.subtitulo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!user || !oficina) return null;
+  // pecas nao sao do mecanico (PB13 28/11: chegava pela lista/link direto e via precos e fornecedores)
+  if (cargoDaConta(funcionario) === 'mecanico') return <SemPermissaoEquipe testID="conversa-peca-sem-permissao" />;
   if (estado === 'carregando') return <View className="flex-1 items-center justify-center bg-white"><ActivityIndicator color="#2563eb" /><Text className="text-gray-400 mt-2">{t('pecasApp.carregandoConversa')}</Text></View>;
   if (estado !== 'pronto' || !alvo) {
     return <View className="flex-1 bg-gray-50 p-6"><Text className="text-gray-500 text-center mt-8" testID="conversa-peca-erro">{t(estado === 'naoEncontrada' ? 'pecasApp.conversaNaoEncontrada' : 'pecasApp.conversaInvalida')}</Text></View>;

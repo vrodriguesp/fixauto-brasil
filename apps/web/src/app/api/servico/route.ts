@@ -6,6 +6,7 @@ import { entregarServico } from '@/lib/entrega';
 import { conflitosNoPosto, postoAtivo } from '@/lib/postos';
 import { diaNaOficina } from '@/lib/fuso';
 import { emTodasAsLinguas } from '@/lib/notif-textos';
+import { cargoNaOficina, cargoPodeEntregarERevisar } from '@/lib/acesso-servico';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,11 +46,17 @@ export async function POST(req: NextRequest) {
     .maybeSingle();
   if (!ev) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
 
-  const ehDono = (ev as any).oficina?.profile_id === userId;
-  const { data: euFunc } = await supabaseAdmin.from('funcionarios').select('id')
-    .eq('oficina_id', ev.oficina_id).eq('profile_id', userId).eq('ativo', true).maybeSingle();
-  if (!ehDono && !euFunc) return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  // quem chama: dona, admin ou mecanico ATIVO desta oficina (reteste 28/11, S-02: antes so "funcionario ativo")
+  const papel = await cargoNaOficina(userId, ev.oficina_id, (ev as any).oficina?.profile_id ?? null);
+  if (!papel) return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  const ehDono = papel.cargo === 'dona';
+  const euFunc = papel.funcionarioId ? { id: papel.funcionarioId } : null;
   if (acao === 'atribuir' && !ehDono) return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  // o mecanico so mexe no carro DELE (o app e o site so mostram esses a ele): check-in, etapa e posto em carro de
+  // outro mecanico ou sem mecanico = recusado; antes ele "tomava" o carro no check-in
+  if (papel.cargo === 'mecanico' && ev.funcionario_id !== papel.funcionarioId) {
+    return NextResponse.json({ error: 'Acesso negado', codigo: 'SEM_PERMISSAO' }, { status: 403 });
+  }
 
   // mecanico em nome de quem a acao e feita: o dono escolhe qualquer um da
   // equipe (ou nenhum); o mecanico logado e sempre ele mesmo
@@ -95,7 +102,9 @@ export async function POST(req: NextRequest) {
       // a janela de chegada combinada acabou de valer: a hora de entrada e a real (check-in v2)
       mudancas.checkin_ate = null;
     }
-    if (funcId) mudancas.funcionario_id = funcId;
+    // so a dona escolhe/troca o mecanico no check-in; o admin que faz o check-in nao vira o mecanico do carro
+    // (o mecanico ja e o do carro: regra acima)
+    if (ehDono && funcId) mudancas.funcionario_id = funcId;
     // "Colocar em": check-in e posto num clique (o gatilho da 057 abre a ocupacao)
     if (boxId) {
       const b = await postoAtivo(boxId, ev.oficina_id);
@@ -124,6 +133,8 @@ export async function POST(req: NextRequest) {
     if (ev.status !== 'em_andamento') return NextResponse.json({ error: 'Faça o check-in antes', codigo: 'SEM_CHECKIN' }, { status: 409 });
     // entrega: o mesmo fechamento da confirmacao (garantia, avaliacao, comissao)
     if (status === 'entregue') {
+      // entregar e da dona e do admin, como /api/confirmar-entrega (S-02/S-03)
+      if (!cargoPodeEntregarERevisar(papel.cargo)) return NextResponse.json({ error: 'Acesso negado', codigo: 'SEM_PERMISSAO' }, { status: 403 });
       const entregou = await entregarServico({ eventoId: ev.id, solicitacaoId: ev.solicitacao_id, oficinaDoEvento: ev.oficina_id, oficinaNome: (ev as any).oficina?.nome_fantasia || '', callerId: userId });
       if (!entregou) return NextResponse.json({ error: 'O carro não está em serviço', codigo: 'NAO_EM_SERVICO' }, { status: 409 });
       return NextResponse.json({ ok: true });

@@ -9,6 +9,7 @@ import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { guardarDestino, pegarDestino } from '../../lib/destino-pendente';
 import LoginScreen from '../(auth)/login';
+import { cargoDaConta, podeVerPedidos } from '../../lib/permissoes-oficina';
 
 // Link curto do SMS/e-mail bipfix.com/r/<numero> (apps/web/src/app/r/[numero]/route.ts) aberto pelo app
 // (App Links / Universal Links, 27/11). Oficina -> formulario do orcamento; motorista -> o pedido dele.
@@ -19,7 +20,7 @@ export default function LinkCurtoScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ numero: string } & Record<string, string>>();
   const numero = params.numero;
-  const { user, papel, loading } = useAuth();
+  const { user, papel, loading, funcionario } = useAuth();
   const [erro, setErro] = useState(false);
   const n = String(numero || '').replace(/\D/g, '').slice(0, 12);
   // variantes do link que o site resolve SEM login (parar lembretes ?s=, acesso ?k=, chat ?c=&g=, novas datas &p=1,
@@ -41,6 +42,12 @@ export default function LinkCurtoScreen() {
       const { data } = await supabase.from('solicitacoes').select('id').eq('numero', Number(n)).maybeSingle();
       if (!data?.id) { setErro(true); return; }
       pegarDestino(); // consumido: um login seguinte no mesmo processo nao reabre este link (M2)
+      // mecanico (B6 28/11): nunca o formulario do orcamento/precos; o servico do carro DELE ou a aba Hoje
+      if (papel === 'oficina' && !podeVerPedidos(cargoDaConta(funcionario))) {
+        const { data: ag } = await supabase.from('agenda').select('id').eq('solicitacao_id', data.id).eq('funcionario_id', funcionario?.id ?? '').order('data_inicio', { ascending: false }).limit(1).maybeSingle();
+        router.replace((ag?.id ? `/servico/${ag.id}` : '/(oficina)/hoje') as any);
+        return;
+      }
       router.replace((papel === 'oficina' ? `/orcamento/${data.id}` : `/solicitacao/${data.id}`) as any);
     })();
   }, [loading, user?.id, papel, n, decisao.tipo]); // eslint-disable-line react-hooks/exhaustive-deps

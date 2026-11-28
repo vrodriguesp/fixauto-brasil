@@ -43,6 +43,8 @@ interface Mensagem {
   transcricao?: string | null;
   transcricao_status?: string | null;
   lida: boolean;
+  /** quem escreveu e a dona ou alguem da equipe da oficina (migracao 121) */
+  da_oficina?: boolean;
   created_at: string;
 }
 
@@ -191,9 +193,12 @@ export default function ConversaScreen() {
 
   useEffect(() => {
     if (!user || !oficinaId || mensagens.length === 0) return;
-    const naoLidas = mensagens.filter((m) => !m.lida && m.remetente_id !== user.id);
-    if (naoLidas.length > 0) {
-      supabase.from('mensagens').update({ lida: true }).eq('solicitacao_id', id).eq('oficina_id', oficinaId).filter('pagador_id', pagadorId ? 'eq' : 'is', pagadorId ?? null).neq('remetente_id', user.id)
+    // oficina: so as do lado do motorista (B4 28/11 - a mensagem da dona/colega e para o MOTORISTA ler; antes o
+    // mecanico abrindo a conversa apagava o "nao lida" do motorista). O banco tambem confere (gatilho da 121).
+    const doOutroLado = (m: Mensagem) => !m.lida && m.remetente_id !== user.id && (!souOficina || !m.da_oficina);
+    if (mensagens.some(doOutroLado)) {
+      const q = supabase.from('mensagens').update({ lida: true }).eq('solicitacao_id', id).eq('oficina_id', oficinaId).filter('pagador_id', pagadorId ? 'eq' : 'is', pagadorId ?? null);
+      (souOficina ? q.eq('da_oficina', false) : q.neq('remetente_id', user.id))
         .then(() => supabase.from('notificacoes').update({ lida: true }).eq('profile_id', user.id).eq('tipo', 'nova_mensagem').eq('dados->>solicitacao_id', id))
         .then(() => atualizarAvisos());
     }

@@ -25,6 +25,8 @@ import CartaoServico from '../../components/oficina/CartaoServico';
 import AcoesPosAceite from '../../components/oficina/AcoesPosAceite';
 import BotaoPedirPeca from '../../components/pecas/BotaoPedirPeca';
 import AnaliseIA from '../../components/oficina/AnaliseIA';
+import SemPermissaoEquipe from '../../components/oficina/SemPermissaoEquipe';
+import { cargoDaConta, podeVerPedidos } from '../../lib/permissoes-oficina';
 
 // motivos de "nao tenho interesse" (migracao 070; mesmos do site, components/oficina/DispensarPedido.tsx)
 const MOTIVOS_DISPENSA = ['nao_faz', 'faz_parte', 'sem_agenda', 'longe', 'outro'] as const;
@@ -48,8 +50,10 @@ export default function PedidoOficinaScreen() {
   const [puxando, setPuxando] = useState(false);
   const [semRede, setSemRede] = useState(false);
 
+  // pedido, precos e itens nao sao do mecanico (B12 28/11: o aviso/link abria esta tela para ele)
+  const semAcesso = !!oficina && !podeVerPedidos(cargoDaConta(funcionario));
   const carregar = useCallback(async () => {
-    if (!id || !oficina) return;
+    if (!id || !oficina || semAcesso) return;
     const { data, error } = await supabase.from('solicitacoes')
       .select('*, veiculo:veiculos(*), fotos:solicitacao_fotos(id, foto_url, origem, created_at), convites:pedido_convites(oficina_id, origem), privado:solicitacoes_privado(endereco), orcamentos(*, itens:orcamento_itens(*), disponibilidade:orcamento_disponibilidade!orcamento_disponibilidade_orcamento_id_fkey(*))')
       .eq('id', id).maybeSingle();
@@ -98,6 +102,7 @@ export default function PedidoOficinaScreen() {
   const fmtDiaAg = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
   const fmtDia = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
 
+  if (semAcesso) return <SemPermissaoEquipe testID="pedido-oficina-sem-permissao" />;
   if (sol === undefined && semRede) return <SemRede aoTentar={carregar} />;
   if (sol === undefined) return <View className="flex-1 items-center justify-center bg-white"><ActivityIndicator color="#2563eb" /></View>;
   if (sol === null) {

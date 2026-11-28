@@ -11,6 +11,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { currencyForCountry, formatCurrency, formatDate, timeAgo } from '@fixauto/shared';
 import { useAuth } from '../../lib/auth-context';
+import SemPermissaoEquipe from '../../components/oficina/SemPermissaoEquipe';
+import { cargoDaConta } from '../../lib/permissoes-oficina';
 import { supabase } from '../../lib/supabase';
 import { confirmar } from '../../lib/confirmar';
 import RolagemTeclado from '../../components/RolagemTeclado';
@@ -31,7 +33,7 @@ export default function CotacaoScreen() {
   const plural = usePlural();
   const { id } = useLocalSearchParams<{ id: string; pedido?: string }>();
   const cotId = uuidOuNulo(id);
-  const { user, oficina } = useAuth();
+  const { user, oficina, funcionario } = useAuth();
   const v3 = usePecasV3(user?.id);
   const dados = useCompras(oficina?.id, user?.id, v3, cotId);
   const { cotacoes, conversas, contatos, placas, naoTem, p7, avaliados, setAvaliados, resumos, recarregar, carregarP7 } = dados;
@@ -54,6 +56,8 @@ export default function CotacaoScreen() {
 
   const ciclo = useMemo(() => (c ? cicloDaCotacao(c, v3, p7) : null), [c, v3, p7]);
   if (!oficina || !user) return null;
+  // pecas nao sao do mecanico (PB13 28/11: chegava pela lista/link direto e via precos e fornecedores)
+  if (cargoDaConta(funcionario) === 'mecanico') return <SemPermissaoEquipe testID="cotacao-sem-permissao" />;
   if (!cotId || (cotacoes && !c)) return <View className="flex-1 bg-gray-50 p-4"><Text className="text-gray-500 text-center mt-8" testID="cotacao-nao-encontrada">{t('pecasApp.cotacaoNaoEncontrada')}</Text></View>;
   if (!c || !ciclo || v3 === null) return <View className="flex-1 bg-gray-50 p-4"><View className="h-40 bg-gray-200 rounded-2xl" /></View>;
 
