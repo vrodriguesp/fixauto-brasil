@@ -5,6 +5,7 @@
 //  B06      nota e selo "Kvaliteet" so com >= 3 avaliacoes (2 = nada; 3 = nota + selo)
 //  B04/H7/H8 acompanhamento: "Saabus töökotta" com a hora real, previsao DA OFICINA (data_fim_prevista); carro pronto
 //           = cartao de retirada (acompanhamento e pagina do pedido) e a pagina do pedido nao diz "Töös"
+//  PRONTO   e-mail ao motorista quando a oficina marca pronto (dono 29/11), 1 por agendamento
 //  B05/B8   e-mail da entrega: texto de "entregue" e link /r/<numero> (sem caminho em portugues)
 //  B9       e-mail de aceite a oficina: /r/<numero>?o=et&p=1, que abre /ee/et/oficina/pedidos/<id>
 //  463      /oficina/hoje com carro atrasado sem rolagem lateral a 360 (et) e 390 (ru)
@@ -179,8 +180,15 @@ try {
     ok('H8 previsao rotulada como da oficina + nota', t.includes(T('clienteAcompanhamento.previsaoOficina')) && t.includes(T('clienteAcompanhamento.previsaoNota')));
     ok('H8 previsao = data_fim_prevista (a da oficina), nao o fim esticado do quadro', t.includes(fmt(prevista)) && !t.includes(fmt(esticado)), `${fmt(prevista)} / ${fmt(esticado)}`);
     ok('B04 sem cartao de retirada antes de pronto', (await p.getByTestId('cartao-retirada').count()) === 0);
+    const antesPronto = Date.now();
     r = await post('/api/servico', tOf, { acao: 'etapa', eventoId: ag.id, status: 'concluido' });
     ok('etapa pronto', r.status === 200, JSON.stringify(r.d));
+    // dono 29/11: e-mail tambem no "pronto" (1 por agendamento), link /r/<numero>
+    const mPronto = emailsPara(cEmail, antesPronto).filter((h) => /äraviimiseks valmis/.test(h));
+    ok('PRONTO e-mail ao motorista (et) com /r/<numero>', mPronto.length === 1 && new RegExp(`href="[^"]*/r/${s1.numero}"`).test(mPronto[0]), mPronto.length);
+    await post('/api/servico', tOf, { acao: 'etapa', eventoId: ag.id, status: 'em_execucao' });
+    r = await post('/api/servico', tOf, { acao: 'etapa', eventoId: ag.id, status: 'concluido' });
+    ok('PRONTO de novo: sem 2o e-mail', r.status === 200 && emailsPara(cEmail, antesPronto).filter((h) => /äraviimiseks valmis/.test(h)).length === 1);
     await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
     t = await p.innerText('body');
     ok('B04 acompanhamento: cartao de retirada com endereco, mapa, ligar e conversar', (await p.getByTestId('cartao-retirada').count()) === 1 && t.includes('Tartu mnt 50') && (await p.getByTestId('retirada-mapa').count()) === 1 && (await p.getByTestId('retirada-ligar').count()) === 1 && (await p.getByTestId('retirada-conversar').count()) === 1, t.slice(0, 400));
