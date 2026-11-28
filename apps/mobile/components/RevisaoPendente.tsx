@@ -10,6 +10,7 @@ import { fusoDoPais } from '../lib/fuso';
 import { formatarJanela, minutosDe, hhmm, JANELA_MIN, LEGADO, textoDaAgenda, semQuebra, propostaDataVencida } from '../lib/turnos';
 import { confirmar, avisar } from '../lib/confirmar';
 import { useRouter } from 'expo-router';
+import { intlLocale } from '../lib/intl';
 
 interface Revisao {
   id: string; valor_anterior: number; valor_novo: number; prazo_dias_novo: number | null; motivo: string;
@@ -68,7 +69,7 @@ export default function RevisaoPendente({ solicitacaoId, recarregar, aoDecidir }
   useEffect(() => { carregar(); }, [carregar, recarregar]);
 
   if (!rev && combinada && dataAtual && !naOficina) {
-    const loc = i18n.language === 'pt' ? 'pt-BR' : i18n.language;
+    const loc = intlLocale(i18n.language);
     const contestar = async () => {
       setEnviando(true);
       try {
@@ -136,7 +137,7 @@ export default function RevisaoPendente({ solicitacaoId, recarregar, aoDecidir }
         { text: t('agendaMudanca.cancelarComOficina'), style: 'destructive', onPress: () => decidir('cancelar') },
       ],
     );
-    const loc = i18n.language === 'pt' ? 'pt-BR' : i18n.language;
+    const loc = intlLocale(i18n.language);
     const dia = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString(loc, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
     // janela proposta (inicio-fim; hora exata antiga = +30 min, ate 23:59; so turno antigo = 08-12 / 13-17, igual ao servidor)
     const janelaRev = rev.nova_hora ? formatarJanela({ inicio: rev.nova_hora.slice(0, 5), fim: rev.nova_hora_fim ? rev.nova_hora_fim.slice(0, 5) : hhmm(Math.min((minutosDe(rev.nova_hora) ?? 0) + JANELA_MIN, 1439)) }) : formatarJanela(LEGADO[rev.novo_turno === 'tarde' ? 'tarde' : 'manha']);

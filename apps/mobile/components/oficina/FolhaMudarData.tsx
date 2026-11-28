@@ -7,6 +7,7 @@ import { textoDaAgenda, semQuebra, type ContextoOficina } from '../../lib/turnos
 import { validarMudancaData, mesmoDiaDaAgenda, diasDePrevisao } from '../../lib/pos-aceite';
 import SeletorDatas, { type LinhaSeletor } from './SeletorDatas';
 import OpcoesMudancaData from './OpcoesMudancaData';
+import { intlLocale } from '../../lib/intl';
 
 // "Mudar data" do orcamento aceito, antes do check-in (P2, 28/11) - mesma tela do site (ProporNovaData) e mesma
 // rota: POST /api/orcamento-revisao/data (lib/mudanca-data.ts, migracao 077):
@@ -41,7 +42,7 @@ export default function FolhaMudarData({ orcamentoId, agenda, ctx, pais, prefere
   const mesmoDia = mesmoDiaDaAgenda(linha?.data, agenda.data_inicio, pais);
   const quando = semQuebra(textoDaAgenda(agenda.data_inicio, agenda.checkin_ate, pais ?? null, i18n.language));
   const opcoesPrevisao = useMemo(() => (linha ? diasDePrevisao(linha.data, ctx) : []), [linha, ctx]);
-  const fmtCurta = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
+  const fmtCurta = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
 
   const enviar = async () => {
     Keyboard.dismiss();

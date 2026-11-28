@@ -30,6 +30,9 @@ interface AuthContextType {
   signInComToken: (tokenHash: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  /** por que a conta saiu sozinha (I-9: 'equipe_desativada' / 'conta_desativada'); a tela de login explica */
+  motivoSaida: string | null;
+  limparMotivoSaida: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -45,6 +48,8 @@ const AuthContext = createContext<AuthContextType>({
   signInComToken: async () => ({ error: null }),
   signOut: async () => {},
   refreshProfile: async () => {},
+  motivoSaida: null,
+  limparMotivoSaida: () => {},
 });
 
 // O app atende motoristas (cliente) e, desde 27/11 (pedido do dono), oficinas: a dona da oficina ou um
@@ -54,6 +59,9 @@ const AuthContext = createContext<AuthContextType>({
 const ERRO_TIPO_NAO_SUPORTADO = 'tipo_nao_suportado';
 // conta de oficina sem oficina (nem dona nem funcionario ativo): nao ha o que mostrar
 const ERRO_SEM_OFICINA = 'sem_oficina';
+// I-9 (reteste 28/11): funcionario desativado pela dona. Antes caia no "sem_oficina" ("ainda nao tem oficina ativa"),
+// texto que nao serve para quem foi desativado; e, logado, o Hoje so dizia "nada a fazer".
+const ERRO_EQUIPE_DESATIVADA = 'equipe_desativada';
 // ultimo perfil valido (CHAVE_PERFIL) e oficina + funcionario (CHAVE_OFICINA): abrem o app sem rede (lib/cache-perfil.ts)
 // falha de rede do GoTrue (status 0 / "Network request failed" / fetch): nao e credencial errada
 const ehErroDeRede = (e: { status?: number; code?: string; message?: string; name?: string }) =>
@@ -66,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [oficina, setOficina] = useState<Oficina | null>(null);
   const [funcionario, setFuncionario] = useState<Funcionario | null>(null);
   const [loading, setLoading] = useState(true);
+  const [motivoSaida, setMotivoSaida] = useState<string | null>(null);
 
   // Unico lugar que decide se uma sessao autenticada vira um `user` valido
   // no app - tanto a checagem de tipo/ativo quanto o `setUser` acontecem
@@ -106,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase.auth.signOut({ scope: 'local' });
       limparCachePerfil();
       setUser(null);
+      setMotivoSaida('conta_desativada');
       return { profile: null, error: 'conta_desativada' };
     }
     if (profile.tipo !== 'cliente' && profile.tipo !== 'oficina') {
@@ -137,10 +147,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ofi = co!.oficina; func = co!.funcionario;
       }
       if (!ofi) {
+        // ainda esta na equipe, mas desativado? (a linha propria e legivel pela RLS de funcionarios)
+        const { data: inativo } = await supabase.from('funcionarios').select('id').eq('profile_id', userId).eq('ativo', false).limit(1).maybeSingle();
         await supabase.auth.signOut({ scope: 'local' });
         limparCachePerfil();
         setUser(null);
-        return { profile: null, error: ERRO_SEM_OFICINA };
+        const codigo = inativo ? ERRO_EQUIPE_DESATIVADA : ERRO_SEM_OFICINA;
+        setMotivoSaida(codigo);
+        return { profile: null, error: codigo };
       }
     }
     setOficina(ofi);
@@ -204,6 +218,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { subscription.unsubscribe(); app.remove(); };
   }, [fetchProfile]);
 
+  // I-9: funcionario desativado com o app aberto - ao voltar ao app confere de novo; desativado = sai com o motivo
+  // (a tela de login explica). Erro de rede nao tira ninguem da conta.
+  useEffect(() => {
+    if (!funcionario?.id) return;
+    const conferir = async () => {
+      const { data, error } = await supabase.from('funcionarios').select('ativo').eq('id', funcionario.id).maybeSingle();
+      if (error || !data || (data as any).ativo !== false) return;
+      await removerPush();
+      await supabase.auth.signOut({ scope: 'local' });
+      limparCachePerfil();
+      setUser(null); setOficina(null); setFuncionario(null); setAuthUser(null);
+      setMotivoSaida(ERRO_EQUIPE_DESATIVADA);
+    };
+    const sub = AppState.addEventListener('change', (e) => { if (e === 'active') conferir(); });
+    return () => sub.remove();
+  }, [funcionario?.id]);
+
   // Conta criada no servidor (mesma rota do site): o GoTrue nao aceita mais
   // cadastro direto, e o login so funciona depois que a pessoa abre o link
   // de confirmacao enviado para o e-mail.
@@ -226,6 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
+    setMotivoSaida(null);
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     // codigo estavel, traduzido na tela (email_not_confirmed, invalid_credentials...); sem rede nao e "senha errada" (M15)
     if (error) return { error: ehErroDeRede(error) ? 'sem_rede' : (error.code || 'invalid_credentials') };
@@ -258,7 +290,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, oficina, funcionario, papel: user ? (user.tipo === 'oficina' ? 'oficina' : 'cliente') : null, authUser, isLoggedIn: !!user, loading, signUp, signIn, signInComToken, signOut, refreshProfile }}
+      value={{ user, oficina, funcionario, papel: user ? (user.tipo === 'oficina' ? 'oficina' : 'cliente') : null, authUser, isLoggedIn: !!user, loading, signUp, signIn, signInComToken, signOut, refreshProfile, motivoSaida, limparMotivoSaida: () => setMotivoSaida(null) }}
     >
       {children}
     </AuthContext.Provider>

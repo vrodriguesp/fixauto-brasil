@@ -18,6 +18,7 @@ import { DetalhesPeca } from './FotosPeca';
 import { CamposRespostaV3, NaoTenhoCartao } from './Fornecedor';
 import { Botao, Campo, Cartao, Erro, Opcao, Selo } from './ui';
 import type { Contato } from './useCompras';
+import { FaixaSemRede } from '../SemRede';
 
 type Vizinha = {
   id: string; oficina_id: string; peca_descricao: string; fipe_marca: string | null; fipe_modelo: string | null; fipe_ano: string | null; quantidade: number; unidade?: string | null;
@@ -41,6 +42,8 @@ export default function AbaVender({ oficina, userId, v3, dona, refreshProfile }:
   const placasPedidas = useRef(new Set<string>());
   const [resumo, setResumo] = useState<ResumoFornecedor | null>(null);
   const [marcando, setMarcando] = useState<string | null>(null);
+  // PB03: sem rede nao diz "nenhuma cotacao aberta" - mostra a faixa "sem conexao"
+  const [falhouVizinhas, setFalhouVizinhas] = useState(false);
   const { chegou } = useAvisos();
 
   useEffect(() => { setVende(!!oficina?.vende_pecas); }, [oficina?.vende_pecas]);
@@ -59,12 +62,18 @@ export default function AbaVender({ oficina, userId, v3, dona, refreshProfile }:
 
   const carregarVizinhas = useCallback(async () => {
     if (!oficina?.latitude || !oficina?.longitude) { setVizinhas([]); return; }
-    const [{ data: abertas }, { data: minhas }, { data: dispensas }] = await Promise.all([
+    let r3: any[];
+    try {
+      r3 = await Promise.all([
       supabase.from('cotacoes_pecas').select('*, oficina:oficinas!cotacoes_pecas_oficina_id_fkey(nome_fantasia, cidade, estado, latitude, longitude, pais)')
         .in('status', ['aberta', 'respondida']).neq('oficina_id', oficina.id).order('created_at', { ascending: false }),
       supabase.from('cotacoes_pecas_respostas').select('id, cotacao_id, preco, prazo_dias').eq('fornecedor_tipo', 'oficina').eq('oficina_fornecedora_id', oficina.id),
       supabase.from('cotacoes_pecas_dispensas').select('cotacao_id').eq('fornecedor_tipo', 'oficina').eq('fornecedor_id', oficina.id),
-    ]);
+      ]);
+    } catch { setFalhouVizinhas(true); setVizinhas((v) => v ?? []); return; }
+    const [{ data: abertas, error: eAbertas }, { data: minhas }, { data: dispensas }] = r3;
+    if (eAbertas) { setFalhouVizinhas(true); setVizinhas((v) => v ?? []); return; }
+    setFalhouVizinhas(false);
     const porCotacao = new Map(((minhas as any[]) || []).map((r) => [r.cotacao_id, r]));
     const fora = new Set(((dispensas as any[]) || []).map((d) => d.cotacao_id as string));
     setVizinhas(filtrarVizinhas(((abertas as any[]) || []) as Vizinha[], oficina, fora).map((c) => ({ ...c, minhaResposta: porCotacao.get(c.id) || null })));
@@ -74,7 +83,8 @@ export default function AbaVender({ oficina, userId, v3, dona, refreshProfile }:
   useEffect(() => { carregarPedidos(); }, [carregarPedidos]);
   useEffect(() => { if (vende) carregarVizinhas(); }, [vende, carregarVizinhas]);
   useEffect(() => { if (chegou) { carregarPedidos(); if (vende) carregarVizinhas(); } }, [chegou]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (v3) lerResumo('oficina', oficina.id).then(setResumo); }, [v3, oficina.id]);
+  // PB10 (reteste 28/11): a nota so era lida ao abrir; agora tambem quando chega aviso (avaliacao nova)
+  useEffect(() => { if (v3) lerResumo('oficina', oficina.id).then(setResumo); }, [v3, oficina.id, chegou]);
 
   // placa das cotacoes das vizinhas: so pela rota do servidor (regra ao vivo), 1 vez por cotacao
   useEffect(() => {
@@ -110,6 +120,7 @@ export default function AbaVender({ oficina, userId, v3, dona, refreshProfile }:
     await chamar('/api/marcar-pedido-peca-entregue', { pedidoId });
     setMarcando(null);
     await carregarPedidos();
+    if (v3) lerResumo('oficina', oficina.id).then(setResumo); // PB10: a nota de fornecedora atualiza na hora
   };
 
   const naoTenho = async (cotacaoId: string, motivo: string | null) => {
@@ -175,10 +186,11 @@ export default function AbaVender({ oficina, userId, v3, dona, refreshProfile }:
         </Cartao>
       ) : null}
 
+      {vende && falhouVizinhas ? <View className="-mx-4"><FaixaSemRede aoTentar={() => { carregarVizinhas(); }} /></View> : null}
       {vende ? (vizinhas === null || v3 === null ? (
         <View className="h-32 bg-gray-100 rounded-2xl" />
       ) : vizinhas.length === 0 ? (
-        <Cartao><Text className="text-gray-500 text-center py-6">{t('pecasApp.nenhumaCotacaoAbertaVizinhas')}</Text></Cartao>
+        falhouVizinhas ? null : <Cartao><Text className="text-gray-500 text-center py-6">{t('pecasApp.nenhumaCotacaoAbertaVizinhas')}</Text></Cartao>
       ) : (
         vizinhas.map((c) => (
           <CartaoVizinha key={c.id} c={c} oficina={oficina} v3={v3} dona={dona} placa={placas[c.id]} moeda={moeda} plural={plural}

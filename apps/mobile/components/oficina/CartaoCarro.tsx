@@ -40,7 +40,7 @@ export default function CartaoCarro({ bloco, item, agora, pais, fmt, podeEntrega
     return (
       <View className="bg-white rounded-xl border border-gray-200 p-4" style={{ borderLeftWidth: 4, borderLeftColor: COR_BLOCO[bloco] }} testID="hoje-cartao-nao-veio">
         <Text className="font-semibold text-gray-900">{[sol?.veiculo?.fipe_marca, sol?.veiculo?.fipe_modelo].filter(Boolean).join(' ')}{sol?.veiculo?.placa ? ` · ${sol.veiculo.placa}` : ''}</Text>
-        {cli.nome || cli.codigo ? <Text className="text-sm text-gray-600">{cli.nome || `${t('oficina.cliente')} · ${cli.codigo}`}</Text> : null}
+        {cli.nome || cli.codigo ? <Text className="text-sm text-gray-600">{cli.nome || t('fixApp.codigoCliente', { codigo: cli.codigo })}</Text> : null}
         <Pressable onPress={() => router.push(`/orcamento/${ev.solicitacao_id}`)} accessibilityRole="button" testID="mandar-novas-datas" className="mt-3 bg-primary-600 rounded-xl min-h-[48px] items-center justify-center">
           <Text className="text-white font-semibold">{t('servico.mandarNovasDatas')}</Text>
         </Pressable>
@@ -49,7 +49,7 @@ export default function CartaoCarro({ bloco, item, agora, pais, fmt, podeEntrega
   }
 
   const situacao = ev.status === 'em_andamento'
-    ? `${t(`servico.etapa_${ult || 'recebido'}`)}${desde ? ` · ${t('servico.ha', { tempo: duracao((agora - Date.parse(desde)) / 60e3) })}` : ''}`
+    ? `${t(`servico.etapa_${ult || 'recebido'}`)}${desde ? ` · ${t('servico.ha', { tempo: duracao((agora - Date.parse(desde)) / 60e3, t) })}` : ''}`
     : ev.status === 'agendado'
       ? semQuebra(t('servico.chegaJanela', { dia: fmt.diaCurto.format(new Date(ev.data_inicio)), janela: formatarJanela(janelaDaAgenda(ev.data_inicio, ev.checkin_ate, pais ?? null)) }))
       : t('servico.entregueAs', { hora: fmt.hora.format(new Date(ev.entregue_em || ev.data_fim || ev.data_inicio)) });
@@ -91,7 +91,7 @@ export default function CartaoCarro({ bloco, item, agora, pais, fmt, podeEntrega
               : t('servico.prazoEra', { dia: fmt.diaCurto.format(new Date(ev.data_fim_prevista || ev.data_fim || ev.data_inicio)) })}</Text>
           ) : null}
         </View>
-        <Text className="mt-0.5 text-sm text-gray-600">{[cli.nome || (cli.codigo ? `${t('oficina.cliente')} · ${cli.codigo}` : null), servico, mec ? t('servico.mecanicoNome', { nome: mec }) : null].filter(Boolean).join(' · ')}</Text>
+        <Text className="mt-0.5 text-sm text-gray-600">{[cli.nome || (cli.codigo ? t('fixApp.codigoCliente', { codigo: cli.codigo }) : null), servico, mec ? t('servico.mecanicoNome', { nome: mec }) : null].filter(Boolean).join(' · ')}</Text>
         {naoConfirmada ? <Text className="mt-1 self-start text-xs font-semibold text-amber-900 bg-amber-100 rounded-full px-2.5 py-0.5" testID="data-nao-confirmada">⏳ {t('servico.naoConfirmado')}</Text> : null}
         <Text className="mt-1 text-sm text-gray-800">{situacao}</Text>
       </Pressable>

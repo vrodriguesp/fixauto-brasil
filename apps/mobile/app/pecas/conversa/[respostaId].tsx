@@ -12,10 +12,11 @@ import { useAuth } from '../../../lib/auth-context';
 import { supabase } from '../../../lib/supabase';
 import { ladoDaConversa, uuidOuNulo } from '../../../lib/pecas';
 import ChatPeca from '../../../components/pecas/ChatPeca';
+import SoOficina from '../../../components/oficina/SoOficina';
 
 type Alvo = { cotacaoId: string; fornecedorTipo: 'loja' | 'oficina'; fornecedorId: string; titulo: string; subtitulo: string };
 
-export default function ConversaPecaScreen() {
+function ConversaPecaScreen() {
   const { t } = useTranslation();
   const { user, oficina } = useAuth();
   const p = useLocalSearchParams<{ respostaId: string; cotacaoId?: string; fornecedorTipo?: string; fornecedorId?: string; compradoraNome?: string; pecaDescricao?: string }>();
@@ -78,4 +79,9 @@ export default function ConversaPecaScreen() {
       <ChatPeca cotacaoId={alvo.cotacaoId} fornecedorTipo={alvo.fornecedorTipo} fornecedorId={alvo.fornecedorId} userId={user.id} />
     </View>
   );
+}
+
+// I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
+export default function ConversaPecaScreenRota() {
+  return <SoOficina cargos={['dona']}><ConversaPecaScreen /></SoOficina>;
 }

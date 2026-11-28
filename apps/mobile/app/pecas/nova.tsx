@@ -15,13 +15,15 @@ import { supabase } from '../../lib/supabase';
 import { avisar } from '../../lib/confirmar';
 import RolagemTeclado from '../../components/RolagemTeclado';
 import {
-  FORM_VAZIO, UNIDADES_PECA, URGENCIAS, formDaCotacao, linhaDaCotacao, normalizarPlaca, soDecimal, uuidOuNulo, type Cotacao, type DadosP7, type FormCotacao,
+  FORM_VAZIO, UNIDADES_PECA, URGENCIAS, formDaCotacao, linhaDaCotacao, normalizarPlaca, soDecimal, soInteiro, uuidOuNulo, type Cotacao, type DadosP7, type FormCotacao,
 } from '../../lib/pecas';
+import { BannerP7 } from '../../components/pecas/Confianca';
 import { chamar, enviarFotoPeca, usePecasV3 } from '../../components/pecas/api';
 import { SeletorFotos } from '../../components/pecas/FotosPeca';
 import { Botao, Campo, Erro, Marca, Opcao } from '../../components/pecas/ui';
+import SoOficina from '../../components/oficina/SoOficina';
 
-export default function NovaCotacaoScreen() {
+function NovaCotacaoScreen() {
   const { t } = useTranslation();
   const { user, oficina } = useAuth();
   const params = useLocalSearchParams<{ repetir?: string; solicitacao?: string }>();
@@ -100,10 +102,13 @@ export default function NovaCotacaoScreen() {
       if (urls.length) await supabase.from('cotacoes_pecas').update({ fotos: urls }).eq('id', nova.id);
     }
     // avisa (sino + e-mail) as lojas do pais e as oficinas vizinhas que vendem
-    chamar('/api/notificar-fornecedores-cotacao-peca', { cotacaoId: nova.id });
+    // PB04 (reteste 28/11): se a rede caia aqui a cotacao ficava criada sem aviso a ninguem. Agora tenta 2 vezes e,
+    // se nao der, a tela da cotacao mostra "as lojas ainda nao foram avisadas" com o botao para avisar.
+    let avisou = (await chamar('/api/notificar-fornecedores-cotacao-peca', { cotacaoId: nova.id })).ok;
+    if (!avisou) { await new Promise((ok) => setTimeout(ok, 1500)); avisou = (await chamar('/api/notificar-fornecedores-cotacao-peca', { cotacaoId: nova.id })).ok; }
     setSalvando(false);
     if (falhas) avisar(t('pecasApp.fotosParcial'));
-    router.replace(`/pecas/${nova.id}`);
+    router.replace({ pathname: '/pecas/[id]', params: { id: nova.id, ...(avisou ? {} : { avisar: '1' }) } });
   };
 
   if (!oficina || !user) return null;
@@ -113,6 +118,9 @@ export default function NovaCotacaoScreen() {
   return (
     <RolagemTeclado className="flex-1 bg-gray-50" contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled" bottomOffset={24}>
       <Text className="text-lg font-semibold text-gray-900 mb-3">{t('pecasApp.solicitarCotacaoPeca')}</Text>
+      {/* PB07 (reteste 28/11): com o P-7 bloqueado a dona so descobria no fim do formulario; agora as encomendas a
+          avaliar aparecem logo no alto (o texto do fim fala das "encomendas acima") */}
+      {v3 && p7?.bloqueado ? <BannerP7 dados={p7} podeAvaliar={dona} aoAvaliar={(x) => router.push({ pathname: '/pecas/[id]', params: { id: x.cotacaoId, pedido: x.id } })} /> : null}
       {v3 ? (
         <View className="mb-2">
           <Text className="text-sm font-medium text-gray-700">{t('pecasApp.tipo')}</Text>
@@ -139,7 +147,8 @@ export default function NovaCotacaoScreen() {
           </View>
         </>
       ) : (
-        <View style={{ width: 120 }}><Campo rotulo={t('pecasApp.quantidade')} keyboardType="number-pad" value={form.quantidade} onChangeText={(v) => muda({ quantidade: v.replace(/\D/g, '') })} testID="cotacao-quantidade" /></View>
+        // PB05 (reteste 28/11): "2,5" virava 25 (a virgula sumia); sem a v3 a quantidade e inteira, como o site (2)
+        <View style={{ width: 120 }}><Campo rotulo={t('pecasApp.quantidade')} keyboardType="number-pad" value={form.quantidade} onChangeText={(v) => muda({ quantidade: soInteiro(v) })} testID="cotacao-quantidade" /></View>
       )}
       {/* placa: campo proprio (tabela so da compradora), nunca no texto nem no e-mail */}
       {v3 && form.tipo === 'carro' ? (
@@ -177,4 +186,9 @@ export default function NovaCotacaoScreen() {
       </View>
     </RolagemTeclado>
   );
+}
+
+// I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
+export default function NovaCotacaoScreenRota() {
+  return <SoOficina cargos={['dona']}><NovaCotacaoScreen /></SoOficina>;
 }

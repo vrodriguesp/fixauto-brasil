@@ -25,8 +25,8 @@ export default function OpcaoCartao({
       accessibilityState={{ selected: selecionado, checked: selecionado, disabled: !!desativado }}
       accessibilityLabel={subtitulo ? `${titulo}, ${subtitulo}` : titulo}
       hitSlop={4}
-      style={({ pressed }) => ({ opacity: pressed ? 0.85 : desativado ? 0.5 : 1, minHeight: 56 })}
-      className={`w-full flex-row items-center gap-3 px-4 py-3 mb-2 rounded-xl border-2 ${selecionado ? 'border-primary-600 bg-primary-50' : 'border-gray-300 bg-white'}`}
+      style={{ opacity: desativado ? 0.5 : 1, minHeight: 56 }}
+      className={`w-full flex-row items-center gap-3 px-4 py-3 mb-2 rounded-xl border-2 min-h-[56px] active:opacity-80 ${selecionado ? 'border-primary-600 bg-primary-50' : 'border-gray-300 bg-white'}`}
     >
       {/* radio */}
       <View className={`w-6 h-6 rounded-full border-2 items-center justify-center ${selecionado ? 'border-primary-600 bg-primary-600' : 'border-gray-400 bg-white'}`}>

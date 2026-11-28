@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { hojeLocal, somarDias, faixasDoDia, formatarJanela, turnoDaJanela, janelaAindaVale, expedienteDoDia, conflitoHorario, type ContextoOficina, type Janela } from '../../lib/turnos';
 import { ehPreferencia, diaPreferido, partePreferida } from '../../lib/preferencia-horario';
+import { intlLocale } from '../../lib/intl';
 
 // Seletor das datas de chegada (dia + faixa) da oficina no app (P2, 28/11). Extraido do formulario do orcamento
 // (app/orcamento/[id].tsx, que passa a usar este componente depois) e usado na mudanca de data do orcamento aceito
@@ -49,8 +50,8 @@ export default function SeletorDatas({
   const parteP = partePreferida(pref);
   const diasComFaixa = dias.filter((d) => faixasDe(d).length);
   const temDiasPref = diasComFaixa.some((d) => diaPreferido(d, pref));
-  const fmtDia = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
-  const fmtLonga = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), [i18n.language]);
+  const fmtDia = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
+  const fmtLonga = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), [i18n.language]);
   const dataUtc = (ymd: string) => new Date(`${ymd}T12:00:00Z`);
   const usadas = new Set(linhas.map(chave));
 

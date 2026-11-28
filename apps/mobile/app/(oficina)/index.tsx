@@ -16,6 +16,7 @@ import { fusoDoPais } from '../../lib/fuso';
 import { agruparPedidos, corDaEspera, partesDaEspera, distanciaDoPedido, ehAcidente, ABAS, type Aba, type ItemCaixa, type Dispensa, type PedidoCaixa } from '../../lib/caixa-pedidos';
 import { rotuloTipoOficina } from '../../lib/rotulo-pedido';
 import { FaixaSemRede } from '../../components/SemRede';
+import { intlLocale } from '../../lib/intl';
 
 const MIN = 60e3;
 const COR = {
@@ -39,6 +40,8 @@ export default function PedidosOficinaScreen() {
   const [vistos, setVistos] = useState<Set<string>>(new Set());
   const [dispensas, setDispensas] = useState<Map<string, Dispensa>>(new Map());
   const [agendas, setAgendas] = useState<Map<string, { inicio: string; ate: string | null }>>(new Map());
+  // B14 (ciclo, reteste 28/11): agendamento cancelado PELA OFICINA aparecia como "Cliente recusou"
+  const [canceladosPorMim, setCanceladosPorMim] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [semRede, setSemRede] = useState(false);
   const [erroServidor, setErroServidor] = useState<string | null>(null);
@@ -77,6 +80,8 @@ export default function PedidosOficinaScreen() {
     setDispensas(new Map(((d || []) as Dispensa[]).map((x) => [x.solicitacao_id, x])));
     setAgendas(new Map(((ag || []) as any[]).map((a) => [a.solicitacao_id, { inicio: a.data_inicio, ate: a.checkin_ate ?? null }])));
     setLoading(false);
+    supabase.from('agenda').select('solicitacao_id, historico:agenda_historico!inner(acao)').eq('oficina_id', oficina.id).eq('status', 'cancelado').eq('historico.acao', 'cancelado_oficina').not('solicitacao_id', 'is', null)
+      .then(({ data, error }) => { if (!error) setCanceladosPorMim(new Set(((data as any[]) || []).map((a) => a.solicitacao_id))); }, () => {});
   }, [oficina?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
@@ -100,9 +105,9 @@ export default function PedidosOficinaScreen() {
   const grupos = useMemo(() => (oficina ? agruparPedidos(pedidos, oficina as any, dispensas, hojeYmd, agora) : { responder: [], respondidos: [], encerrados: [] }), [pedidos, oficina, dispensas, hojeYmd, agora]);
   const moeda = currencyForCountry(oficina?.pais ?? null);
   const fuso = fusoDoPais(oficina?.pais ?? null);
-  const fmtDia = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
-  const fmtDiaAg = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
-  const fmtData = useMemo(() => new Intl.DateTimeFormat(i18n.language, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
+  const fmtDia = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
+  const fmtDiaAg = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
+  const fmtData = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
 
   const espera = (ms: number) => {
     const { d, h, m } = partesDaEspera(ms);
@@ -124,6 +129,7 @@ export default function PedidosOficinaScreen() {
       return { cor: 'text-emerald-700', txt: semQuebra(`✔ ${t('oficina.clienteAceitou')}${chegada ? ` — ${chegada}` : ''}`) };
     }
     if (estado === 'entregue') return { cor: 'text-gray-700', txt: `✔ ${t('oficina.servicoEntregue')}` };
+    if (estado === 'recusado' && canceladosPorMim.has(s.id) && !meu?.recusado_motivo) return { cor: 'text-gray-600', txt: t('fixApp.voceCancelouAgendamento') };
     if (estado === 'recusado') return { cor: 'text-gray-600', txt: `${t('oficina.clienteRecusou')}${meu?.recusado_motivo ? ` — ${t(`oficina.recusaMotivos.${meu.recusado_motivo}`, { defaultValue: '' })}` : ''}` };
     if (estado === 'expirado') return { cor: 'text-amber-800', txt: t('oficina.orcamentoVenceu') };
     if (estado === 'perdido') return { cor: 'text-gray-600', txt: t('oficina.outraOficina') };

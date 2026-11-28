@@ -91,7 +91,8 @@ async function chamar(caminho: string, corpo: Record<string, unknown>): Promise<
     return r?.repetida ? 'repetida' : 'ok';
   } catch (e) {
     if (e instanceof ErroApi) return resultadoDoErro(e.status, e.codigo);
-    return 'erro';
+    // sem resposta do servidor (sem rede): "sem conexao", nao "erro ao salvar"
+    return 'semRede';
   }
 }
 

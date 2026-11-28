@@ -13,6 +13,8 @@ import { destinoDoAviso } from './destino-aviso';
 import { atualizarBadge, informarTelaAtual } from './push';
 import { TextoTraduzido } from './traducao';
 import { semQuebra } from './turnos';
+import { listarConversasMotorista, listarConversasOficina } from './conversas';
+import { cargoDaConta } from './permissoes-oficina';
 
 export interface Aviso {
   id: string;
@@ -41,7 +43,7 @@ export const useAvisos = () => useContext(AvisosCtx);
 // contam nas abas e ficam na tela inicial ate serem abertos. (Aviso com o app
 // fechado - push - exige o app instalado como versao propria, nao o Expo Go.)
 export function AvisosProvider({ children }: { children: ReactNode }) {
-  const { user, oficina, papel } = useAuth();
+  const { user, oficina, papel, funcionario } = useAuth();
   const insets = useSafeAreaInsets();
   const [naoLidos, setNaoLidos] = useState<Aviso[]>([]);
   const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
@@ -54,29 +56,24 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
     if (!user) { setNaoLidos([]); setMensagensNaoLidas(0); return; }
     // oficina (27/11): as mensagens nao lidas sao as das conversas da oficina (mesma conta do site)
     if (papel === 'oficina') {
-      const [{ data: avisos }, { count }] = await Promise.all([
+      // Mensagens B1 (reteste 28/11): o numero da aba vem da MESMA lista da tela (lib/conversas.ts) - antes contava
+      // conversas escondidas (canceladas, encerradas) e mensagens dos colegas, e nao zerava
+      const [{ data: avisos }, conversas] = await Promise.all([
         supabase.from('notificacoes').select('*').eq('profile_id', user.id).eq('lida', false).order('created_at', { ascending: false }).limit(30),
-        oficina ? supabase.from('mensagens').select('id', { count: 'exact', head: true }).eq('oficina_id', oficina.id).eq('lida', false).neq('remetente_id', user.id) : Promise.resolve({ count: 0 } as any),
+        oficina ? listarConversasOficina({ oficina, userId: user.id, funcionarioId: funcionario?.id, cargo: cargoDaConta(funcionario), rotuloCodigo: () => '' }).catch(() => null) : Promise.resolve([]),
       ]);
       setNaoLidos(((avisos as Aviso[]) || []).map(naLinguaDoApp));
-      setMensagensNaoLidas(count || 0);
+      if (conversas) setMensagensNaoLidas(conversas.reduce((s, c) => s + c.novas, 0));
       return;
     }
-    const [{ data: avisos }, { data: sols }] = await Promise.all([
+    const [{ data: avisos }, conversas] = await Promise.all([
       supabase.from('notificacoes').select('*').eq('profile_id', user.id).eq('lida', false).order('created_at', { ascending: false }).limit(30),
-      supabase.from('solicitacoes').select('id').eq('cliente_id', user.id),
+      listarConversasMotorista(user.id, '').catch(() => null),
     ]);
     setNaoLidos(((avisos as Aviso[]) || []).map(naLinguaDoApp));
-    const ids = (sols || []).map((s: any) => s.id);
-    // mensagens nao lidas: as dos meus pedidos e as da conversa em que eu pago o reparo
-    const [{ count: c1 }, { count: c2 }] = await Promise.all([
-      ids.length
-        ? supabase.from('mensagens').select('id', { count: 'exact', head: true }).in('solicitacao_id', ids).is('pagador_id', null).eq('lida', false).neq('remetente_id', user.id)
-        : Promise.resolve({ count: 0 } as any),
-      supabase.from('mensagens').select('id', { count: 'exact', head: true }).eq('pagador_id', user.id).eq('lida', false).neq('remetente_id', user.id),
-    ]);
-    setMensagensNaoLidas((c1 || 0) + (c2 || 0));
-  }, [user?.id, papel, oficina?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    // mensagens nao lidas das conversas que a lista mostra (meus pedidos + a conversa em que eu pago o reparo)
+    if (conversas) setMensagensNaoLidas(conversas.reduce((s, c) => s + c.naoLidas, 0));
+  }, [user?.id, papel, oficina?.id, funcionario?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // numero no icone do app = avisos nao lidos (boas praticas das lojas: zera quando a pessoa le)
   useEffect(() => { atualizarBadge(user ? naoLidos.length : 0); }, [naoLidos.length, user?.id]);

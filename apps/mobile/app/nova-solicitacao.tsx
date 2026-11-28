@@ -1,7 +1,8 @@
 import { type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import RolagemTeclado from '../components/RolagemTeclado';
-import { FOLGA_TECLADO, folgaComSugestoes } from '../lib/folga-teclado';
+import { useFolgaEndereco } from '../lib/folga-endereco';
 import IconeServico from '../components/IconeServico';
+import PreferenciaHorarioMotorista from '../components/PreferenciaHorarioMotorista';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, Image, Linking, Keyboard } from 'react-native';
 import { confirmar, avisar } from '../lib/confirmar';
@@ -31,7 +32,8 @@ export default function NovaSolicitacaoScreen() {
   // campo de endereco: ao focar, a tela rola para ele ficar no alto e as sugestoes aparecerem acima do teclado
   const rolagem = useRef<KeyboardAwareScrollViewRef>(null);
   // sugestoes do endereco abertas: a biblioteca do teclado deixa o espaco delas acima do teclado (28/11)
-  const [folgaEndereco, setFolgaEndereco] = useState(FOLGA_TECLADO);
+  // folga do teclado com as sugestoes do endereco, limitada pela tela (I-161/I-163: o campo nao sobe para tras do cabecalho)
+  const folgaEnd = useFolgaEndereco(rolagem);
   // Android ponta a ponta: a barra do sistema cobria o botao Enviar (teste do dono 26/10)
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -49,7 +51,8 @@ export default function NovaSolicitacaoScreen() {
   const [pais, setPais] = useState<string | null>(null);
   const [buscandoLocal, setBuscandoLocal] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [enviado, setEnviado] = useState(false);
+  // id do pedido enviado (a tela de sucesso pergunta a preferencia de dia/turno - B09)
+  const [enviado, setEnviado] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -161,7 +164,7 @@ export default function NovaSolicitacaoScreen() {
       // avisava uma a uma todas as oficinas ativas - auditoria E9)
       apiFetch('/api/pedido-criado', { method: 'POST', body: JSON.stringify({ solicitacaoId: sol.id }) }).catch(() => {});
 
-      setEnviado(true);
+      setEnviado(sol.id);
     } catch (e) {
       avisar(t('common.erroGenerico'), mensagemErro(e));
     } finally {
@@ -171,13 +174,15 @@ export default function NovaSolicitacaoScreen() {
 
   if (enviado) {
     return (
-      <View className="flex-1 bg-white items-center justify-center px-6">
+      <ScrollView className="flex-1 bg-white" contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, paddingBottom: 24 + insets.bottom }}>
         <Text className="text-xl font-bold text-gray-900 mb-2 text-center">{t('novaSolicitacao.sucessoTitulo')}</Text>
-        <Text className="text-gray-600 text-center mb-8">{t('novaSolicitacao.sucessoTexto')}</Text>
-        <Pressable onPress={() => router.replace('/(tabs)')} className="bg-primary-600 rounded-lg px-6 py-3">
+        <Text className="text-gray-600 text-center mb-6">{t('novaSolicitacao.sucessoTexto')}</Text>
+        {/* B09 (reteste 28/11): a mesma pergunta opcional do site depois do envio */}
+        <View className="self-stretch mb-6"><PreferenciaHorarioMotorista solicitacaoId={enviado} modo="sucesso" urgencia={urgencia} /></View>
+        <Pressable onPress={() => router.replace('/(tabs)')} className="bg-primary-600 rounded-lg px-6 py-3 min-h-[48px] justify-center">
           <Text className="text-white font-semibold">{t('tabs.inicio')}</Text>
         </Pressable>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -205,7 +210,7 @@ export default function NovaSolicitacaoScreen() {
   }
 
   return (
-    <RolagemTeclado bottomOffset={folgaEndereco} keyboardDismissMode="on-drag" ref={rolagem} className="flex-1 bg-white px-4 pt-4" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom }}>
+    <RolagemTeclado bottomOffset={folgaEnd.folga} onScroll={folgaEnd.aoRolar} keyboardDismissMode="on-drag" ref={rolagem} className="flex-1 bg-white px-4 pt-4" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom }}>
 
       {/* o problema primeiro, depois o carro (auditoria 10/10, B3) */}
       <Text className="text-sm font-medium text-gray-700 mb-2">{t('novaSolicitacao.passoServico')}</Text>
@@ -271,7 +276,7 @@ export default function NovaSolicitacaoScreen() {
         {t('novaSolicitacao.passoLocal')} {buscandoLocal && <ActivityIndicator size="small" color="#2563eb" />}
       </Text>
       <EnderecoAutocomplete
-        aoSugestoes={(n) => setFolgaEndereco(folgaComSugestoes(n))}
+        aoSugestoes={folgaEnd.aoSugestoes} maxSugestoes={folgaEnd.maxSugestoes} rolarPor={folgaEnd.rolarPor}
         value={endereco}
         onChange={setEndereco}
         perto={coords}

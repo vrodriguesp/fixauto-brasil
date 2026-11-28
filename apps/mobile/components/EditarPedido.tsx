@@ -17,8 +17,14 @@ interface Veiculo { id: string; fipe_marca: string; fipe_modelo: string; fipe_an
 // veiculos da pessoa.
 // Endereco (decisao B1 do dono 28/11): so ate chegar o 1o orcamento (`podeMudarEndereco`, lib/endereco-pedido.ts),
 // pela rota do site /api/solicitacoes/[id]/endereco, que confere de novo e manda o pedido as oficinas do raio novo.
-export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalvar, podeMudarEndereco = false }: {
+export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalvar, podeMudarEndereco = false, motivoSemEndereco = null, aoSugestoes, maxSugestoes, rolarPor }: {
   solicitacaoId: string;
+  /** por que o endereco nao muda mais (H11, reteste 28/11): com orcamento aparece uma frase em vez do campo sumir calado */
+  motivoSemEndereco?: string | null;
+  /** sugestoes abertas embaixo do endereco: a tela reserva o espaco acima do teclado (I-165, lib/folga-endereco.ts) */
+  aoSugestoes?: (n: number) => void;
+  maxSugestoes?: number;
+  rolarPor?: (dy: number) => void;
   descricao: string | null;
   veiculo: Veiculo | null;
   aoSalvar: () => void;
@@ -55,7 +61,9 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
     } catch { return null; }
   };
   const CODIGOS_ENDERECO = ['ENDERECO_COM_ORCAMENTO', 'ENDERECO_NAO_PERMITIDO', 'ENDERECO_INVALIDO'];
-  const msgEndereco = (codigo?: string) => (codigo && CODIGOS_ENDERECO.includes(codigo) ? t(`appCiclo.${codigo}`) : t('veiculos.erroSalvar'));
+  // B02 (reteste 28/11): a 4a mudanca em 24 h (429 MUITAS_TENTATIVAS) mostrava "erro ao salvar o carro"
+  const msgEndereco = (codigo?: string) => (codigo === 'MUITAS_TENTATIVAS' ? t('fixApp.enderecoLimite')
+    : codigo && CODIGOS_ENDERECO.includes(codigo) ? t(`appCiclo.${codigo}`) : t('common.erroGenerico'));
 
   const salvar = async () => {
     setSalvando(true);
@@ -68,7 +76,7 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
       try {
         await apiFetch(`/api/solicitacoes/${solicitacaoId}/endereco`, { method: 'POST', body: JSON.stringify({ endereco: txtEnd, latitude: c.lat, longitude: c.lon }) });
       } catch (e) {
-        setErroEndereco(msgEndereco(e instanceof ErroApi ? e.codigo : undefined));
+        setErroEndereco(e instanceof ErroApi ? msgEndereco(e.codigo) : t('common.semConexao'));
         setSalvando(false);
         return;
       }
@@ -152,7 +160,8 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
             <>
               <EnderecoAutocomplete rotulo={t('appCiclo.endereco')} value={novoEndereco} erro={erroEndereco || undefined}
                 onChange={(v) => { setNovoEndereco(v); setCoordsNovas(null); setErroEndereco(''); }}
-                onSelect={(s) => { setNovoEndereco(s.rotulo); setCoordsNovas({ lat: s.latitude, lon: s.longitude }); setErroEndereco(''); }} />
+                onSelect={(s) => { setNovoEndereco(s.rotulo); setCoordsNovas({ lat: s.latitude, lon: s.longitude }); setErroEndereco(''); }}
+                aoSugestoes={aoSugestoes} maxSugestoes={maxSugestoes} rolarPor={rolarPor} />
               <Text className="text-xs text-gray-500 -mt-4 mb-1">{t('appCiclo.enderecoDica')}</Text>
               <Pressable onPress={() => { setNovoEndereco(null); setCoordsNovas(null); setErroEndereco(''); }} accessibilityRole="button" className="self-start py-2 mb-2" testID="manter-endereco">
                 <Text className="text-gray-600 text-sm">{t('appCiclo.manterEndereco')}</Text>
@@ -160,6 +169,8 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
             </>
           )}
         </View>
+      ) : motivoSemEndereco === 'ENDERECO_COM_ORCAMENTO' ? (
+        <Text className="text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 mb-4" testID="endereco-so-antes">{t('fixApp.enderecoSoAntes')}</Text>
       ) : null}
       <Text className="text-sm font-medium text-gray-700 mb-1">{t('acompanhamento.descricaoPedido')}</Text>
       <TextInput accessibilityLabel={t('acompanhamento.descricaoPedido')} value={texto} onChangeText={setTexto} multiline numberOfLines={4} maxLength={2000}

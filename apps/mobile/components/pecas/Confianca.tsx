@@ -183,7 +183,8 @@ export function BannerP7({ dados, aoAvaliar, podeAvaliar = true }: { dados: Dado
       </Text>
       {dados.pedidos.map((p) => (
         <View key={p.id} testID={`p7-pedido-${p.id}`} className="mt-2">
-          <Text className="text-sm text-gray-800">{t('pecasApp.p7.linha', { peca: p.peca, fornecedor: p.fornecedorNome, data: formatDate(p.referencia, i18n.language) })}</Text>
+          {/* PB11 (reteste 28/11): pedido cancelado dizia "(entregue em ...)" */}
+          <Text className="text-sm text-gray-800">{t(p.estado === 'cancelado' ? 'fixApp.p7LinhaCancelado' : 'pecasApp.p7.linha', { peca: p.peca, fornecedor: p.fornecedorNome, data: formatDate(p.referencia, i18n.language) })}</Text>
           {podeAvaliar ? <View className="flex-row mt-1"><Botao texto={t('pecasApp.p7.avaliar')} onPress={() => aoAvaliar(p)} testID={`p7-avaliar-${p.id}`} /></View> : null}
         </View>
       ))}

@@ -7,6 +7,7 @@ import { useAvisos } from '../../lib/avisos';
 import { fusoDoPais } from '../../lib/fuso';
 import { carregarEventosDoPedido } from '../../lib/servico-api';
 import { estadoDoServico, eventoDoPedido, hojeNaOficina, ultimaEtapa, type EventoHoje } from '../../lib/hoje-blocos';
+import { intlLocale } from '../../lib/intl';
 
 const COR: Record<string, string> = {
   agendado: 'border-blue-200 bg-blue-50', atrasado: 'border-red-200 bg-red-50', naOficina: 'border-amber-200 bg-amber-50', pronto: 'border-emerald-200 bg-emerald-50',
@@ -29,7 +30,7 @@ export default function CartaoServico({ solicitacaoId }: { solicitacaoId: string
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
   useEffect(() => { if (chegou) carregar(); }, [chegou]); // eslint-disable-line react-hooks/exhaustive-deps
   const pais = oficina?.pais ?? null;
-  const fmt = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: fusoDoPais(pais) }), [i18n.language, pais]);
+  const fmt = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: fusoDoPais(pais) }), [i18n.language, pais]);
   if (!ev) return null;
   const estado = estadoDoServico(ev, hojeNaOficina(Date.now(), pais), pais);
   const etapa = ev.status === 'em_andamento' ? ultimaEtapa(ev) : undefined;

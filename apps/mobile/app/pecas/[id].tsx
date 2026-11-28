@@ -12,24 +12,28 @@ import { Ionicons } from '@expo/vector-icons';
 import { currencyForCountry, formatCurrency, formatDate, timeAgo } from '@fixauto/shared';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
-import { confirmar } from '../../lib/confirmar';
+import { confirmar, avisar } from '../../lib/confirmar';
 import RolagemTeclado from '../../components/RolagemTeclado';
 import {
   TETO_REABERTURAS, carroDaCotacao, chaveCondicao, chaveErroConfirmar, chaveErroReabrir, chaveNaoTenho, chaveProblema, chaveStatus, chaveUrgencia, cicloDaCotacao,
   conversasSemOferta, chaveConversa, corStatus, cotacaoVencida, diasParaExpirar, fornecedorIdDe, ivaDaLinha, lerQuantidade, lerQuantidadeInteira, nomeFornecedor,
-  numeroDaQuantidade, ordenarOfertas, paisFornecedor, soDecimal, uuidOuNulo, type PedidoV3, type Resposta,
+  numeroDaQuantidade, ordenarOfertas, paisFornecedor, soDecimal, soInteiro, uuidOuNulo, type PedidoV3, type Resposta,
 } from '../../lib/pecas';
 import { chamar, usePecasV3, usePlural } from '../../components/pecas/api';
 import { useCompras } from '../../components/pecas/useCompras';
 import { AvaliarForm, BannerP7, CancelarPedidoV3, CanceladoInfo, ModalAvaliacoes, NotaOferta, PosCancelamento, RecebiProblema } from '../../components/pecas/Confianca';
 import { DetalhesPeca } from '../../components/pecas/FotosPeca';
 import { Botao, Campo, Cartao, Erro, Selo, Titulo } from '../../components/pecas/ui';
+import SoOficina from '../../components/oficina/SoOficina';
 
-export default function CotacaoScreen() {
+function CotacaoScreen() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const plural = usePlural();
-  const { id } = useLocalSearchParams<{ id: string; pedido?: string }>();
+  const { id, avisar: avisarParam } = useLocalSearchParams<{ id: string; pedido?: string; avisar?: string }>();
+  // PB04: a cotacao foi criada mas o aviso as lojas falhou (sem rede) - botao para avisar agora
+  const [faltaAvisar, setFaltaAvisar] = useState(avisarParam === '1');
+  const [avisando, setAvisando] = useState(false);
   const cotId = uuidOuNulo(id);
   const { user, oficina } = useAuth();
   const v3 = usePecasV3(user?.id);
@@ -111,6 +115,17 @@ export default function CotacaoScreen() {
       refreshControl={<RefreshControl refreshing={puxando} onRefresh={async () => { setPuxando(true); await recarregar(); setPuxando(false); }} />}>
       {v3 ? <BannerP7 dados={p7} podeAvaliar={dona} aoAvaliar={(x) => { if (x.cotacaoId !== c.id) router.push({ pathname: '/pecas/[id]', params: { id: x.cotacaoId, pedido: x.id } }); else setFechados((f) => { const n = new Set(f); n.delete(x.id); return n; }); }} /> : null}
 
+      {faltaAvisar ? (
+        <Cartao testID="cotacao-falta-avisar">
+          <Text className="text-sm text-amber-900 mb-2">{t('fixApp.fornecedoresNaoAvisados')}</Text>
+          <Botao texto={t('fixApp.avisarFornecedores')} carregando={avisando} testID="cotacao-avisar-de-novo" onPress={async () => {
+            setAvisando(true);
+            const r = await chamar('/api/notificar-fornecedores-cotacao-peca', { cotacaoId: c.id });
+            setAvisando(false);
+            if (r.ok) setFaltaAvisar(false); else avisar(t('common.semConexao'));
+          }} />
+        </Cartao>
+      ) : null}
       <Cartao testID="cotacao-detalhe">
         <View className="flex-row items-start gap-3">
           <View className="flex-1">
@@ -173,7 +188,7 @@ export default function CotacaoScreen() {
             <Campo rotulo={t('pecasApp.oQueVocePrecisa')} value={editForm.peca_descricao} onChangeText={(v) => setEditForm({ ...editForm, peca_descricao: v })} testID="editar-descricao" />
             <View style={{ width: 140 }}>
               <Campo rotulo={t('pecasApp.quantidade')} keyboardType={v3 ? 'decimal-pad' : 'number-pad'} value={editForm.quantidade}
-                onChangeText={(v) => setEditForm({ ...editForm, quantidade: v3 ? soDecimal(v) : v.replace(/\D/g, '') })} testID="editar-quantidade" />
+                onChangeText={(v) => setEditForm({ ...editForm, quantidade: v3 ? soDecimal(v) : soInteiro(v) })} testID="editar-quantidade" />
             </View>
             <Campo rotulo={t('pecasApp.detalhesLabel')} multiline value={editForm.observacao} onChangeText={(v) => setEditForm({ ...editForm, observacao: v })} testID="editar-detalhes" />
             <View className="flex-row justify-end gap-2">
@@ -290,4 +305,9 @@ export default function CotacaoScreen() {
       {v3 && modalForn ? <ModalAvaliacoes tipo={modalForn.tipo} id={modalForn.id} nome={modalForn.nome} aoFechar={() => setModalForn(null)} /> : null}
     </RolagemTeclado>
   );
+}
+
+// I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
+export default function CotacaoScreenRota() {
+  return <SoOficina cargos={['dona']}><CotacaoScreen /></SoOficina>;
 }

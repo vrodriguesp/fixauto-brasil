@@ -24,7 +24,7 @@ const doSite = (caminho) => Object.fromEntries(IDIOMAS.map((l) => {
 export const DO_SITE = {
   clienteAcompanhamento: [
     'progressRecebido', 'progressDiagnostico', 'progressEmExecucao', 'progressTesteFinal', 'progressConcluido', 'progressEntregue',
-    'progressTitle', 'checkin', 'detailedHistoryTitle', 'awaitingServiceStart', 'realtimeUpdateActive',
+    'progressTitle', 'detailedHistoryTitle', 'awaitingServiceStart', 'realtimeUpdateActive',
     'awaitingNextUpdate',
   ],
 };
@@ -32,6 +32,8 @@ export const DO_SITE = {
 const DESC = { recebido: 'recebidoDesc', diagnostico: 'diagnosticoDesc', aguardando_pecas: 'aguardandoPecasDesc', em_execucao: 'emExecucaoDesc', pausa_cliente: 'pausaClienteDesc', pausa_pecas: 'pausaPecasDesc', pausa_geral: 'pausaGeralDesc', teste_final: 'testeFinalDesc', concluido: 'concluidoDesc', entregue: 'entregueDesc' };
 
 export const NOVAS = {
+  // H7 (reteste 28/11): o site diz "Check-in" (ingles) no estoniano; para o motorista, palavra simples
+  checkin: { pt: 'Chegou na oficina', 'pt-PT': 'Chegou à oficina', en: 'Arrived at the workshop', et: 'Saabus töökotta', it: "Arrivata in officina", ru: 'Приёмка в сервис' },
   // descricao de cada estado (a mesma do cartao de situacao do site)
   ...Object.fromEntries(Object.entries(DESC).map(([st, k]) => [`desc_${st}`, doSite(`constants.statusManutencao.${k}`)])),
   pagaDireto: doSite('paraMotoristas.vantagens.3'),

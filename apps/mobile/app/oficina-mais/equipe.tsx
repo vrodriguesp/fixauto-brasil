@@ -5,11 +5,12 @@ import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { abrirNoSite, urlDoSite } from '../../lib/links-site';
 import { nomeFuncionario, ordenarEquipe } from '../../lib/oficina-mais';
+import SoOficina from '../../components/oficina/SoOficina';
 
 // Equipe da oficina no app (P5, 28/11), so leitura: nome, cargo, ativo, com ou sem acesso, especialidade e
 // capacidade - o mesmo select e os mesmos textos de oficina/equipe/page.tsx do site. Criar, editar, dar acesso,
 // nova senha e remover ficam no site (senha + /api/funcionarios so da dona): botao "Editar no site".
-export default function EquipeOficinaScreen() {
+function EquipeOficinaScreen() {
   const { t, i18n } = useTranslation();
   const { oficina } = useAuth();
   const [lista, setLista] = useState<any[] | null>(null);
@@ -63,7 +64,7 @@ export default function EquipeOficinaScreen() {
               <Text className="text-sm text-gray-500 mt-1">
                 {f.profile?.email || `${t('oficinaMais.eq_semAcesso')}${f.telefone ? ` · ${f.telefone}` : ''}`}
               </Text>
-              {f.especialidade ? <Text className="text-xs text-gray-500 mt-0.5">{t('oficinaMais.eq_especialidade')}: {f.especialidade}</Text> : null}
+              {f.especialidade ? <Text className="text-xs text-gray-500 mt-0.5">{t('oficinaMais.eq_especialidade')}: {i18n.exists(`constants.tiposServico.${f.especialidade}`) ? t(`constants.tiposServico.${f.especialidade}`) : f.especialidade}</Text> : null}
               <Text className="text-xs text-gray-500 mt-0.5">
                 {f.capacidade_maxima != null ? t('oficinaMais.eq_capacidade', { count: f.capacidade_maxima }) : t('oficinaMais.eq_capacidadeSemLimite')}
               </Text>
@@ -73,4 +74,9 @@ export default function EquipeOficinaScreen() {
       })}
     </ScrollView>
   );
+}
+
+// I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
+export default function EquipeOficinaScreenRota() {
+  return <SoOficina><EquipeOficinaScreen /></SoOficina>;
 }

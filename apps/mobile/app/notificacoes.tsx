@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth-context';
 import { useAvisos, type Aviso } from '../lib/avisos';
 import { TextoTraduzido } from '../lib/traducao';
 import { semQuebra } from '../lib/turnos';
+import { intlLocale } from '../lib/intl';
 
 // "ha 5 min", "ontem 14:30", "12/10 09:15"
 function quando(iso: string, idioma: string, t: (k: string, o?: any) => string) {
@@ -16,11 +17,11 @@ function quando(iso: string, idioma: string, t: (k: string, o?: any) => string) 
   const min = Math.round((Date.now() - d.getTime()) / 60000);
   if (min < 1) return t('notificacoes.agora');
   if (min < 60) return t('notificacoes.haMinutos', { n: min });
-  const hora = d.toLocaleTimeString(idioma, { hour: '2-digit', minute: '2-digit' });
+  const hora = d.toLocaleTimeString(intlLocale(idioma), { hour: '2-digit', minute: '2-digit' });
   const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
   if (d.toDateString() === new Date().toDateString()) return hora;
   if (d.toDateString() === ontem.toDateString()) return `${t('notificacoes.ontem')} ${hora}`;
-  return `${d.toLocaleDateString(idioma, { day: '2-digit', month: '2-digit' })} ${hora}`;
+  return `${d.toLocaleDateString(intlLocale(idioma), { day: '2-digit', month: '2-digit' })} ${hora}`;
 }
 
 // Todas as interacoes (orcamento novo, mensagem, carro chegou, etapas...), a

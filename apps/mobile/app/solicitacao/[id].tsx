@@ -17,6 +17,10 @@ import { slotAindaVale, janelaDoSlot, formatarJanela, textoDaAgenda, semQuebra }
 import { limparDescricao, ehAcidente } from '../../lib/texto';
 import EditarPedido from '../../components/EditarPedido';
 import { podeMudarEndereco } from '../../lib/endereco-pedido';
+import { useFolgaEndereco } from '../../lib/folga-endereco';
+import { MOTIVOS_CANCELAR_TELA, motivoCancelarParaApi } from '../../lib/motivo-cancelar';
+import { notaPublica, notaNoIdioma } from '../../lib/avaliacoes';
+import PreferenciaHorarioMotorista from '../../components/PreferenciaHorarioMotorista';
 import RevisaoPendente from '../../components/RevisaoPendente';
 import PedirNovasDatas from '../../components/PedirNovasDatas';
 import { orcamentoVencido } from '../../lib/orcamento-validade';
@@ -27,6 +31,7 @@ import CartaoSituacao from '../../components/CartaoSituacao';
 import AndamentoServico from '../../components/AndamentoServico';
 import OpcaoCartao from '../../components/OpcaoCartao';
 import { situacaoDoPedido } from '../../lib/situacao';
+import { intlLocale } from '../../lib/intl';
 import { useTraducoes, AvisoTraducao } from '../../lib/traducao';
 import { TelefoneDepoisDoAceite, CompartilharTelefone } from '../../components/TelefoneOficina';
 
@@ -140,6 +145,8 @@ export default function SolicitacaoDetailScreen() {
   const [conversaFechada, setConversaFechada] = useState(false);
   // orcamento vencido: "ver outro orcamento ativo" rola ate o cartao dele (079)
   const rolagem = useRef<any>(null);
+  // I-165 (reteste 28/11): as sugestoes do "mudar endereco" (B1) ficavam atras do teclado (folga fixa de 24)
+  const folgaEnd = useFolgaEndereco(rolagem);
   const posCartao = useRef<Record<string, number>>({});
 
   // fotos do pedido (lote A): a lista vem do FotosPedido; orcamento feito antes das fotos novas ganha uma nota
@@ -261,7 +268,8 @@ export default function SolicitacaoDetailScreen() {
     if (!solicitacao || cancelando) return;
     setCancelando(true); setAvisoCancelar('');
     try {
-      await apiFetch(`/api/solicitacoes/${solicitacao.id}/cancelar`, { method: 'POST', body: JSON.stringify(motivoCancelar ? { motivo: motivoCancelar } : {}) });
+      const motivoApi = motivoCancelarParaApi(motivoCancelar); // B01: 'outra_oficina', nao a chave da tela
+      await apiFetch(`/api/solicitacoes/${solicitacao.id}/cancelar`, { method: 'POST', body: JSON.stringify(motivoApi ? { motivo: motivoApi } : {}) });
       setPainelCancelar(false); setMotivoCancelar(null);
       setAvisoCancelar(t('cancelarPedido.feito'));
       await carregar();
@@ -311,7 +319,8 @@ export default function SolicitacaoDetailScreen() {
   // escolhido primeiro; os ativos na ordem escolhida (menor preco, melhor
   // avaliada, dia mais cedo); recusados/vencidos recolhidos em "Outros"
   const primeiroDia = (o: any) => ((o.disponibilidade || []) as DisponibilidadeSlot[]).filter((d) => slotAindaVale(d, undefined, o.oficina?.pais ?? null)).map((d) => d.data_checkin).sort()[0] || '9999';
-  const nota = (o: any) => (o.oficina?.total_avaliacoes ? Number(o.oficina.avaliacao_media || 0) : -1);
+  // "melhor avaliada" so com 3 avaliacoes ou mais (regra do dono; H10)
+  const nota = (o: any) => (notaPublica(o.oficina?.total_avaliacoes) ? Number(o.oficina.avaliacao_media || 0) : -1);
   const todos = (solicitacao.orcamentos || []) as any[];
   const ativos = todos.filter((o) => ATIVO.includes(o.status)).sort((a, b) =>
     ordemOrc === 'preco' ? a.valor_total - b.valor_total : ordemOrc === 'nota' ? nota(b) - nota(a) || a.valor_total - b.valor_total : primeiroDia(a).localeCompare(primeiroDia(b)) || a.valor_total - b.valor_total);
@@ -336,7 +345,7 @@ export default function SolicitacaoDetailScreen() {
     && !agenda.some((a: any) => ['em_andamento', 'concluido'].includes(a.status));
 
   return (
-    <RolagemTeclado ref={rolagem} bottomOffset={24} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" className="flex-1 bg-gray-50" contentContainerStyle={{ paddingBottom: insets.bottom }} refreshControl={<RefreshControl refreshing={puxando} onRefresh={recarregar} />}>
+    <RolagemTeclado ref={rolagem} bottomOffset={folgaEnd.folga} onScroll={folgaEnd.aoRolar} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" className="flex-1 bg-gray-50" contentContainerStyle={{ paddingBottom: insets.bottom }} refreshControl={<RefreshControl refreshing={puxando} onRefresh={recarregar} />}>
       <Stack.Screen options={opcoesTela} />
       <View className="p-4">
         <Text className="text-xl font-bold text-gray-900">
@@ -347,10 +356,15 @@ export default function SolicitacaoDetailScreen() {
         {/* situacao + o que acontece agora (auditoria 10/10, C2) */}
         <CartaoSituacao solicitacao={solicitacao} situacao={situacao} />
         {(solicitacao.status as string) === 'expirada' && <PedidoExpirado solicitacaoId={solicitacao.id} aoReabrir={carregar} />}
+        {/* "Quando voce pode levar o carro?" (114; B09 do reteste 28/11 - so o site perguntava): opcional, a oficina ve */}
+        {['aberta', 'em_orcamento', 'no_show'].includes(solicitacao.status as string) && (
+          <PreferenciaHorarioMotorista key={solicitacao.id} solicitacaoId={solicitacao.id} inicial={(solicitacao as any).preferencia_horario} urgencia={(solicitacao as any).urgencia} />
+        )}
 
         {['aberta', 'em_orcamento'].includes(solicitacao.status) && (
           <EditarPedido key={`${solicitacao.id}-${veiculo?.fipe_marca || ''}`} solicitacaoId={solicitacao.id} descricao={solicitacao.descricao} veiculo={(veiculo as any) || null} aoSalvar={carregar}
-            podeMudarEndereco={!podeMudarEndereco(solicitacao as any)} />
+            podeMudarEndereco={!podeMudarEndereco(solicitacao as any)} motivoSemEndereco={podeMudarEndereco(solicitacao as any)}
+            aoSugestoes={folgaEnd.aoSugestoes} maxSugestoes={folgaEnd.maxSugestoes} rolarPor={folgaEnd.rolarPor} />
         )}
 
         {/* fotos enviadas e, no acidente, quem paga o reparo (teste 09/10, ponto 2) */}
@@ -429,7 +443,7 @@ export default function SolicitacaoDetailScreen() {
             )}
             <Text className="font-semibold text-gray-900">{t('orcamentos.recebidoDe', { oficina: of?.nome_fantasia || '-' })}</Text>
             <Text className="text-xs text-gray-500 mb-1">
-              {[of?.total_avaliacoes ? t('orcamentos.avaliacoes', { nota: Number(of.avaliacao_media || 0).toFixed(1), n: of.total_avaliacoes }) : t('orcamentos.semAvaliacoes'), of?.cidade].filter(Boolean).join(' · ')}
+              {[notaPublica(of?.total_avaliacoes) ? t('orcamentos.avaliacoes', { nota: notaNoIdioma(of.avaliacao_media, locale), n: of.total_avaliacoes }) : of?.total_avaliacoes ? t('fixApp.poucasAvaliacoes') : t('orcamentos.semAvaliacoes'), of?.cidade].filter(Boolean).join(' · ')}
             </Text>
             {of?.id ? (
               <Pressable onPress={() => abrirOficina(of.id, locale)} accessibilityRole="link" hitSlop={6} className="self-start mb-2">
@@ -463,7 +477,7 @@ export default function SolicitacaoDetailScreen() {
               if (!ag?.data_inicio) return null;
               return (
                 <View className="border-t border-emerald-200 pt-3 mb-3" testID="agendamento-atual">
-                  <Text className="text-sm text-emerald-900"><Text className="font-semibold">📅 {t('agendaMudanca.levarCarro')}: </Text>{semQuebra(textoDaAgenda(ag.data_inicio, ag.checkin_ate, (orc as any).oficina?.pais ?? null, locale === 'pt' ? 'pt-BR' : locale))}</Text>
+                  <Text className="text-sm text-emerald-900"><Text className="font-semibold">📅 {t('agendaMudanca.levarCarro')}: </Text>{semQuebra(textoDaAgenda(ag.data_inicio, ag.checkin_ate, (orc as any).oficina?.pais ?? null, intlLocale(locale)))}</Text>
                   <Text className="text-xs text-emerald-900 mt-2" testID="vem-na-janela">{t('agendaMudanca.vemNaJanela')}</Text>
                   <Text className="text-xs text-emerald-900 mt-2">{t('agendaMudanca.notaRemarcar')}</Text>
                   <Pressable onPress={() => router.push({ pathname: '/conversa/[id]', params: { id: solicitacao.id, oficina: orc.oficina_id } })} accessibilityRole="button"
@@ -614,7 +628,7 @@ export default function SolicitacaoDetailScreen() {
             <Text className="text-sm text-gray-600 mt-1 mb-3">{t('cancelarPedido.texto')}</Text>
             <Text className="text-sm font-medium text-gray-700 mb-2">{t('cancelarPedido.motivoTitulo')}</Text>
             <View className="flex-row flex-wrap gap-2 mb-4">
-              {['resolvido', 'outraOficina', 'desisti'].map((m) => (
+              {MOTIVOS_CANCELAR_TELA.map((m) => (
                 <Pressable key={m} onPress={() => setMotivoCancelar((x) => (x === m ? null : m))} accessibilityRole="radio" accessibilityState={{ checked: motivoCancelar === m }}
                   className={`px-3 py-2 rounded-full border ${motivoCancelar === m ? 'bg-red-50 border-red-400' : 'bg-white border-gray-300'}`}>
                   <Text className={motivoCancelar === m ? 'text-red-800 text-sm font-medium' : 'text-gray-700 text-sm'}>{t(`cancelarPedido.motivo_${m}`)}</Text>

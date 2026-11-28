@@ -86,7 +86,7 @@
     "tipoNaoSuportado": "Questo account non può usare l'app. Negozi di ricambi e amministratori accedono su bipfix.com.",
     "contaDesativada": "Questo account è stato disattivato. Contatta l'assistenza BipFix.",
     "pedirSemConta": "Chiedi preventivi",
-    "pedirSemContaTexto": "Circa 2 minuti",
+    "pedirSemContaTexto": "Gratis – paghi direttamente l'officina",
     "receberCodigo": "Ricevi un codice via e-mail",
     "codigoTitulo": "Accedi con un codice",
     "codigoTexto": "Inserisci la tua e-mail e ti inviamo un codice di 6 cifre: funziona con o senza password.",
@@ -643,7 +643,7 @@
   },
   "pedidoSemConta": {
     "titulo": "Chiedi un preventivo alle officine",
-    "subtitulo": "Circa 2 minuti.",
+    "subtitulo": "Gratis – paghi direttamente l'officina.",
     "passoDe": "Passo {n} di {total}",
     "fotosTitulo": "Foto (facoltative)",
     "removerFoto": "Rimuovi foto",

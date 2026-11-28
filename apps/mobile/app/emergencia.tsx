@@ -1,6 +1,6 @@
 import { type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import RolagemTeclado from '../components/RolagemTeclado';
-import { FOLGA_TECLADO, folgaComSugestoes } from '../lib/folga-teclado';
+import { useFolgaEndereco } from '../lib/folga-endereco';
 import { useEffect, useState, useRef } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, ActivityIndicator, Image, Linking, Keyboard } from 'react-native';
 import { confirmar, avisar } from '../lib/confirmar';
@@ -52,7 +52,8 @@ export default function EmergenciaScreen() {
   // campo de endereco: ao focar, a tela rola para ele ficar no alto e as sugestoes aparecerem acima do teclado
   const rolagem = useRef<KeyboardAwareScrollViewRef>(null);
   // sugestoes do endereco abertas: a biblioteca do teclado deixa o espaco delas acima do teclado (28/11)
-  const [folgaEndereco, setFolgaEndereco] = useState(FOLGA_TECLADO);
+  // folga do teclado com as sugestoes do endereco, limitada pela tela (I-161/I-163: o campo nao sobe para tras do cabecalho)
+  const folgaEnd = useFolgaEndereco(rolagem);
   const { user } = useAuth();
   const [fotos, setFotos] = useState<ImagePicker.ImagePickerAsset[]>([]);
   const [descricao, setDescricao] = useState('');
@@ -250,7 +251,7 @@ export default function EmergenciaScreen() {
   }
 
   return (
-    <RolagemTeclado bottomOffset={folgaEndereco} keyboardDismissMode="on-drag" ref={rolagem} className="flex-1 bg-white px-4 pt-4" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom }}>
+    <RolagemTeclado bottomOffset={folgaEnd.folga} onScroll={folgaEnd.aoRolar} keyboardDismissMode="on-drag" ref={rolagem} className="flex-1 bg-white px-4 pt-4" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom }}>
       <Text className="text-gray-600 mb-6">{t('emergencia.subtitulo')}</Text>
 
       <Text className="text-sm font-medium text-gray-700 mb-1">{t('emergencia.fotoTitulo')}</Text>
@@ -406,7 +407,7 @@ export default function EmergenciaScreen() {
         </View>
       )}
       <EnderecoAutocomplete
-        aoSugestoes={(n) => setFolgaEndereco(folgaComSugestoes(n))}
+        aoSugestoes={folgaEnd.aoSugestoes} maxSugestoes={folgaEnd.maxSugestoes} rolarPor={folgaEnd.rolarPor}
         value={endereco}
         onChange={setEndereco}
         placeholder={t('emergencia.localTexto')}

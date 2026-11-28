@@ -25,6 +25,8 @@ import CartaoServico from '../../components/oficina/CartaoServico';
 import AcoesPosAceite from '../../components/oficina/AcoesPosAceite';
 import BotaoPedirPeca from '../../components/pecas/BotaoPedirPeca';
 import AnaliseIA from '../../components/oficina/AnaliseIA';
+import { intlLocale } from '../../lib/intl';
+import SoOficina from '../../components/oficina/SoOficina';
 
 // motivos de "nao tenho interesse" (migracao 070; mesmos do site, components/oficina/DispensarPedido.tsx)
 const MOTIVOS_DISPENSA = ['nao_faz', 'faz_parte', 'sem_agenda', 'longe', 'outro'] as const;
@@ -32,7 +34,7 @@ const ABERTO = ['aberta', 'em_orcamento'];
 
 // Pedido visto pela OFICINA (27/11): espelho de apps/web/src/app/[locale]/oficina/pedidos/[id]/page.tsx.
 // Nome, rua e telefone do cliente so depois do aceite (102/086); antes: "Cliente · codigo" e a area (~1 km).
-export default function PedidoOficinaScreen() {
+function PedidoOficinaScreen() {
   const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { oficina, funcionario } = useAuth();
@@ -45,6 +47,8 @@ export default function PedidoOficinaScreen() {
   const [agenda, setAgenda] = useState<{ inicio: string; ate: string | null; status: string; checkin: string | null } | null>(null);
   // proposta de nova data esperando o cliente (077); vencida = o inicio ja passou (28/11, pedido 100143)
   const [proposta, setProposta] = useState<{ nova_data_checkin: string; nova_hora: string | null; nova_hora_fim: string | null; novo_turno: string | null } | null>(null);
+  // H18 (reteste 28/11): revisao de valor esperando o cliente aparecia so ao tocar de novo no botao
+  const [revisaoPendente, setRevisaoPendente] = useState<{ de: number; para: number } | null>(null);
   const [puxando, setPuxando] = useState(false);
   const [semRede, setSemRede] = useState(false);
 
@@ -59,13 +63,14 @@ export default function PedidoOficinaScreen() {
     if (!data) { setSol(null); setPuxando(false); return; }
     const s: any = data;
     // nome/codigo do cliente (resumo por pedido, 102) e telefone so com orcamento aceito (contato_clientes, 086)
-    const [{ data: resumo }, { data: contato }, { data: disp }, { data: datas }, { data: ag }, { data: prop }] = await Promise.all([
+    const [{ data: resumo }, { data: contato }, { data: disp }, { data: datas }, { data: ag }, { data: prop }, { data: revVal }] = await Promise.all([
       supabase.rpc('resumo_clientes_pedidos', { p_sols: [s.id] }),
       supabase.rpc('contato_clientes', { p_sols: [s.id] }),
       supabase.from('pedido_dispensas').select('solicitacao_id, motivo, comentario, created_at').eq('solicitacao_id', s.id).eq('oficina_id', oficina.id).maybeSingle(),
       supabase.from('orcamento_pedido_datas').select('id').eq('solicitacao_id', s.id).eq('oficina_id', oficina.id).eq('status', 'pendente').limit(1),
       supabase.from('agenda').select('data_inicio, checkin_ate, status, checkin_em').eq('solicitacao_id', s.id).eq('oficina_id', oficina.id).in('status', ['agendado', 'em_andamento']).limit(1).maybeSingle(),
       supabase.from('orcamento_revisoes').select('nova_data_checkin, nova_hora, nova_hora_fim, novo_turno').eq('solicitacao_id', s.id).eq('oficina_id', oficina.id).eq('tipo', 'data').eq('status', 'pendente').limit(1).maybeSingle(),
+      supabase.from('orcamento_revisoes').select('valor_anterior, valor_novo').eq('solicitacao_id', s.id).eq('oficina_id', oficina.id).or('tipo.is.null,tipo.neq.data').eq('status', 'pendente').limit(1).maybeSingle(),
     ]);
     const r = ((resumo as any[]) || [])[0];
     const c = ((contato as any[]) || [])[0];
@@ -77,6 +82,7 @@ export default function PedidoOficinaScreen() {
     setPedemDatas(((datas as any[]) || []).length > 0);
     setAgenda(ag ? { inicio: (ag as any).data_inicio, ate: (ag as any).checkin_ate ?? null, status: (ag as any).status, checkin: (ag as any).checkin_em ?? null } : null);
     setProposta((prop as any) || null);
+    setRevisaoPendente(revVal ? { de: Number((revVal as any).valor_anterior), para: Number((revVal as any).valor_novo) } : null);
     // telefone: do contato liberado, do acidente "podem me ligar" (074) ou o que o motorista enviou (081)
     let tel: string | null = c?.telefone || null;
     if (!tel && s.emergencia_id) { const { data: ta } = await supabase.rpc('telefone_acidente', { p_sol: s.id }); tel = (ta as string) || null; }
@@ -95,8 +101,8 @@ export default function PedidoOficinaScreen() {
 
   const moeda = currencyForCountry(oficina?.pais ?? null);
   const fuso = fusoDoPais(oficina?.pais ?? null);
-  const fmtDiaAg = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
-  const fmtDia = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
+  const fmtDiaAg = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
+  const fmtDia = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
 
   if (sol === undefined && semRede) return <SemRede aoTentar={carregar} />;
   if (sol === undefined) return <View className="flex-1 items-center justify-center bg-white"><ActivityIndicator color="#2563eb" /></View>;
@@ -171,6 +177,7 @@ export default function PedidoOficinaScreen() {
           <Text className="font-semibold text-emerald-900">✔ {t('oficina.clienteAceitou')}</Text>
           {chegada ? <Text className="text-emerald-900 mt-1">{semQuebra(chegada)}</Text> : null}
           {antesDaChegada && proposta && !propostaVencida ? <Text className="mt-2 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2" testID="proposta-aguardando">{semQuebra(t('appCiclo.propostaAguardando', { quando: textoProposta }))}</Text> : null}
+          {revisaoPendente ? <Text className="mt-2 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2" testID="revisao-aguardando">{t('fixApp.revisaoAguardando', { de: formatCurrency(revisaoPendente.de, moeda, i18n.language), para: formatCurrency(revisaoPendente.para, moeda, i18n.language) })}</Text> : null}
           {propostaVencida ? <Text className="mt-2 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2" testID="proposta-passou">{t('appCiclo.propostaPassou')}</Text> : null}
           {chegadaPassou ? <Text className="mt-2 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2" testID="chegada-passou">{t('appCiclo.chegadaPassou')}</Text> : null}
         </View>
@@ -265,7 +272,7 @@ export default function PedidoOficinaScreen() {
       {/* cliente */}
       <View className="mt-4 bg-white rounded-xl border border-gray-200 p-4" testID="cartao-cliente">
         <Text className="font-semibold text-gray-900 mb-2">{t('oficina.cliente')}</Text>
-        <Text className="text-gray-900 font-medium">{sol.cliente?.nome || (sol.cliente?.codigo ? `${t('oficina.cliente')} · ${sol.cliente.codigo}` : t('oficina.cliente'))}</Text>
+        <Text className="text-gray-900 font-medium">{sol.cliente?.nome || (sol.cliente?.codigo ? t('fixApp.codigoCliente', { codigo: sol.cliente.codigo }) : t('oficina.cliente'))}</Text>
         <Text className="text-sm text-gray-500">{liberado ? sol.endereco : (sol.area || '')}</Text>
         {!liberado ? <Text className="text-xs text-gray-400 mt-1">{t('oficina.nomeAposAceite')}</Text> : null}
         <Text className="text-xs text-gray-500 mt-2">{t('oficina.solicitadoEm', { data: formatDate(sol.created_at, i18n.language) })}</Text>
@@ -345,4 +352,9 @@ function Dispensar({ solicitacaoId, oficinaId, dispensa, aoMudar }: { solicitaca
       </View>
     </View>
   );
+}
+
+// I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
+export default function PedidoOficinaScreenRota() {
+  return <SoOficina cargos={['dona', 'admin']}><PedidoOficinaScreen /></SoOficina>;
 }

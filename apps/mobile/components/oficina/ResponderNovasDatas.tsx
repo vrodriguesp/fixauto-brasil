@@ -9,6 +9,8 @@ import { mensagemErroPosAceite } from '../../lib/erro-pos-aceite';
 import { formatarJanela, semQuebra, turnoDaJanela, type ContextoOficina } from '../../lib/turnos';
 import { estadoSugestao, janelaDaSugestaoMotorista, linhasNovasDatasOk, MAX_NOVAS_DATAS, type Sugestao } from '../../lib/pos-aceite';
 import SeletorDatas, { type LinhaSeletor } from './SeletorDatas';
+import { intlLocale } from '../../lib/intl';
+import { fusoDoPais } from '../../lib/fuso';
 
 // O motorista pediu novas datas (079) - porte de components/oficina/NovasDatasPedidas.tsx do site (P2, 28/11):
 // a oficina confirma uma sugestao dele (o orcamento fica aceito e o carro agendado) ou manda de 1 a 3 datas novas
@@ -23,7 +25,7 @@ export default function ResponderNovasDatas({ orcamentoId, solicitacaoId, prazoD
   preferencia?: unknown; vencido?: boolean; aoMudar?: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const intl = i18n.language;
+  const intl = intlLocale(i18n.language);
   const [pedido, setPedido] = useState<Pedido | null | undefined>(undefined);
   const [feito, setFeito] = useState('');
   const [erro, setErro] = useState('');
@@ -40,7 +42,7 @@ export default function ResponderNovasDatas({ orcamentoId, solicitacaoId, prazoD
   }, [orcamentoId]);
   useEffect(() => { carregar(); }, [carregar]);
   const fmtDia = useMemo(() => new Intl.DateTimeFormat(intl, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long' }), [intl]);
-  const fmtCriado = useMemo(() => new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), [intl]);
+  const fmtCriado = useMemo(() => new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: fusoDoPais(pais ?? null) }), [intl, pais]); // hora da oficina (I-TZ)
 
   const enviar = async (corpo: Record<string, unknown>, chave: string, msgOk: string) => {
     if (travado.current) return;

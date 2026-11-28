@@ -64,14 +64,15 @@ export function etapasOrdenadas(ev: { etapas?: Etapa[] | null }): Etapa[] {
 export const ultimaEtapa = (ev: { etapas?: Etapa[] | null }) => etapasOrdenadas(ev).slice(-1)[0]?.status as string | undefined;
 
 /** 95 min -> "1 h 35"; 3 dias -> "3 d 4 h" (relogio um pouco atras do servidor nunca da negativo) */
-export function duracao(min: number | null | undefined): string {
+export function duracao(min: number | null | undefined, t?: (k: string, v?: Record<string, unknown>) => string): string {
   if (min == null || !Number.isFinite(min)) return '—';
   const m = Math.max(0, Math.round(min));
-  if (m < 60) return `${m} min`;
+  // H3 (reteste 28/11): com t, as unidades no idioma (ru "5 ч 03 мин", "2 дн."; et "4 t 29 min", "2 p") - sem t, como o site
+  if (m < 60) return t ? t('fixApp.dur_min', { m }) : `${m} min`;
   const h = Math.floor(m / 60), r = m % 60;
-  if (h < 24) return r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`;
+  if (h < 24) return r ? (t ? t('fixApp.dur_hm', { h, m: String(r).padStart(2, '0') }) : `${h} h ${String(r).padStart(2, '0')}`) : t ? t('fixApp.dur_h', { h }) : `${h} h`;
   const d = Math.floor(h / 24), hh = h % 24;
-  return hh ? `${d} d ${hh} h` : `${d} d`;
+  return hh ? (t ? t('fixApp.dur_dh', { d, h: hh }) : `${d} d ${hh} h`) : t ? t('fixApp.dur_d', { d }) : `${d} d`;
 }
 
 /** minutos na oficina (check-in -> entrega ou agora); so o que o app mostra de temposDoCarro */
@@ -87,7 +88,10 @@ export const hojeNaOficina = (agora: number, pais?: string | null) => diaNaOfici
 
 /** sem cancelados (nem aceito cujo pedido ja fechou), UM evento por pedido (o mais adiantado), mecanico so os dele */
 export function carrosDoHoje(eventos: EventoHoje[], soDoFuncionarioId?: string | null): EventoHoje[] {
-  const relevantes = eventos.filter((ev) => ev.status !== 'cancelado' && !(ev.status === 'agendado' && ev.tipo === 'plataforma' && ['concluida', 'cancelada'].includes(ev.solicitacao?.status || '')));
+  // F1/H23 (reteste 28/11): agendamento da plataforma cujo pedido foi apagado (solicitacao_id nulo) aparecia como
+  // "Remont broneeritud / Ilma päringuta auto" (titulo gravado em estoniano), sem carro nem placa - fica fora
+  const relevantes = eventos.filter((ev) => ev.status !== 'cancelado' && !(ev.tipo === 'plataforma' && !ev.solicitacao_id)
+    && !(ev.status === 'agendado' && ev.tipo === 'plataforma' && ['concluida', 'cancelada'].includes(ev.solicitacao?.status || '')));
   const porPedido = new Map<string, EventoHoje>();
   const outros: EventoHoje[] = [];
   const prio: Record<string, number> = { concluido: 3, em_andamento: 2, agendado: 1 };
@@ -218,7 +222,7 @@ export const placaDe = (ev: EventoHoje) => (ev.solicitacao?.veiculo?.placa as st
 export const clienteDe = (ev: EventoHoje): { nome?: string; codigo?: string } => ({ nome: ev.solicitacao?.cliente?.nome || undefined, codigo: ev.solicitacao?.cliente?.codigo || undefined });
 
 // ---------- respostas das rotas (lib/servico-api.ts) ----------
-export type Resultado = 'ok' | 'repetida' | 'futuro' | 'conflitoPosto' | 'janela' | 'jaFeito' | 'semCheckin' | 'naoEmServico' | 'naoAgendado' | 'semAcesso' | 'erro';
+export type Resultado = 'ok' | 'repetida' | 'futuro' | 'conflitoPosto' | 'janela' | 'jaFeito' | 'semCheckin' | 'naoEmServico' | 'naoAgendado' | 'semAcesso' | 'sessao' | 'semRede' | 'erro';
 /** codigo/HTTP da rota -> resultado que a folha trata (CHECKIN_FUTURO pergunta "chegou hoje?"; o resto e mensagem) */
 export function resultadoDoErro(status: number, codigo?: string | null): Resultado {
   if (codigo === 'CHECKIN_FUTURO') return 'futuro';
@@ -229,5 +233,7 @@ export function resultadoDoErro(status: number, codigo?: string | null): Resulta
   if (codigo === 'NAO_EM_SERVICO') return 'naoEmServico';
   if (codigo === 'NAO_AGENDADO') return 'naoAgendado';
   if (status === 403) return 'semAcesso';
+  // I-191 (reteste 28/11): login vencido/encerrado mostrava "erro ao salvar"; agora diz para entrar de novo
+  if (status === 401) return 'sessao';
   return 'erro';
 }

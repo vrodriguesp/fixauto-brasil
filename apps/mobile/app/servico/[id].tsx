@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../lib/auth-context';
 import { useAvisos } from '../../lib/avisos';
 import { supabase } from '../../lib/supabase';
-import { fusoDoPais } from '../../lib/fuso';
+import { fusoDoPais, diaNaOficina } from '../../lib/fuso';
 import { formatarJanela, janelaDaAgenda, semQuebra } from '../../lib/turnos';
 import { rotuloTipoOficina } from '../../lib/rotulo-pedido';
 import { TextoTraduzido } from '../../lib/traducao';
@@ -24,6 +24,8 @@ import TrocarMecanico from '../../components/oficina/TrocarMecanico';
 import SemRede from '../../components/SemRede';
 import RolagemTeclado from '../../components/RolagemTeclado';
 import { FOLGA_TECLADO } from '../../lib/folga-teclado';
+import { intlLocale } from '../../lib/intl';
+import SoOficina from '../../components/oficina/SoOficina';
 
 const COR_ESTADO: Record<string, string> = {
   agendado: 'bg-blue-100 text-blue-900', atrasado: 'bg-red-100 text-red-800', naOficina: 'bg-amber-100 text-amber-900', pronto: 'bg-emerald-100 text-emerald-900',
@@ -35,7 +37,7 @@ const COR_ESTADO: Record<string, string> = {
 // etapas com observacao e hora, mecanico (trocar: so a dona), notas internas da equipe, "ver pedido" e
 // "conversar". Quadro e reservas de posto: no site. Mecanico so abre os carros dele (como o Hoje do site).
 // Depois de entregar a tela fica em "Entregue" sem nenhuma acao: Voltar x N nunca repete a entrega.
-export default function ServicoScreen() {
+function ServicoScreen() {
   const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { oficina, funcionario } = useAuth();
@@ -75,8 +77,8 @@ export default function ServicoScreen() {
   }, [id, carregar]);
 
   const fuso = fusoDoPais(pais);
-  const fmtDia = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
-  const fmtHora = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
+  const fmtDia = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
+  const fmtHora = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { hour: '2-digit', minute: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
 
   if (ev === undefined && semRede) return <SemRede aoTentar={carregar} />;
   if (ev === undefined) return <View className="flex-1 items-center justify-center bg-white"><ActivityIndicator color="#2563eb" /></View>;
@@ -112,15 +114,16 @@ export default function ServicoScreen() {
           <Text className={`self-start text-xs font-semibold rounded-full px-2.5 py-1 ${COR_ESTADO[estado]}`} testID={`estado-${estado}`}>{t(`servico.estado_${estado}`)}</Text>
           <Text className="text-2xl font-bold text-gray-900 mt-2" testID="servico-carro">{carroDe(ev) || t('servico.carroSemPedidoRotulo')}</Text>
           <Text className="text-gray-600">{[sol?.tipo ? rotuloTipoOficina(t, sol.tipo, sol.descricao) : t('servico.carroSemPedidoRotulo'), sol?.veiculo?.fipe_ano, placaDe(ev)].filter(Boolean).join(' · ')}</Text>
-          {cli.nome || cli.codigo ? <Text className="text-gray-800 mt-1" testID="servico-cliente">{cli.nome || `${t('oficina.cliente')} · ${cli.codigo}`}</Text> : null}
+          {cli.nome || cli.codigo ? <Text className="text-gray-800 mt-1" testID="servico-cliente">{cli.nome || t('fixApp.codigoCliente', { codigo: cli.codigo })}</Text> : null}
 
           {/* quando: chega / chegou / entregue */}
           <View className="mt-3" style={{ gap: 2 }}>
-            {ev.status === 'agendado' ? <Text className="text-gray-800">{semQuebra(t('servico.chegaJanela', { dia: fmtDia.format(new Date(ev.data_inicio)), janela: formatarJanela(janelaDaAgenda(ev.data_inicio, ev.checkin_ate, pais)) }))}</Text> : null}
+            {/* H17 (reteste 28/11): data que ja passou dizia "Chega ..." - agora "Devia chegar ..." */}
+            {ev.status === 'agendado' ? <Text className="text-gray-800">{semQuebra(t(diaNaOficina(new Date(ev.data_inicio), pais) < hoje ? 'fixApp.deviaChegar' : 'servico.chegaJanela', { dia: fmtDia.format(new Date(ev.data_inicio)), janela: formatarJanela(janelaDaAgenda(ev.data_inicio, ev.checkin_ate, pais)) }))}</Text> : null}
             {ev.checkin_em ? <Text className="text-gray-800" testID="servico-checkin">{t('servico.chegouEm', { dia: fmtDia.format(new Date(ev.checkin_em)), hora: fmtHora.format(new Date(ev.checkin_em)) })}</Text> : null}
-            {ev.status === 'em_andamento' && naOficinaMin != null ? <Text className="text-gray-600">{t('servico.naOficinaHa', { tempo: duracao(naOficinaMin) })}</Text> : null}
+            {ev.status === 'em_andamento' && naOficinaMin != null ? <Text className="text-gray-600">{t('servico.naOficinaHa', { tempo: duracao(naOficinaMin, t) })}</Text> : null}
             {ev.status === 'em_andamento' && (ev.data_fim_prevista || ev.data_fim) ? <Text className="text-gray-600">{t('servico.entregaPrevista', { dia: fmtDia.format(new Date((ev.data_fim_prevista || ev.data_fim)!)) })}</Text> : null}
-            {ev.status === 'concluido' ? <Text className="text-gray-800">{t('servico.entregueAs', { hora: `${fmtDia.format(new Date(ev.entregue_em || ev.data_fim || ev.data_inicio))} ${fmtHora.format(new Date(ev.entregue_em || ev.data_fim || ev.data_inicio))}` })}</Text> : null}
+            {ev.status === 'concluido' ? <Text className="text-gray-800">{t('fixApp.entregueEm', { dia: fmtDia.format(new Date(ev.entregue_em || ev.data_fim || ev.data_inicio)), hora: fmtHora.format(new Date(ev.entregue_em || ev.data_fim || ev.data_inicio)) })}</Text> : null}
             {box ? <Text className="text-gray-600">{t('servico.lugar', { nome: box.nome })}</Text> : null}
           </View>
 
@@ -177,7 +180,8 @@ export default function ServicoScreen() {
                         <Text className="text-xs text-gray-500">{fmtDia.format(new Date(e.created_at))} {fmtHora.format(new Date(e.created_at))}</Text>
                       </View>
                       {e.observacao ? <Text className="text-sm text-gray-600 mt-0.5" testID="etapa-observacao">{e.observacao}</Text> : null}
-                      {quem ? <Text className="text-xs text-gray-400">{t('servico.por', { nome: quem })}</Text> : null}
+                      {/* H17: e o mecanico do carro, nao quem tocou (a dona registra por ele) - "mecanico: X", nao "feito por X" */}
+                      {quem ? <Text className="text-xs text-gray-500">{t('servico.mecanicoNome', { nome: quem })}</Text> : null}
                     </View>
                   </View>
                 );
@@ -218,4 +222,9 @@ function ScrollViewComRefresh({ puxando, aoPuxar, children }: { puxando: boolean
       {children}
     </RolagemTeclado>
   );
+}
+
+// I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
+export default function ServicoScreenRota() {
+  return <SoOficina><ServicoScreen /></SoOficina>;
 }

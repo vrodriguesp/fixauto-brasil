@@ -57,6 +57,12 @@ import iaApp_en from './locales/iaApp/en.json';
 import iaApp_et from './locales/iaApp/et.json';
 import iaApp_it from './locales/iaApp/it.json';
 import iaApp_ru from './locales/iaApp/ru.json';
+import fixApp_pt from './locales/fixApp/pt.json';
+import fixApp_ptPT from './locales/fixApp/pt-PT.json';
+import fixApp_en from './locales/fixApp/en.json';
+import fixApp_et from './locales/fixApp/et.json';
+import fixApp_it from './locales/fixApp/it.json';
+import fixApp_ru from './locales/fixApp/ru.json';
 
 export const IDIOMAS_APP = ['pt', 'pt-PT', 'en', 'et', 'it', 'ru'] as const;
 export type IdiomaApp = (typeof IDIOMAS_APP)[number];
@@ -72,6 +78,8 @@ export const PACOTES: Record<string, Record<IdiomaApp, Textos>> = {
   balcao: { pt: balcao_pt, 'pt-PT': balcao_ptPT, en: balcao_en, et: balcao_et, it: balcao_it, ru: balcao_ru },
   appCiclo: { pt: appCiclo_pt, 'pt-PT': appCiclo_ptPT, en: appCiclo_en, et: appCiclo_et, it: appCiclo_it, ru: appCiclo_ru },
   iaApp: { pt: iaApp_pt, 'pt-PT': iaApp_ptPT, en: iaApp_en, et: iaApp_et, it: iaApp_it, ru: iaApp_ru },
+  // correcoes do reteste 28/11 (fix-ciclo-app)
+  fixApp: { pt: fixApp_pt, 'pt-PT': fixApp_ptPT, en: fixApp_en, et: fixApp_et, it: fixApp_it, ru: fixApp_ru },
 };
 
 /** locale principal + pastas dos pacotes: translation.<ns> = { ...principal[ns], ...pasta } (merge raso) */

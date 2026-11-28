@@ -7,6 +7,7 @@ import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../lib/auth-context';
+import { irAoLoginLimpo } from '../../lib/sair';
 import { supabase } from '../../lib/supabase';
 import { IDIOMAS, escolherIdioma, idiomaPeloSistema, abrirAjustesDeIdioma } from '../../lib/idiomas';
 import { confirmar, avisar } from '../../lib/confirmar';
@@ -68,7 +69,7 @@ ${t('perfil.excluirContaConfirmar')}`, [
             if (!res.ok) { avisar(t('perfil.excluirConta'), d.codigo === 'CARRO_EM_SERVICO' ? t('perfil.excluirContaEmServico') : t('perfil.excluirContaErro')); return; }
             avisar(t('perfil.excluirConta'), t('perfil.excluirContaFeita'));
             await signOut();
-            router.replace('/(auth)/login');
+            irAoLoginLimpo();
           } catch {
             avisar(t('perfil.excluirConta'), t('perfil.excluirContaErro'));
           } finally {
@@ -81,7 +82,7 @@ ${t('perfil.excluirContaConfirmar')}`, [
   const handleSair = () => {
     confirmar(t('perfil.sair'), '', [
       { text: t('common.cancelar'), style: 'cancel' },
-      { text: t('perfil.sair'), style: 'destructive', onPress: () => { signOut(); router.replace('/(auth)/login'); } },
+      { text: t('perfil.sair'), style: 'destructive', onPress: () => { signOut(); irAoLoginLimpo(); } },
     ]);
   };
 

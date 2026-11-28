@@ -6,13 +6,14 @@ import { formatDate } from '@fixauto/shared';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { montarGarantias, rotuloCliente, type Garantia } from '../../lib/oficina-mais';
+import SoOficina from '../../components/oficina/SoOficina';
 
 // Garantias da oficina no app (P5, 28/11), so leitura. Mesma consulta e regra de oficina/garantias/page.tsx do
 // site (lib/oficina-mais.ts montarGarantias), SEM o embed do perfil do cliente: a 086 devolve vazio para a
 // oficina; o nome vem de resumo_clientes_pedidos (so depois do aceite, 102), senao "Cliente · codigo".
 const SELECT = 'solicitacao_id, garantia_dias, solicitacao:solicitacoes(id, numero, status, cliente_id, veiculo:veiculos!solicitacoes_veiculo_id_fkey(fipe_marca, fipe_modelo, placa))';
 
-export default function GarantiasOficinaScreen() {
+function GarantiasOficinaScreen() {
   const { t, i18n } = useTranslation();
   const { oficina } = useAuth();
   const [dados, setDados] = useState<{ ativas: Garantia[]; vencidas: Garantia[] } | null>(null);
@@ -99,4 +100,9 @@ export default function GarantiasOficinaScreen() {
       )}
     </ScrollView>
   );
+}
+
+// I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
+export default function GarantiasOficinaScreenRota() {
+  return <SoOficina><GarantiasOficinaScreen /></SoOficina>;
 }

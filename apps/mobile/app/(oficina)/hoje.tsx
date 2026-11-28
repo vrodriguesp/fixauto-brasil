@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, ScrollView, RefreshControl, ActivityIndicator, AppState } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { router, useFocusEffect } from 'expo-router';
@@ -21,6 +21,8 @@ import FolhaEtapa from '../../components/oficina/FolhaEtapa';
 import FolhaEntregar from '../../components/oficina/FolhaEntregar';
 import FolhaNaoVeio from '../../components/oficina/FolhaNaoVeio';
 import SemRede, { FaixaSemRede } from '../../components/SemRede';
+import { intlLocale } from '../../lib/intl';
+import { comLimite } from '../../lib/rede';
 
 const ICONE: Record<string, string> = { atrasados: '⚠', prontos: '✔', chegam: '📥', chegaram: '✔', naOficina: '🔧', saem: '📤', proximos: '📅', entregues: '✔', naoVieram: '🚫' };
 
@@ -56,14 +58,20 @@ export default function HojeScreen() {
 
   const carregar = useCallback(async () => {
     if (!oficina) return;
-    const [evs, eq, revs] = await Promise.all([
-      carregarAgenda(oficina.id),
-      carregarEquipe(oficina.id),
-      // pedidos com mudanca de data esperando o cliente (077): "Data nao confirmada" (useDatasNaoConfirmadas do site)
-      supabase.from('orcamento_revisoes').select('solicitacao_id, nova_data_checkin, nova_hora, novo_turno').eq('oficina_id', oficina.id).eq('tipo', 'data').eq('status', 'pendente'),
-    ]);
+    // I-44 (reteste 28/11): sem internet nenhum aviso aparecia - uma leitura que LANCA (em vez de devolver erro) ou que
+    // nunca responde deixava o Promise.all preso. Agora qualquer falha ou 15 s sem resposta = faixa "sem conexao".
+    let res: [EventoHoje[] | null, Equipe, any] | null = null;
+    try {
+      res = await comLimite(Promise.all([
+        carregarAgenda(oficina.id),
+        carregarEquipe(oficina.id),
+        // pedidos com mudanca de data esperando o cliente (077): "Data nao confirmada" (useDatasNaoConfirmadas do site)
+        supabase.from('orcamento_revisoes').select('solicitacao_id, nova_data_checkin, nova_hora, novo_turno').eq('oficina_id', oficina.id).eq('tipo', 'data').eq('status', 'pendente'),
+      ]) as Promise<[EventoHoje[] | null, Equipe, any]>, 15000);
+    } catch { res = null; }
     setPuxando(false);
-    if (!evs) { setFalhou(true); return; }
+    if (!res || !res[0]) { setFalhou(true); return; }
+    const [evs, eq, revs] = res;
     setFalhou(false);
     setEventos(evs);
     setEquipe(eq);
@@ -74,6 +82,12 @@ export default function HojeScreen() {
 
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
   useEffect(() => { if (chegou) carregar(); }, [chegou]); // eslint-disable-line react-hooks/exhaustive-deps
+  // I-33 (reteste 28/11): de volta do segundo plano o Hoje ficava com os numeros velhos (o tempo real nao recebe
+  // nada com o app no fundo); agora recarrega ao voltar
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (e) => { if (e === 'active') carregar(); });
+    return () => sub.remove();
+  }, [carregar]);
   // tempo real (052/057): varias mudancas seguidas viram uma recarga; nome do canal unico por montagem
   useEffect(() => {
     if (!oficina) return;
@@ -92,10 +106,10 @@ export default function HojeScreen() {
   const quadros = quadrosDoDia(blocos, ehHoje);
   const fuso = fusoDoPais(pais);
   const fmt = useMemo(() => ({
-    diaCurto: new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso }),
-    hora: new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit', timeZone: fuso }),
+    diaCurto: new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso }),
+    hora: new Intl.DateTimeFormat(intlLocale(i18n.language), { hour: '2-digit', minute: '2-digit', timeZone: fuso }),
   }), [i18n.language, fuso]);
-  const fmtDiaLongo = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
+  const fmtDiaLongo = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
 
   const irParaDia = (d: string) => { setFiltro('tudo'); setDia(d === hoje ? null : d); rolagem.current?.scrollTo({ y: 0, animated: false }); };
   const escolherFiltro = (fl: Filtro) => { setFiltro(fl); if (fl !== 'tudo') setTimeout(() => rolagem.current?.scrollTo({ y: Math.max(0, yLista.current - 8), animated: true }), 50); };

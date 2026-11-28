@@ -14,14 +14,18 @@ import { BannerP7 } from '../../components/pecas/Confianca';
 import CartaoCotacao from '../../components/pecas/CartaoCotacao';
 import AbaVender from '../../components/pecas/AbaVender';
 import { Botao, Cartao } from '../../components/pecas/ui';
+import { FaixaSemRede } from '../../components/SemRede';
+import SoOficina from '../../components/oficina/SoOficina';
 
-export default function PecasOficinaScreen() {
+function PecasOficinaScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const { user, oficina, refreshProfile } = useAuth();
   const params = useLocalSearchParams<{ pedido?: string; aba?: string }>();
   const [aba, setAba] = useState<'comprar' | 'vender'>(params.aba === 'vender' ? 'vender' : 'comprar');
-  useEffect(() => { if (params.aba === 'vender') setAba('vender'); }, [params.aba]);
+  // PB09 (reteste 28/11): o ?aba=vender e consumido (setParams) - um link/aviso novo com a mesma aba troca de novo,
+  // mesmo depois de a pessoa ter voltado para Comprar
+  useEffect(() => { if (params.aba === 'vender') { setAba('vender'); router.setParams({ aba: undefined } as any); } }, [params.aba]);
   const v3 = usePecasV3(user?.id);
   const dados = useCompras(oficina?.id, user?.id, v3);
   const { cotacoes, conversas, p7, recarregar } = dados;
@@ -49,7 +53,7 @@ export default function PecasOficinaScreen() {
       <View className="flex-row bg-gray-200 rounded-xl p-1 mb-4" accessibilityRole="tablist">
         {(['comprar', 'vender'] as const).map((a) => (
           <Pressable key={a} onPress={() => setAba(a)} testID={`pecas-aba-${a}`} accessibilityRole="tab" accessibilityState={{ selected: aba === a }}
-            className={`flex-1 items-center justify-center rounded-lg ${aba === a ? 'bg-white' : ''}`} style={{ minHeight: 40 }}>
+            className={`flex-1 items-center justify-center rounded-lg min-h-[44px] ${aba === a ? 'bg-white' : ''}`} style={{ minHeight: 44 }}>
             <Text className={`text-sm font-semibold ${aba === a ? 'text-gray-900' : 'text-gray-600'}`}>{a === 'comprar' ? t('pecasApp.tabComprar') : t('pecasApp.tabVenderExcedente')}</Text>
           </Pressable>
         ))}
@@ -62,9 +66,10 @@ export default function PecasOficinaScreen() {
         <View>
           {/* so a dona cria cotacao (RLS 093) */}
           {dona ? <View className="mb-3"><Botao texto={t('pecasApp.novaCotacao')} onPress={() => router.push('/pecas/nova')} testID="nova-cotacao" cheio /></View> : null}
+          {dados.falhou ? <View className="-mx-4"><FaixaSemRede aoTentar={() => { recarregar(); }} /></View> : null}
           {cotacoes === null || v3 === null ? (
             <View className="h-32 bg-gray-100 rounded-2xl" />
-          ) : cotacoes.length === 0 ? (
+          ) : cotacoes.length === 0 && dados.falhou ? null : cotacoes.length === 0 ? (
             <Cartao><Text className="text-gray-500 text-center py-8">{t('pecasApp.nenhumaCotacaoAinda')}</Text></Cartao>
           ) : (
             cotacoes.map((c) => <CartaoCotacao key={c.id} c={c} v3={v3} p7={p7} conversas={conversas} onPress={() => router.push(`/pecas/${c.id}`)} />)
@@ -75,4 +80,9 @@ export default function PecasOficinaScreen() {
       )}
     </ScrollView>
   );
+}
+
+// PB13 (reteste 28/11): pecas so da dona (a aba nem aparece para admin/mecanico; por link chegavam a precos e fornecedores)
+export default function PecasOficinaScreenRota() {
+  return <SoOficina cargos={['dona']}><PecasOficinaScreen /></SoOficina>;
 }

@@ -12,7 +12,7 @@ export const DO_SITE = {
     'folha_chegou', 'folha_etapa', 'folha_entregar', 'folha_naoVeio', 'fechar', 'chegouAntes', 'simChegouHoje', 'quemVaiFazer', 'ninguemAinda',
     'ondeVaiFicar', 'semLugar', 'confirmarChegou', 'confirmarPronto', 'simEstaPronto', 'confirmarEntrega', 'simEntregar', 'confirmarNaoVeio', 'simNaoVeio',
     'observacaoOpcional', 'salvando', 'erroSalvar', 'postoOcupado',
-    'etapa_recebido', 'etapa_diagnostico', 'etapa_em_execucao', 'etapa_aguardando_pecas', 'etapa_pausa_pecas', 'etapa_pausa_cliente', 'etapa_pausa_geral', 'etapa_teste_final', 'etapa_concluido', 'etapa_entregue',
+    'etapa_recebido', 'etapa_diagnostico', 'etapa_em_execucao', 'etapa_aguardando_pecas', 'etapa_pausa_cliente', 'etapa_pausa_geral', 'etapa_teste_final', 'etapa_concluido', 'etapa_entregue',
     'painelDia', 'pedidosEsperando', 'verTudo', 'chegaJanela',
   ],
   notasInternas: [['notasTitulo', 'titulo'], ['notasCarregando', 'carregando'], ['notasVazio', 'vazio'], ['notasEquipe', 'equipe'], ['notasPlaceholder', 'placeholder'], ['notasEnviar', 'enviar']],
@@ -21,6 +21,9 @@ export const DO_SITE = {
 };
 
 export const NOVAS = {
+  // H15 (reteste 28/11): no site "pausa por falta de peca" tem o MESMO nome de "aguardando pecas" - na folha Etapa
+  // ("Mais opcoes") aparecia "Ootan varuosa" duas vezes. No app, nome proprio:
+  etapa_pausa_pecas: { pt: 'Pausado: falta peça', 'pt-PT': 'Em pausa: falta peça', en: 'Paused: part missing', et: 'Peatatud: varuosa puudub', it: 'In pausa: manca il pezzo', ru: 'Пауза: нет запчасти' },
   estado_agendado: { pt: 'Agendado', 'pt-PT': 'Marcado', en: 'Booked', et: 'Broneeritud', it: 'Prenotato', ru: 'Записан' },
   estado_atrasado: { pt: 'Ainda não chegou', 'pt-PT': 'Ainda não chegou', en: 'Not arrived yet', et: 'Pole veel saabunud', it: 'Non ancora arrivato', ru: 'Ещё не приехал' },
   estado_naOficina: { pt: 'Na oficina', 'pt-PT': 'Na oficina', en: 'In the workshop', et: 'Töökojas', it: 'In officina', ru: 'В автосервисе' },

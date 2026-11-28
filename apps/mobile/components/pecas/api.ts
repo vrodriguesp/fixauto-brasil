@@ -32,6 +32,10 @@ export async function chamar(caminho: string, corpo?: unknown, metodo = corpo ==
 // null enquanto nao sabe (as telas esperam, sem mostrar a de hoje por meio segundo); erro ou 8 s = false (tela de hoje).
 let v3Conhecido: { usuario: string; ativo: boolean } | null = null;
 let v3Pergunta: { usuario: string; p: Promise<boolean> } | null = null;
+// PB08 (reteste 28/11): a resposta de "8 s sem resposta" ficava guardada como false e a sessao inteira ficava na tela
+// v2 (sem P-7, rotulos errados) ate fechar o app. Agora so a resposta DO SERVIDOR fica guardada; a espera esgotada
+// vale so para aquela tela, e a resposta que chegar depois atualiza as telas abertas (ouvintes).
+const ouvintesV3 = new Set<(usuario: string, ativo: boolean) => void>();
 function perguntarV3(usuario: string): Promise<boolean> {
   if (v3Conhecido?.usuario === usuario) return Promise.resolve(v3Conhecido.ativo);
   if (v3Pergunta?.usuario === usuario) return v3Pergunta.p;
@@ -39,18 +43,29 @@ function perguntarV3(usuario: string): Promise<boolean> {
     let feito = false;
     const fim = (v: boolean) => { if (!feito) { feito = true; resolve(v); } };
     setTimeout(() => fim(false), ESPERA_MAXIMA_MS + 200);
-    chamar('/api/pecas-v3').then((r) => fim(r.ok && r.d?.ativo === true));
-  }).then((v) => { v3Conhecido = { usuario, ativo: v }; v3Pergunta = null; return v; });
+    chamar('/api/pecas-v3').then((r) => {
+      if (v3Pergunta?.usuario === usuario) v3Pergunta = null;
+      if (r.ok) {
+        const ativo = r.d?.ativo === true;
+        v3Conhecido = { usuario, ativo };
+        ouvintesV3.forEach((f) => f(usuario, ativo));
+        fim(ativo);
+      } else fim(false);
+    });
+  });
   v3Pergunta = { usuario, p };
   return p;
 }
+export const esquecerV3 = () => { v3Conhecido = null; v3Pergunta = null; };
 export function usePecasV3(usuario: string | null | undefined): boolean | null {
   const [ativo, setAtivo] = useState<boolean | null>(usuario && v3Conhecido?.usuario === usuario ? v3Conhecido.ativo : null);
   useEffect(() => {
     if (!usuario) return;
     let vivo = true;
     perguntarV3(usuario).then((v) => { if (vivo) setAtivo(v); });
-    return () => { vivo = false; };
+    const ouvinte = (u: string, v: boolean) => { if (vivo && u === usuario) setAtivo(v); };
+    ouvintesV3.add(ouvinte);
+    return () => { vivo = false; ouvintesV3.delete(ouvinte); };
   }, [usuario]);
   return ativo;
 }

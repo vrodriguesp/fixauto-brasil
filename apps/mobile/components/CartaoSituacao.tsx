@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { situacaoDoPedido, type Situacao } from '../lib/situacao';
 import { textoDaAgenda, semQuebra } from '../lib/turnos';
+import { intlLocale } from '../lib/intl';
 
 // Cartao "o que esta acontecendo e o que fazer agora" (auditoria do site 10/10,
 // C1/C2). No Inicio mostra o pedido mais urgente com um botao; no pedido e o
@@ -17,7 +18,7 @@ export function textoSituacao(t: (k: string, o?: any) => string, s: Situacao, lo
   const titulo = t(`situacao.titulo_${s.chave}`, { n: s.n });
   let agora = t(`situacao.agora_${s.chave}`);
   // check-in v2: dia + janela de chegada, o MESMO texto do painel do pedido ("N, 19. nov · 13:30–15:00"; antes so "19.11.2026")
-  if (s.chave === 'agendado') agora = s.dia ? t('situacao.agora_agendado', { dia: semQuebra(textoDaAgenda(s.dia, s.ate, s.pais ?? null, locale === 'pt' ? 'pt-BR' : locale)) }) : t('situacao.agora_agendadoSemDia');
+  if (s.chave === 'agendado') agora = s.dia ? t('situacao.agora_agendado', { dia: semQuebra(textoDaAgenda(s.dia, s.ate, s.pais ?? null, intlLocale(locale))) }) : t('situacao.agora_agendadoSemDia');
   if (s.chave === 'naOficina') agora = s.etapa ? t('situacao.agora_naOficina', { etapa: t(`constants.statusManutencao.${s.etapa}`, s.etapa) }) : t('situacao.agora_naOficinaSemEtapa');
   return { titulo, agora };
 }

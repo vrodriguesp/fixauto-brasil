@@ -9,6 +9,11 @@ import it from './locales/it.json';
 import ptPT from './locales/pt-PT.json';
 import ru from './locales/ru.json';
 import { comPacotes } from './pacotes';
+import { instalarPluralRules } from '../lib/plural';
+
+// PB02 (reteste 28/11): o Hermes nao tem Intl.PluralRules (russo "7 дня"); antes do i18next, um minimo com as regras
+// dos 6 idiomas (lib/plural.ts). Num motor com o Intl completo nada muda.
+instalarPluralRules();
 
 const SUPPORTED = ['pt', 'pt-PT', 'en', 'et', 'it', 'ru'] as const;
 export type SupportedLocale = (typeof SUPPORTED)[number];

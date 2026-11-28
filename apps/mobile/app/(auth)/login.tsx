@@ -14,14 +14,15 @@ import { verDestino, pegarDestino } from '../../lib/destino-pendente';
 // nao deve parar num cadastro), login e idioma.
 export default function LoginScreen() {
   const { t, i18n } = useTranslation();
-  const { signIn } = useAuth();
+  const { signIn, motivoSaida } = useAuth();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [verSenha, setVerSenha] = useState(false);
   // Enter do teclado: e-mail -> senha -> entrar (o botao fica atras do teclado)
   const campoSenha = useRef<TextInput>(null);
   const [loading, setLoading] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
+  // I-9: a conta saiu sozinha (funcionario desativado, conta desativada): a tela de login diz por que
+  const [erro, setErro] = useState<string | null>(() => (motivoSaida === 'equipe_desativada' ? t('fixApp.equipeDesativada') : motivoSaida === 'conta_desativada' ? t('auth.contaDesativada') : null));
   const [naoConfirmado, setNaoConfirmado] = useState(false);
   const [reenviado, setReenviado] = useState(false);
   const [menuIdioma, setMenuIdioma] = useState(false);
@@ -49,6 +50,8 @@ export default function LoginScreen() {
         setErro(t('auth.tipoNaoSuportado'));
       } else if (error === 'sem_rede') {
         setErro(t('common.semConexao'));
+      } else if (error === 'equipe_desativada') {
+        setErro(t('fixApp.equipeDesativada'));
       } else if (error === 'sem_oficina') {
         setErro(t('auth.semOficina'));
       } else if (error === 'conta_desativada') {

@@ -10,7 +10,6 @@ import { FOLGA_TECLADO } from '../../lib/folga-teclado';
 import PreferenciaMotorista from '../../components/PreferenciaMotorista';
 import SeletorDatas, { type LinhaSeletor } from '../../components/oficina/SeletorDatas';
 import { lerValor } from '../../lib/valor';
-import { abrirNoSite, urlOrcamentoNoSite } from '../../lib/links-site';
 import { Ionicons } from '@expo/vector-icons';
 import { formatCurrency, currencyForCountry } from '@fixauto/shared';
 import { useAuth } from '../../lib/auth-context';
@@ -24,6 +23,8 @@ import { ResumoIA } from '../../components/oficina/AnaliseIA';
 import ImportarOrcamento from '../../components/oficina/ImportarOrcamento';
 import { aplicarDocumento, valorParaCampo, type DocumentoLido } from '../../lib/ia';
 import { validarOrcamento, validadeMinima, itensParaGravar, slotsParaGravar, observacoesComComissao, percentualComissao, totalDosItens, TIPOS_ITEM, type ItemForm, type SlotForm, type ErrosForm } from '../../lib/orcamento-form';
+import { intlLocale } from '../../lib/intl';
+import SoOficina from '../../components/oficina/SoOficina';
 
 const PRAZO_PADRAO_DIAS = 1;
 const GARANTIAS = [0, 30, 90, 180, 365, 730];
@@ -38,7 +39,7 @@ const DIAS_NO_SELETOR = 21;
 // Formulario de orcamento da OFICINA no app (27/11): mesmas regras e gravacao do site
 // (apps/web/src/app/[locale]/oficina/orcamento/[id]/page.tsx + hooks/use-orcamentos.ts). Novo orcamento ou
 // alteracao de um enviado/recusado/vencido. Revisao de orcamento ACEITO fica no site (v2).
-export default function OrcamentoScreen() {
+function OrcamentoScreen() {
   const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user, oficina, funcionario } = useAuth();
@@ -136,8 +137,8 @@ export default function OrcamentoScreen() {
   const validadeManual = useRef(false);
   useEffect(() => { if (!validadeManual.current && (sugestaoValidade || !validade)) setValidade(sugestaoValidade || opcoesValidade[0]); }, [sugestaoValidade]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fmtDia = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
-  const fmtLonga = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), [i18n.language]);
+  const fmtDia = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
+  const fmtLonga = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), [i18n.language]);
   const dataUtc = (ymd: string) => new Date(`${ymd}T12:00:00Z`);
 
   // orcamento feito em outro sistema, lido pela IA (= lerDocumento do site): os itens substituem os do formulario
@@ -276,9 +277,10 @@ export default function OrcamentoScreen() {
     return (
       <View className="flex-1 items-center justify-center bg-gray-50 p-6">
         <Stack.Screen options={{ title: t('oficina.orcamentoTitulo') }} />
-        <Text className="text-gray-700 text-center">{t(`oficina.bloqueado_${bloqueado}`)}</Text>
-        {bloqueado === 'aceito' ? (
-          <Pressable onPress={() => abrirNoSite(urlOrcamentoNoSite(i18n.language, sol.id))} accessibilityRole="button" testID="abrir-no-site" className="mt-4 border border-primary-600 rounded-xl px-6 py-3"><Text className="text-primary-700 font-semibold">{t('oficina.abrirNoSite')}</Text></Pressable>
+        {/* B5 (mensagens, reteste 28/11): aceito mandava "use o site" e abria o navegador, mas o app ja faz a revisao (P2) */}
+        <Text className="text-gray-700 text-center">{bloqueado === 'aceito' ? t('fixApp.aceitoRevisaoNoApp') : t(`oficina.bloqueado_${bloqueado}`)}</Text>
+        {bloqueado === 'aceito' && meu && ['aceita', 'em_andamento'].includes(sol.status) ? (
+          <Pressable onPress={() => router.replace(`/revisao/${meu.id}`)} accessibilityRole="button" testID="abrir-revisao" className="mt-4 border border-primary-600 rounded-xl px-6 py-3"><Text className="text-primary-700 font-semibold">{t('posAceite.rv_proporRevisaoTitulo')}</Text></Pressable>
         ) : null}
         <Pressable onPress={() => router.replace(`/pedido-oficina/${sol.id}`)} accessibilityRole="button" className="mt-4 bg-primary-600 rounded-xl px-6 py-3"><Text className="text-white font-semibold">{t('oficina.verPedido')}</Text></Pressable>
       </View>
@@ -405,4 +407,9 @@ export default function OrcamentoScreen() {
       </Pressable>
     </RolagemTeclado>
   );
+}
+
+// I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
+export default function OrcamentoScreenRota() {
+  return <SoOficina cargos={['dona', 'admin']}><OrcamentoScreen /></SoOficina>;
 }

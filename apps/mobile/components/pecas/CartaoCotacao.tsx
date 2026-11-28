@@ -18,7 +18,7 @@ export default function CartaoCotacao({ c, v3, p7, conversas, onPress }: { c: Co
   const carro = carroDaCotacao(c);
   const pendente = p7?.pedidos.some((x) => x.cotacaoId === c.id && x.falta === 'avaliacao');
   return (
-    <Pressable onPress={onPress} testID="cotacao-peca" accessibilityRole="button" className="bg-white border border-gray-200 rounded-2xl p-4 mb-3" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+    <Pressable onPress={onPress} testID="cotacao-peca" accessibilityRole="button" className="bg-white border border-gray-200 rounded-2xl p-4 mb-3 active:opacity-80">
       <View className="flex-row items-start gap-3">
         <View className="flex-1">
           <Text className="font-semibold text-gray-900" numberOfLines={2}>{c.peca_descricao}</Text>

@@ -19,8 +19,10 @@ export function Botao({ texto, onPress, tipo = 'primario', desativado, carregand
   const off = !!desativado || !!carregando;
   return (
     <Pressable onPress={onPress} disabled={off} testID={testID} accessibilityRole="button" accessibilityState={{ disabled: off }}
-      className={`flex-row items-center justify-center gap-1.5 rounded-xl border px-4 ${FUNDO[tipo]} ${cheio ? 'w-full' : ''}`}
-      style={({ pressed }) => ({ minHeight: 44, opacity: off ? 0.5 : pressed ? 0.8 : 1 })}>
+      // PB01 (reteste 28/11): o minHeight ia num style em forma de funcao junto com className e o NativeWind o descartava
+      // (botoes com ~19 dp). Agora objeto simples + min-h na classe: 48 dp, como os botoes das folhas.
+      className={`flex-row items-center justify-center gap-1.5 rounded-xl border px-4 py-2 min-h-[48px] active:opacity-80 ${FUNDO[tipo]} ${cheio ? 'w-full' : ''}`}
+      style={{ minHeight: 48, opacity: off ? 0.5 : 1 }}>
       {carregando ? <ActivityIndicator size="small" color={tipo === 'primario' || tipo === 'perigo' ? '#fff' : '#2563eb'} /> : icone ? <Ionicons name={icone} size={16} color={tipo === 'primario' || tipo === 'perigo' ? '#fff' : tipo === 'perigoClaro' ? '#b91c1c' : '#374151'} /> : null}
       <Text className={`text-sm font-semibold text-center ${LETRA[tipo]}`}>{texto}</Text>
     </Pressable>

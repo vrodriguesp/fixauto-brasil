@@ -6,6 +6,9 @@ import { fazerCheckin, nomeFuncionario, type Equipe } from '../../lib/servico-ap
 import { carroDe, placaDe, type EventoHoje } from '../../lib/hoje-blocos';
 import { podeAtribuir, type CargoOficina } from '../../lib/permissoes-oficina';
 import { fusoDoPais } from '../../lib/fuso';
+import { intlLocale } from '../../lib/intl';
+import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../lib/auth-context';
 
 // "Chegou" (check-in) - espelho da folha do Hoje do site (abrirChegou/fazerChegou):
 // - mecanico ("Quem vai fazer?") so para a DONA: o servidor ignora o funcionarioId de quem nao e dona (P0); o
@@ -26,7 +29,16 @@ export default function FolhaChegou({ ev, equipe, cargo, pais, aberto, aoFechar,
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [direto, setDireto] = useState(false);
-  const fmtDia = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fusoDoPais(pais) }), [i18n.language, pais]);
+  // H2/B18 (reteste 28/11): os postos nao diziam que estavam ocupados (so o erro depois de confirmar). Agora o posto
+  // com outro carro na oficina agora aparece "ocupado" (continua escolhivel: o servidor e quem decide)
+  const { oficina } = useAuth();
+  const [ocupados, setOcupados] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!aberto || !ev || !oficina?.id || !equipe.boxes.length) return;
+    supabase.from('agenda').select('id, box_id').eq('oficina_id', oficina.id).eq('status', 'em_andamento').not('box_id', 'is', null)
+      .then(({ data }) => setOcupados(new Set(((data as any[]) || []).filter((a) => a.id !== ev.id).map((a) => a.box_id))), () => {});
+  }, [aberto, ev?.id, oficina?.id, equipe.boxes.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fmtDia = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fusoDoPais(pais) }), [i18n.language, pais]);
 
   const fazer = async (comAntecipar: boolean, f = func, b = box) => {
     if (!ev || ocupado) return;
@@ -63,13 +75,15 @@ export default function FolhaChegou({ ev, equipe, cargo, pais, aberto, aoFechar,
           ) : null}
           {equipe.boxes.length > 0 ? (
             <OpcoesFolha legenda={t('servico.ondeVaiFicar')} valor={box} aoEscolher={(id) => { setBox(id); setErro(null); }} prefixoTestID="posto"
-              opcoes={[{ id: '', nome: t('servico.semLugar') }, ...equipe.boxes.map((x) => ({ id: x.id, nome: x.nome }))]} />
+              opcoes={[{ id: '', nome: t('servico.semLugar') }, ...equipe.boxes.map((x) => ({ id: x.id, nome: ocupados.has(x.id) ? t('fixApp.postoOcupado', { nome: x.nome }) : x.nome }))]} />
           ) : null}
           <CampoObservacao valor={obs} aoMudar={setObs} />
+          {/* H2: o erro ACIMA do botao (embaixo ficava fora da tela pequena e parecia que o botao nao fazia nada) */}
+          <ErroFolha texto={erro} />
           <BotaoFolha texto={ocupado ? t('servico.salvando') : t('servico.confirmarChegou')} aoTocar={() => fazer(false)} desativado={ocupado} testID="confirmar-chegou" />
         </>
       )}
-      <ErroFolha texto={erro} />
+      {antecipar ? <ErroFolha texto={erro} /> : null}
     </FolhaBase>
   );
 }

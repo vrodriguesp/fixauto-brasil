@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth-context';
+import { intlLocale } from '../../lib/intl';
+import { fusoDoPais } from '../../lib/fuso';
 
 // Notas internas da equipe sobre um carro (nao vao para o cliente) - espelho de
 // apps/web/src/components/veiculo/NotasInternas.tsx: mesma tabela (veiculo_notas_internas), mesmo aviso
@@ -23,7 +25,7 @@ export default function NotasInternas({ agendaId, oficinaId, donaProfileId, resp
   agendaId: string; oficinaId: string; donaProfileId?: string | null; responsavelProfileId?: string | null; veiculoLabel: string;
 }) {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const { user, oficina } = useAuth();
   const [notas, setNotas] = useState<any[] | null>(null);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -67,7 +69,7 @@ export default function NotasInternas({ agendaId, oficinaId, donaProfileId, resp
     setEnviando(false);
   };
 
-  const fmtHora = new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit' });
+  const fmtHora = new Intl.DateTimeFormat(intlLocale(i18n.language), { hour: '2-digit', minute: '2-digit', timeZone: fusoDoPais(oficina?.pais ?? null) }); // hora da oficina, como a linha do tempo (I-TZ)
   return (
     <View className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4" testID="notas-internas">
       <View className="flex-row items-center gap-1.5 mb-2">

@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { useAuth } from '../../lib/auth-context';
+import { irAoLoginLimpo } from '../../lib/sair';
 import { supabase } from '../../lib/supabase';
 import { API_BASE_URL } from '../../lib/api';
 import { IDIOMAS, escolherIdioma, idiomaPeloSistema, abrirAjustesDeIdioma } from '../../lib/idiomas';
@@ -54,7 +55,7 @@ export default function PerfilScreen() {
   const handleSair = () => {
     confirmar(t('perfil.sair'), '', [
       { text: t('common.cancelar'), style: 'cancel' },
-      { text: t('perfil.sair'), style: 'destructive', onPress: () => { signOut(); router.replace('/(auth)/login'); } },
+      { text: t('perfil.sair'), style: 'destructive', onPress: () => { signOut(); irAoLoginLimpo(); } },
     ]);
   };
 
@@ -86,7 +87,7 @@ ${t('perfil.excluirContaConfirmar')}`, [
             }
             avisar(t('perfil.excluirConta'), t('perfil.excluirContaFeita'));
             await signOut();
-            router.replace('/(auth)/login');
+            irAoLoginLimpo();
           } catch {
             avisar(t('perfil.excluirConta'), t('perfil.excluirContaErro'));
           } finally {

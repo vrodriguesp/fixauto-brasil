@@ -19,6 +19,8 @@ import { formatarJanela, horaCurta, LEGADO, propostaDataVencida, semQuebra, type
 import { estadoItem, itensRemovidos, itensDaRevisao, totalDaRevisao, validarRevisao, type ItemRevisao } from '../../lib/pos-aceite';
 import RolagemTeclado from '../../components/RolagemTeclado';
 import FolhaMudarData from '../../components/oficina/FolhaMudarData';
+import { intlLocale } from '../../lib/intl';
+import SoOficina from '../../components/oficina/SoOficina';
 
 // Revisar o orcamento ACEITO (P2, 28/11; id = orcamento.id) - mesma tela do site (oficina/orcamento/[id] com o
 // orcamento aceito) e mesmas rotas:
@@ -35,7 +37,7 @@ type Rev = { tipo: string | null; status: string; valor_anterior: number; valor_
 type Agenda = { id: string; status: string; data_inicio: string; checkin_ate: string | null; checkin_em: string | null };
 const VAZIO: ItemRevisao = { descricao: '', tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0 };
 
-export default function RevisaoOrcamento() {
+function RevisaoOrcamento() {
   const { t, i18n } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user, oficina, funcionario } = useAuth();
@@ -147,7 +149,7 @@ export default function RevisaoOrcamento() {
   if (orc.status !== 'aceito') return <Mensagem texto={t('posAceite.erro_ORCAMENTO_INDISPONIVEL')} testID="revisao-nao-aceito" />;
   if (pendente) {
     const quando = pendente.tipo === 'data'
-      ? semQuebra(`${new Date(`${String(pendente.nova_data_checkin).slice(0, 10)}T12:00:00Z`).toLocaleDateString(i18n.language, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long' })}, ${formatarJanela(pendente.nova_hora ? { inicio: horaCurta(pendente.nova_hora), fim: horaCurta(pendente.nova_hora_fim || pendente.nova_hora) } : LEGADO[pendente.novo_turno === 'tarde' ? 'tarde' : 'manha'])}`)
+      ? semQuebra(`${new Date(`${String(pendente.nova_data_checkin).slice(0, 10)}T12:00:00Z`).toLocaleDateString(intlLocale(i18n.language), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long' })}, ${formatarJanela(pendente.nova_hora ? { inicio: horaCurta(pendente.nova_hora), fim: horaCurta(pendente.nova_hora_fim || pendente.nova_hora) } : LEGADO[pendente.novo_turno === 'tarde' ? 'tarde' : 'manha'])}`)
       : '';
     return <Mensagem texto={pendente.tipo === 'data' ? t('posAceite.md_propostaPendente', { quando }) : t('posAceite.rv_revisaoAguardandoCliente', { valor: fmt(pendente.valor_novo) })} testID="revisao-aguardando" conversa icone="time-outline" />;
   }
@@ -219,7 +221,7 @@ export default function RevisaoOrcamento() {
         {mostraForm ? (
           <View testID="form-revisao">
             <Text className="text-lg font-semibold text-gray-900 mb-1">{t('posAceite.rv_proporRevisaoTitulo')}</Text>
-            <Text className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-3">{t('posAceite.rv_proporRevisaoTexto')}</Text>
+            <Text className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-3">{t('fixApp.revisaoTexto')}</Text>
 
             <Text className="text-base font-semibold text-gray-900 mb-2">{t('oficina.itensOrcamento')}</Text>
             {itens.map((it, i) => {
@@ -291,4 +293,9 @@ export default function RevisaoOrcamento() {
       </View>
     </RolagemTeclado>
   );
+}
+
+// I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
+export default function RevisaoOrcamentoRota() {
+  return <SoOficina cargos={['dona', 'admin']}><RevisaoOrcamento /></SoOficina>;
 }

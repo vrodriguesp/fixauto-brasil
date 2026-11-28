@@ -6,6 +6,8 @@ import { formatDate } from '@fixauto/shared';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { resumoAvaliacoes, estrelasCheias, rotuloCliente } from '../../lib/oficina-mais';
+import { iconesEstrelas, notaNoIdioma } from '../../lib/avaliacoes';
+import SoOficina from '../../components/oficina/SoOficina';
 
 // Avaliacoes que a oficina recebeu (P5, 28/11), so leitura: media, distribuicao e lista, como
 // oficina/avaliacoes/page.tsx do site. Sem resposta (o site nao tem) e SEM selo de reputacao (regra do dono:
@@ -16,15 +18,16 @@ import { resumoAvaliacoes, estrelasCheias, rotuloCliente } from '../../lib/ofici
 type Avaliacao = { id: string; nota: number; comentario: string | null; created_at: string; solicitacao_id: string | null; cliente_id: string | null };
 
 function Estrelas({ nota, tamanho = 14 }: { nota: number; tamanho?: number }) {
-  const n = estrelasCheias(nota);
+  // meia estrela para 4,5 (I-148: eram 5 cheias)
+  const icones = iconesEstrelas(nota);
   return (
-    <View className="flex-row" accessibilityLabel={`${n}/5`}>
-      {[1, 2, 3, 4, 5].map((i) => <Ionicons key={i} name={i <= n ? 'star' : 'star-outline'} size={tamanho} color="#facc15" />)}
+    <View className="flex-row" accessibilityLabel={`${estrelasCheias(nota)}/5`}>
+      {icones.map((nome, i) => <Ionicons key={i} name={nome} size={tamanho} color="#facc15" />)}
     </View>
   );
 }
 
-export default function AvaliacoesOficinaScreen() {
+function AvaliacoesOficinaScreen() {
   const { t, i18n } = useTranslation();
   const { oficina } = useAuth();
   const [lista, setLista] = useState<(Avaliacao & { quem: string })[] | null>(null);
@@ -69,7 +72,7 @@ export default function AvaliacoesOficinaScreen() {
         <>
           <View className="bg-white rounded-xl border border-gray-200 p-4 mb-4 flex-row items-center gap-4" testID="avaliacoes-resumo">
             <View className="items-center">
-              <Text className="text-4xl font-bold text-gray-900" testID="avaliacoes-media">{r.mediaTexto}</Text>
+              <Text className="text-4xl font-bold text-gray-900" testID="avaliacoes-media">{r.total ? notaNoIdioma(r.media, i18n.language) : r.mediaTexto}</Text>
               <Estrelas nota={r.media} tamanho={16} />
               <Text className="text-sm text-gray-500 mt-1">{r.total === 1 ? t('oficinaMais.av_total_um') : t('oficinaMais.av_total', { n: r.total })}</Text>
             </View>
@@ -111,4 +114,9 @@ export default function AvaliacoesOficinaScreen() {
       )}
     </ScrollView>
   );
+}
+
+// I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
+export default function AvaliacoesOficinaScreenRota() {
+  return <SoOficina><AvaliacoesOficinaScreen /></SoOficina>;
 }

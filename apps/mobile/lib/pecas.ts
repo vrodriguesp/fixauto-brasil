@@ -7,6 +7,7 @@
 //   apps/web/src/app/[locale]/oficina/pecas/page.tsx (estado do cartao, pedido vivo, ordem das ofertas,
 //     conversas sem oferta, cotacoes das vizinhas, insert da cotacao)
 // O Shop (lote 5) NAO entra no app (regra do dono): nada aqui consulta pecas_shop_ativo.
+import { categoriaCardinal } from './plural';
 
 // ---------------- formato (pecas-formato.ts) ----------------
 export const UNIDADES_PECA = ['un', 'jogo', 'par', 'litro', 'kg', 'metro', 'caixa'] as const;
@@ -51,15 +52,15 @@ export function diasParaExpirar(expiraEm: string | null | undefined, agora = Dat
 
 /** so digitos, ponto e virgula (campo de quantidade da v3) */
 export const soDecimal = (texto: string) => String(texto || '').replace(/[^\d.,]/g, '');
+/** quantidade inteira (sem a v3): so a parte antes da virgula/ponto - "2,5" -> "2", como o site (PB05: virava 25) */
+export const soInteiro = (texto: string) => String(texto || '').split(/[.,]/)[0].replace(/\D/g, '');
 
 /** categoria de plural para os textos que no site sao ICU (o i18next do app nao entende ICU) */
+// PB02 (reteste 28/11): regras proprias (lib/plural.ts) - o Intl.PluralRules nao existe no Hermes e a reserva antiga
+// so dava one/other ("через 7 дня")
 export function categoriaPlural(n: number, locale: string): 'one' | 'few' | 'many' | 'other' {
-  try {
-    const c = new Intl.PluralRules(intlDe(locale)).select(n);
-    return c === 'one' || c === 'few' || c === 'many' ? c : 'other';
-  } catch {
-    return n === 1 ? 'one' : 'other';
-  }
+  const c = categoriaCardinal(n, intlDe(locale));
+  return c === 'one' || c === 'few' || c === 'many' ? c : 'other';
 }
 
 // ---------------- IVA (pecas-iva.ts) ----------------

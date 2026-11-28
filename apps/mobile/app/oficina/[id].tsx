@@ -5,6 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDate } from '@fixauto/shared';
 import { supabase } from '../../lib/supabase';
+import { notaPublica, notaNoIdioma } from '../../lib/avaliacoes';
 
 // Pagina da oficina DENTRO do app (dono 09/11): antes abria a pagina do site e, ao voltar,
 // a pessoa caia no inicio do site, fora do app. Mesmos dados publicos do perfil do site:
@@ -61,12 +62,13 @@ export default function OficinaScreen() {
         )}
         <View className="flex-1">
           <Text className="text-xl font-bold text-gray-900">{oficina.nome_fantasia}</Text>
-          {total > 0 ? (
+          {/* nota so com 3 avaliacoes ou mais (regra do dono; H10/I-148: "4,5" no formato do idioma) */}
+          {notaPublica(total) ? (
             <View className="flex-row items-center gap-1 mt-1">
               <Ionicons name="star" size={16} color="#f59e0b" />
-              <Text className="text-sm text-gray-700">{t('oficinaPerfil.mediaAvaliacoes', { nota: media.toFixed(1), n: total })}</Text>
+              <Text className="text-sm text-gray-700">{t('oficinaPerfil.mediaAvaliacoes', { nota: notaNoIdioma(media, i18n.language), n: total })}</Text>
             </View>
-          ) : <Text className="text-sm text-gray-500 mt-1">{t('oficinaPerfil.semAvaliacoes')}</Text>}
+          ) : <Text className="text-sm text-gray-500 mt-1">{total > 0 ? t('fixApp.poucasAvaliacoes') : t('oficinaPerfil.semAvaliacoes')}</Text>}
         </View>
       </View>
 

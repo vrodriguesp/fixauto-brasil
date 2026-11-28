@@ -20,6 +20,8 @@ export function useCompras(oficinaId: string | null | undefined, userId: string 
   const [p7, setP7] = useState<DadosP7 | null>(null);
   const [avaliados, setAvaliados] = useState<Set<string>>(new Set());
   const [resumos, setResumos] = useState<Record<string, ResumoFornecedor | null>>({});
+  // PB03 (reteste 28/11): sem rede a aba dizia "nenhuma cotacao"; agora a tela mostra a faixa "sem conexao"
+  const [falhou, setFalhou] = useState(false);
   const resumosPedidos = useRef(new Set<string>());
   const { chegou } = useAvisos();
 
@@ -33,8 +35,10 @@ export function useCompras(oficinaId: string | null | undefined, userId: string 
     if (!oficinaId) return;
     let q = supabase.from('cotacoes_pecas').select(SELECT).eq('oficina_id', oficinaId);
     if (soId) q = q.eq('id', soId);
-    const { data, error } = await q.order('created_at', { ascending: false });
-    if (error) { setCotacoes((c) => c ?? []); return; }
+    let data: any[] | null = null; let error: unknown = null;
+    try { const r = await q.order('created_at', { ascending: false }); data = r.data as any[] | null; error = r.error; } catch (e) { error = e; }
+    if (error) { setFalhou(true); setCotacoes((c) => c ?? []); return; }
+    setFalhou(false);
     const lista = ((data as any[]) || []) as Cotacao[];
     setCotacoes(lista);
     const ids = lista.map((c) => c.id);
@@ -106,5 +110,5 @@ export function useCompras(oficinaId: string | null | undefined, userId: string 
     return () => { if (espera) clearTimeout(espera); supabase.removeChannel(canal); };
   }, [oficinaId, carregar]);
 
-  return { cotacoes, conversas, contatos, placas, naoTem, p7, avaliados, setAvaliados, resumos, recarregar, carregarP7 };
+  return { cotacoes, conversas, contatos, placas, naoTem, p7, avaliados, setAvaliados, resumos, recarregar, carregarP7, falhou };
 }

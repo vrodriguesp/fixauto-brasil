@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { apiFetch } from '../lib/api';
 import { mensagemErro } from '../lib/erro';
 import { hojeLocal, faixasDoDia, turnoDaJanela, janelaDaSugestao, formatarJanela, LEGADO, semQuebra, type Turno, type ContextoOficina } from '../lib/turnos';
+import { intlLocale } from '../lib/intl';
 
 // "Tenho interesse, peca novas datas" (migracao 079, igual ao site components/cliente/PedirNovasDatas):
 // todas as datas do orcamento ja passaram. Ate 3 sugestoes (dia + manha/tarde) dos proximos 14 dias a partir
@@ -27,7 +28,7 @@ const somar = (ymd: string, n: number) => { const d = new Date(`${ymd}T12:00:00Z
 export default function PedirNovasDatas({ orcamentoId, pais, horario, ctx: ctxProp, sempre = false }: { orcamentoId: string; pais?: string | null; horario?: Record<string, { aberto?: boolean }> | null; ctx?: ContextoOficina | null; sempre?: boolean }) {
   const ctx: ContextoOficina = ctxProp ?? { horario: horario as ContextoOficina['horario'] };
   const { t, i18n } = useTranslation();
-  const loc = i18n.language === 'pt' ? 'pt-BR' : i18n.language;
+  const loc = intlLocale(i18n.language);
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [carregou, setCarregou] = useState(false);
   const [aberto, setAberto] = useState(false);
@@ -137,7 +138,7 @@ export default function PedirNovasDatas({ orcamentoId, pais, horario, ctx: ctxPr
           {erro ? <Text className="text-sm text-red-700 bg-red-50 rounded-lg p-2 mt-2" accessibilityRole="alert">{erro}</Text> : null}
           <View className="flex-row gap-2 mt-3">
             <Pressable onPress={() => { setAberto(false); setErro(''); }} accessibilityRole="button" className="flex-1 bg-white border border-gray-300 rounded-lg py-3 items-center">
-              <Text className="text-gray-700 font-medium">{t('novasDatas.cancelar')}</Text>
+              <Text className="text-gray-700 font-medium">{t('common.fechar')}{/* H24: "Sulge" (fechar), nao "Tühista" ao lado de "Tühista päring" */}</Text>
             </Pressable>
             <Pressable onPress={enviar} disabled={enviando} accessibilityRole="button" className="flex-1 bg-primary-600 rounded-lg py-3 items-center" testID="enviar-pedir-datas">
               {enviando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold">{sempre ? t('appCiclo.enviarSempre') : t('novasDatas.enviar')}</Text>}
