@@ -1,3 +1,4 @@
+import { enderecoComArea } from './endereco-area';
 import { randomInt, createHash, createHmac, randomUUID } from 'node:crypto';
 import { TIPOS_SERVICO } from '@fixauto/shared';
 import { supabaseAdmin } from './supabase-admin';
@@ -99,9 +100,12 @@ export async function veiculoDoPedido(clienteId: string, v: DadosPedido['veiculo
 /** Cria a solicitacao (com fotos ja no storage) e avisa as oficinas do raio. */
 export async function criarPedido(clienteId: string, d: DadosPedido, caminhosFotos: string[], pendenteId?: string): Promise<{ id: string; numero: number | null }> {
   const veiculoId = await veiculoDoPedido(clienteId, d.veiculo);
+  // B10 (28/11): endereco digitado sem sugestao e sem cidade separada ("Tatari 25 Tallinn") ficava sem area e as
+  // oficinas viam so o pais: acrescenta a cidade das coordenadas. Sem cidade, grava como veio (nunca perde o pedido).
+  const endereco = (d.latitude != null && d.longitude != null ? await enderecoComArea(d.endereco, d.latitude, d.longitude).catch(() => null) : null) || d.endereco;
   const { data: sol, error } = await supabaseAdmin.from('solicitacoes').insert({
     cliente_id: clienteId, veiculo_id: veiculoId, tipo: d.tipo, descricao: d.descricao, urgencia: d.urgencia,
-    latitude: d.latitude, longitude: d.longitude, endereco: d.endereco, pais: d.pais,
+    latitude: d.latitude, longitude: d.longitude, endereco, pais: d.pais,
     // pendente gravado antes da 086 nao tem o campo: SMS como antes
     sms_avisos: d.smsAvisos !== false,
     // pedido guardado de onde veio (100, dono 19/11): o botao antigo do e-mail leva ao pedido

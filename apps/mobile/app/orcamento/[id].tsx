@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator, TextInput, Keyboard } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useLocalSearchParams, router, Stack, useNavigation } from 'expo-router';
+import { useLocalSearchParams, router, Stack, useNavigation, Redirect } from 'expo-router';
 import { confirmar } from '../../lib/confirmar';
 import SemRede from '../../components/SemRede';
 import RolagemTeclado from '../../components/RolagemTeclado';
@@ -277,6 +277,9 @@ export default function OrcamentoScreen() {
   // pedido aceito por OUTRA oficina (a minha perdeu) ou em andamento com outra: fechado para mim, como cancelado/concluido (M13)
   const perdido = ['aceita', 'em_andamento'].includes(sol.status) && meu?.status !== 'aceito';
   const bloqueado = ['concluida', 'cancelada', 'expirada'].includes(sol.status) || perdido ? 'fechado' : meu?.status === 'aceito' ? 'aceito' : funcionario ? 'equipe' : null;
+  // orcamento ACEITO, dona/admin: a revisao, a mudanca de data e o cancelamento agora sao no app (P2) - vai direto ao
+  // pedido com o cartao do servico e as acoes (reteste 28/11, B5: antes "use o site bipfix.com" + "Ava veebis")
+  if (bloqueado === 'aceito' && !funcionario) return <Redirect href={`/pedido-oficina/${sol.id}`} />;
   if (bloqueado) {
     return (
       <View className="flex-1 items-center justify-center bg-gray-50 p-6">

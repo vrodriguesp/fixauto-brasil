@@ -755,7 +755,7 @@
     "garantiaOutra": "Altro (scrivi i giorni)",
     "garantiaDiasCampo": "Giorni di garanzia",
     "proporRevisaoTitulo": "Proponi una revisione del preventivo",
-    "proporRevisaoTexto": "Il preventivo è già stato accettato. Modifica le voci e spiega il motivo: il cliente approva, rifiuta (resta l'importo originale) o ritira l'auto. L'importo cambia solo se approva. Le revisioni restano registrate nel tuo profilo.",
+    "proporRevisaoTexto": "Il preventivo è già stato accettato. Modifica le voci e spiega il motivo: il cliente approva il nuovo importo o lo rifiuta. Se rifiuta, il servizio con te termina e il cliente ritira l'auto. L'importo cambia solo se approva. Le revisioni restano registrate nel tuo profilo.",
     "motivoRevisao": "Motivo della revisione (obbligatorio)",
     "motivoRevisaoPlaceholder": "Es.: smontando abbiamo trovato il supporto del paraurti rotto",
     "motivoRevisaoObrigatorio": "Spiega il motivo della revisione.",

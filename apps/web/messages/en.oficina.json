@@ -755,7 +755,7 @@
     "garantiaOutra": "Other (type the days)",
     "garantiaDiasCampo": "Warranty days",
     "proporRevisaoTitulo": "Propose a quote revision",
-    "proporRevisaoTexto": "The quote has already been accepted. Adjust the items and explain why: the customer approves, declines (the original amount stands) or collects the car. The amount only changes if they approve. Revisions are recorded on your profile.",
+    "proporRevisaoTexto": "The quote has already been accepted. Adjust the items and explain why: the customer approves the new amount or declines it. Declining ends the service with you and the customer collects the car. The amount only changes if they approve. Revisions are recorded on your profile.",
     "motivoRevisao": "Reason for the revision (required)",
     "motivoRevisaoPlaceholder": "E.g. when dismantling we found the bumper bracket broken",
     "motivoRevisaoObrigatorio": "Please explain the reason for the revision.",

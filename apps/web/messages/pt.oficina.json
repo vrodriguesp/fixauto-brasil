@@ -755,7 +755,7 @@
     "garantiaOutra": "Outra (digitar os dias)",
     "garantiaDiasCampo": "Dias de garantia",
     "proporRevisaoTitulo": "Propor revisão do orçamento",
-    "proporRevisaoTexto": "O orçamento já foi aceito. Ajuste os itens e explique o motivo: o cliente aprova, recusa (segue o valor original) ou retira o carro. O valor só muda se ele aprovar. Revisões ficam registradas no seu perfil.",
+    "proporRevisaoTexto": "O orçamento já foi aceito. Ajuste os itens e explique o motivo: o cliente aprova o novo valor ou recusa. Se recusar, o serviço com você é encerrado e o cliente retira o carro. O valor só muda se ele aprovar. Revisões ficam registradas no seu perfil.",
     "motivoRevisao": "Motivo da revisão (obrigatório)",
     "motivoRevisaoPlaceholder": "Ex.: ao desmontar encontramos o suporte do para-choque quebrado",
     "motivoRevisaoObrigatorio": "Explique o motivo da revisão.",

@@ -12,10 +12,11 @@ async function main() {
   const aasa = await (await GET(new NextRequest('https://bipfix.com/api/app-links?f=aasa'))).json();
   const comp: any[] = aasa.applinks.details[0].components;
   ok('appID com o team', aasa.applinks.details[0].appIDs[0] === 'TEAM1234.com.bipfix.cliente');
-  for (const p of ['s', 'k', 'c', 'g', 'p', 'd', 'of', 'l']) ok('AASA exclui /r/* com ?' + p + '=', comp.some((c) => c['/'] === '/r/*' && c.exclude === true && c['?']?.[p] === '?*'));
+  for (const p of ['s', 'k', 'c', 'g', 'd', 'of', 'l']) ok('AASA exclui /r/* com ?' + p + '=', comp.some((c) => c['/'] === '/r/*' && c.exclude === true && c['?']?.[p] === '?*'));
+  ok('AASA NAO exclui ?p= (app abre o pedido da oficina, 28/11)', !comp.some((c) => c.exclude === true && c['?']?.p));
   ok('exclusoes vem ANTES do /r/* geral (o 1o que casa decide)', comp.findIndex((c) => c.exclude) < comp.findIndex((c) => c['/'] === '/r/*' && !c.exclude));
   ok('/r/* puro e confirmar-email continuam', comp.some((c) => c['/'] === '/r/*' && !c.exclude) && comp.some((c) => c['/'] === '/*/*/confirmar-email*'));
-  ok('mesma lista do app', PARAMS_SO_SITE.join(',') === 's,k,c,g,p,d,of,l');
+  ok('mesma lista do app', PARAMS_SO_SITE.join(',') === 's,k,c,g,d,of,l');
   const al = await (await GET(new NextRequest('https://bipfix.com/api/app-links?f=assetlinks'))).json();
   ok('assetlinks: pacote e impressao', al[0].target.package_name === 'com.bipfix.cliente' && al[0].target.sha256_cert_fingerprints.join(',') === 'AA:BB');
   console.log(falhas ? '\n' + falhas + ' falha(s)' : '\ntudo certo');

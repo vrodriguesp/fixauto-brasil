@@ -526,18 +526,18 @@ export default function QuadroOficina({ eventos, todosEventos, funcionarios, box
                 <div className="rounded-lg bg-gray-50 p-3 text-sm" data-testid="quadro-monitoramento">
                   <p className="font-medium text-gray-900 mb-1">{t('monTitulo')}</p>
                   <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
-                    <dt className="text-gray-600">{t('monNaOficina')}</dt><dd className="text-right font-medium">{duracao(tm.naOficinaMin)}</dd>
-                    <dt className="text-gray-600">{t('monEmPosto')}</dt><dd className="text-right font-medium">{duracao(tm.emPostoMin)}</dd>
-                    <dt className="text-gray-600">{t('monEsperandoPecas')}</dt><dd className="text-right font-medium">{duracao(tm.esperandoPecasMin)}</dd>
-                    <dt className="text-gray-600">{t('monEsperandoCliente')}</dt><dd className="text-right font-medium">{duracao(tm.esperandoClienteMin)}</dd>
-                    {tm.atrasoEntregaMin != null && (<><dt className="text-gray-600">{t('monEntrega')}</dt><dd className={`text-right font-medium ${tm.atrasoEntregaMin > 60 ? 'text-red-700' : 'text-green-700'}`}>{tm.atrasoEntregaMin > 60 ? t('monAtrasou', { tempo: duracao(tm.atrasoEntregaMin) }) : t('monNoPrazo')}</dd></>)}
-                    {tm.paradoDesde && agora - Date.parse(tm.paradoDesde) > PARADO_MIN * 60e3 && (<><dt className="text-red-700">{t('monParado')}</dt><dd className="text-right font-medium text-red-700">{duracao((agora - Date.parse(tm.paradoDesde)) / 60e3)}</dd></>)}
+                    <dt className="text-gray-600">{t('monNaOficina')}</dt><dd className="text-right font-medium">{duracao(tm.naOficinaMin, locale)}</dd>
+                    <dt className="text-gray-600">{t('monEmPosto')}</dt><dd className="text-right font-medium">{duracao(tm.emPostoMin, locale)}</dd>
+                    <dt className="text-gray-600">{t('monEsperandoPecas')}</dt><dd className="text-right font-medium">{duracao(tm.esperandoPecasMin, locale)}</dd>
+                    <dt className="text-gray-600">{t('monEsperandoCliente')}</dt><dd className="text-right font-medium">{duracao(tm.esperandoClienteMin, locale)}</dd>
+                    {tm.atrasoEntregaMin != null && (<><dt className="text-gray-600">{t('monEntrega')}</dt><dd className={`text-right font-medium ${tm.atrasoEntregaMin > 60 ? 'text-red-700' : 'text-green-700'}`}>{tm.atrasoEntregaMin > 60 ? t('monAtrasou', { tempo: duracao(tm.atrasoEntregaMin, locale) }) : t('monNoPrazo')}</dd></>)}
+                    {tm.paradoDesde && agora - Date.parse(tm.paradoDesde) > PARADO_MIN * 60e3 && (<><dt className="text-red-700">{t('monParado')}</dt><dd className="text-right font-medium text-red-700">{duracao((agora - Date.parse(tm.paradoDesde)) / 60e3, locale)}</dd></>)}
                   </dl>
                   {tm.porEtapa.length > 0 && (
                     <details className="mt-2">
                       <summary className="cursor-pointer text-gray-700">{t('monPorEtapa')}</summary>
                       <ul className="mt-1 space-y-0.5">
-                        {tm.porEtapa.map((e, i) => <li key={i} className="flex justify-between gap-2"><span className="text-gray-600">{tc.has(`statusManutencao.${e.status}`) ? tc(`statusManutencao.${e.status}`) : e.status}</span><span>{duracao(e.min)}</span></li>)}
+                        {tm.porEtapa.map((e, i) => <li key={i} className="flex justify-between gap-2"><span className="text-gray-600">{tc.has(`statusManutencao.${e.status}`) ? tc(`statusManutencao.${e.status}`) : e.status}</span><span>{duracao(e.min, locale)}</span></li>)}
                       </ul>
                     </details>
                   )}

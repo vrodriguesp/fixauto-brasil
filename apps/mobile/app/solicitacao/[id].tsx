@@ -429,7 +429,8 @@ export default function SolicitacaoDetailScreen() {
             )}
             <Text className="font-semibold text-gray-900">{t('orcamentos.recebidoDe', { oficina: of?.nome_fantasia || '-' })}</Text>
             <Text className="text-xs text-gray-500 mb-1">
-              {[of?.total_avaliacoes ? t('orcamentos.avaliacoes', { nota: Number(of.avaliacao_media || 0).toFixed(1), n: of.total_avaliacoes }) : t('orcamentos.semAvaliacoes'), of?.cidade].filter(Boolean).join(' · ')}
+              {/* nota so com >= 3 avaliacoes (dono 18/11, = site; reteste 28/11 H10/B20); com 1-2 so a cidade */}
+              {[(of?.total_avaliacoes || 0) >= 3 ? t('orcamentos.avaliacoes', { nota: Number(of.avaliacao_media || 0).toFixed(1), n: of.total_avaliacoes }) : !of?.total_avaliacoes ? t('orcamentos.semAvaliacoes') : null, of?.cidade].filter(Boolean).join(' · ')}
             </Text>
             {of?.id ? (
               <Pressable onPress={() => abrirOficina(of.id, locale)} accessibilityRole="link" hitSlop={6} className="self-start mb-2">

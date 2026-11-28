@@ -37,7 +37,8 @@ export async function GET(req: NextRequest, { params }: { params: { numero: stri
   if (oficina && k && TOKEN_ACESSO.test(k)) {
     return NextResponse.redirect(`${urlNoIdioma(oficina, '/ver-pedido')}?k=${k}&o=1${req.nextUrl.searchParams.get('d') === '1' ? '&d=1' : ''}`, 302);
   }
-  // &p=1: aviso de pedido de novas datas (079) -> pagina do pedido da oficina (cartao para responder)
+  // &p=1: pagina do pedido da OFICINA no idioma dela - aviso de pedido de novas datas (079, cartao para responder) e
+  // e-mail "orcamento aceito" (reteste 28/11, B9: antes /oficina/pedidos/<uuid> sem idioma abria em /br/pt)
   if (oficina && req.nextUrl.searchParams.get('p')) return NextResponse.redirect(urlNoIdioma(oficina, `/oficina/pedidos/${sol.id}`), 302);
   // &m=1: e-mail "mensagem do cliente sem ler" (28/11, migracao 120) -> o chat da oficina neste pedido (exige o login;
   // a RLS so mostra a conversa a quem participa); &pg=<uuid> = a conversa com quem paga o reparo (acidente)

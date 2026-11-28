@@ -2,7 +2,9 @@
 
 import TextoTraduzido from '@/components/ui/TextoTraduzido';
 import { useState } from 'react';
+import { MIN_HISTORICO_SELOS } from '@/lib/oficina-publica';
 import RevisaoPendente from '@/components/cliente/RevisaoPendente';
+import CartaoRetirada, { useCarroPronto } from '@/components/cliente/CartaoRetirada';
 import AgendamentoCliente from '@/components/cliente/AgendamentoCliente';
 import PedidoExpirado from '@/components/cliente/PedidoExpirado';
 import { CancelarPedido, ReabrirPedidoCancelado } from '@/components/cliente/CancelarPedido';
@@ -77,6 +79,7 @@ export default function OrcamentoDetalhePage() {
   const { accept } = useOrcamentos();
   const { avaliacoes, create: createAvaliacao, update: updateAvaliacao } = useAvaliacoes();
   const solicitacao = solicitacoes.find((s) => s.id === params.id);
+  const carro = useCarroPronto(solicitacao?.id, solicitacao?.status === 'em_andamento');
   const [schedulingOrcId, setSchedulingOrcId] = useState<string | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<DisponibilidadeSlot | null>(null);
   const [accepted, setAccepted] = useState(false);
@@ -248,8 +251,10 @@ export default function OrcamentoDetalhePage() {
           endereco={solicitacao.endereco} podeMudarEndereco={!podeMudarEndereco(solicitacao as any)} />
       )}
 
+      {/* carro pronto: cartao de retirada (= app e acompanhamento; reteste 28/11 B04 - antes dizia "Töös") */}
+      {solicitacao.status === 'em_andamento' && carro.pronto && carro.oficina && <CartaoRetirada solicitacaoId={solicitacao.id} oficina={carro.oficina} />}
       {/* Vehicle at workshop banner */}
-      {solicitacao.status === 'em_andamento' && (
+      {solicitacao.status === 'em_andamento' && !carro.pronto && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6 flex items-center gap-3">
           <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
             <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -498,20 +503,22 @@ export default function OrcamentoDetalhePage() {
                         {t('messageToWorkshop')}
                       </Link>
                     )}
-                    {/* sem avaliacoes ainda: "nova no BipFix" (antes 0.0 com estrelas vazias parecia nota ruim) */}
-                    {(orc.oficina?.total_avaliacoes || 0) > 0 ? (
+                    {/* sem avaliacoes ainda: "nova no BipFix" (antes 0.0 com estrelas vazias parecia nota ruim). Nota e selo
+                        so com historico (>= 3 avaliacoes, dono 18/11; reteste 28/11 B06: a Kesklinna com 2 mostrava o selo);
+                        com 1 ou 2, nada (nem nota, nem "nova") - a mesma regra da lista de oficinas */}
+                    {(orc.oficina?.total_avaliacoes || 0) >= MIN_HISTORICO_SELOS ? (
                     <div className="flex items-center gap-2">
                       <StarRating rating={orc.oficina?.avaliacao_media || 0} size="sm" />
                       <span className="text-xs text-gray-500">
                         {(orc.oficina?.avaliacao_media || 0).toFixed(1)} ({t('reviewsCount', { count: orc.oficina?.total_avaliacoes || 0 })})
                       </span>
                     </div>
-                    ) : (
+                    ) : !(orc.oficina?.total_avaliacoes || 0) ? (
                       <span className="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800" data-testid="oficina-nova">✨ {t('novaNoBipfix')}</span>
-                    )}
+                    ) : null}
                     {/* Seals */}
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                      {(orc.oficina?.avaliacao_media || 0) >= 4 && (
+                      {(orc.oficina?.total_avaliacoes || 0) >= MIN_HISTORICO_SELOS && (orc.oficina?.avaliacao_media || 0) >= 4 && (
                         <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-yellow-400 text-yellow-900">
                           🏆 {t('qualitySeal')}
                         </span>
@@ -710,7 +717,7 @@ export default function OrcamentoDetalhePage() {
                       </svg>
                       <p className="font-semibold text-blue-800">{t('vehicleAlreadyAtWorkshop')}</p>
                     </div>
-                    <p className="text-sm text-blue-700">{t('vehicleBeingServicedChat')}</p>
+                    {!carro.pronto && <p className="text-sm text-blue-700">{t('vehicleBeingServicedChat')}</p>}
                   </div>
                 </div>
               ) : orc.status === 'aceito' ? (

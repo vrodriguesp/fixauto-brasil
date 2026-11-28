@@ -79,7 +79,9 @@ try {
   ok('4 "Scegli questa officina" e "Non mi interessa" (sem "Rifiuta")', tela.includes(IT('orcamentos.aceitar')) && tela.includes(IT('orcamentos.naoMeInteressa')) && !tela.includes(IT('orcamentos.recusar')));
   await p.screenshot({ path: 'app-situacao-pedido.png', fullPage: true });
   // 5 perfil e pedido novo
-  await p.goto('http://localhost:8090/perfil', { waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
+  // /perfil no app web e ambiguo ((oficina)/perfil e (tabs)/perfil tem o mesmo caminho): entra pela aba (28/11, S-09)
+  await p.goto('http://localhost:8090/', { waitUntil: 'networkidle' }); await p.waitForTimeout(2500);
+  await visivel(IT('tabs.perfil')).click(); await p.waitForTimeout(3000);
   ok('5 perfil mostra o codigo de cliente', (await p.innerText('body')).includes(String(perfil.codigo)), perfil.codigo);
   await p.goto('http://localhost:8090/nova-solicitacao', { waitUntil: 'networkidle' }); await p.waitForTimeout(3000);
   const yServ = (await visivel(IT('novaSolicitacao.passoServico')).boundingBox())?.y ?? 9e9;
