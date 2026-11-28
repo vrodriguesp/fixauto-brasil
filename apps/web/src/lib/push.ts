@@ -1,6 +1,7 @@
 import { supabaseAdmin } from './supabase-admin';
 import { perfilDeContaTeste } from './conta-teste-envio';
 import { entregaDoPush } from './push-canal';
+import { pushBloqueadoParaEquipe } from './push-equipe';
 
 // Push no celular (app fechado) pelo servico da Expo, que entrega pelo FCM
 // (Android) e APNs (iPhone). Chamado pela rota /api/push/notificacao, que o
@@ -19,6 +20,11 @@ export async function enviarPushDoAviso(avisoId: string): Promise<{ enviados: nu
   // conta de teste nao recebe push do app (dono 18/11; mesma regra do e-mail e do SMS)
   if (await perfilDeContaTeste(aviso.profile_id)) {
     console.log('[push] conta de teste - nao enviado');
+    return { enviados: 0, removidos: 0 };
+  }
+  // push da oficina so para a DONA (dono 28/11): a equipe fica so com o sino (lib/push-equipe.ts)
+  if (await pushBloqueadoParaEquipe(aviso.profile_id, aviso.dados)) {
+    console.log('[push] equipe da oficina - so no sino');
     return { enviados: 0, removidos: 0 };
   }
   const { data: tokens } = await supabaseAdmin.from('push_tokens').select('token, versao_app').eq('profile_id', aviso.profile_id);

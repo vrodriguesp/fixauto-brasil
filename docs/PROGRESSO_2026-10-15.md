@@ -2057,3 +2057,29 @@ Escopo ampliado pelo dono: as duas partes completas, iguais à v3 do site, com f
 - **Não verificado**:
   - a tela do app (sem emulador; não há export web desta árvore para o e2e parte B);
   - o "carro pronto" com som num aparelho de verdade.
+
+### 28/11 — Decisões do dono 4 e 5: push só para a dona da oficina + e-mail da mensagem do motorista sem ler há 15 min — branch `app-avisos` (de `app-ciclo` 6b3ffdad), local, sem deploy
+- **Ponto 4 (push só para a dona)**. Levantamento: o push sai de `lib/push.ts` para o `profile_id` de cada aviso (gatilho da 066/084). Quase todo aviso de oficina vai para `oficinas.profile_id` (a dona). A equipe (`funcionarios`, cargo admin/mecânico) recebia aviso em dois casos:
+  - `nota_interna_veiculo` ao mecânico responsável pelo carro (`components/veiculo/NotasInternas.tsx:86`, `apps/mobile/components/oficina/NotasInternas.tsx:58`). Esse aviso **tinha push** no celular do mecânico;
+  - `novidades` ao funcionário admin (084, `avisar_novidades_oficinas_2026_11`). Esse já não tinha push (o gatilho pula `novidades`).
+  - Mudança: `lib/push-equipe.ts` + 1 linha em `lib/push.ts`. Quem está em `funcionarios` e não é dona de nenhuma oficina não recebe push (o aviso continua no sino do site/app, sem mudança na lista). Exceção: se a pessoa da equipe também é motorista, recebe o push dos avisos do **próprio** pedido (`solicitacoes.cliente_id` = ela, ou `dados.pagador_id` = ela). A regra vale para qualquer aviso futuro dirigido à equipe. Push do navegador (peças) já ia só para `profile_id` da oficina/loja (dona): sem mudança.
+- **Ponto 5 (e-mail da mensagem sem ler)**. Não existia: a branch `email-mensagem-oficina` (d1a11721, já no master) é o e-mail ao MOTORISTA quando a oficina escreve (116/117). Novo, no mesmo molde:
+  - **Migração 120** (`120_email_mensagem_nao_lida_oficina.sql`, aditiva, idempotente, aplicada 2x só no banco local): tabela-trava `emails_mensagem_oficina` (pedido + oficina + `pagador_chave`, `avisado_ate`; só a FK de `solicitacao_id`, por causa da 117), índice parcial `mensagens_nao_lidas_idx`, função `reservar_emails_mensagem_oficina(p_agora, 15, 24, 200)` (só service_role, advisory lock). Ela escolhe e já reserva as conversas: mensagem do lado do motorista (nem a dona nem a equipe da oficina) com `lida` falso há 15 min ou mais, das últimas 24 h, mais nova que o último e-mail, e a oficina já leu o que o e-mail anterior cobriu. Várias mensagens = 1 e-mail; outro só depois de a oficina abrir a conversa e o motorista escrever de novo.
+  - `lib/email-mensagem-nao-lida-oficina{,-regras,-textos}.ts`: só a **dona** recebe, no idioma dela (6 idiomas). Sem o texto da mensagem e sem nome/telefone do motorista: só o número do pedido e marca/modelo. Não manda se o pedido está cancelado, expirado ou no_show (concluído manda), nem para oficina desativada, sem e-mail, conta excluída/inativa, ou conta de teste (dona, dono do pedido ou quem paga). Envio que falhou devolve a trava e a próxima execução tenta.
+  - Link curto neutro `bipfix.com/r/<numero>?o=<idioma>&m=1` (`&pg=<uuid>` na conversa de quem paga o reparo). `app/r/[numero]` abre `/oficina/mensagens/<id>` (com `?pagador=`). Os links antigos não mudam.
+  - Tarefa `POST /api/tarefas/mensagens-nao-lidas` (`x-tarefa-chave`; `{agora}` só com `TAREFAS_SIMULAR_HORA=1`). Resposta: `{ok, conversas, enviados, falhas, pulados:{motivo:n}}`.
+- **Agendador da VM (NÃO instalado)**: `/root/mensagens-nao-lidas.sh` a cada 5 min (atraso real de 15–20 min). Antes de instalar, conferir caminho e porta com `/root/expirar-pedidos.sh`:
+```sh
+#!/bin/sh
+# Mensagem do motorista 15 min sem a oficina ler -> 1 e-mail a dona (migracao 120).
+CHAVE=$(grep '^TAREFAS_CHAVE=' /root/fixauto-brasil/apps/web/.env.production.local | cut -d= -f2- | tr -d '"')
+echo "$(date -u +%FT%TZ) $(curl -s -m 60 -X POST -H "x-tarefa-chave: $CHAVE" -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:3002/api/tarefas/mensagens-nao-lidas)" >> /var/log/mensagens-nao-lidas.log
+```
+  `chmod 700`; crontab `*/5 * * * * /root/mensagens-nao-lidas.sh`. A 1ª execução manual deve responder `{"ok":true,...}`. Nenhuma mensagem com mais de 24 h dispara.
+- **Deploy (com OK do dono)**: backup → 120 com `psql -1 -v ON_ERROR_STOP=1` (segura antes do build) → build/restart → crontab. Antes e depois: varredura dos embeds + lista de pedidos da oficina (regra da 116/117; a 120 tem uma FK só).
+- **Testes** (banco Docker local; e-mails numa pasta temporária, Expo falso, nada saiu):
+  - tsc do site 0, `checar-traducoes` ok;
+  - novo `scripts/teste-email-nao-lida-oficina.ts` 138/0;
+  - novo `scripts/teste-nao-lida-oficina-banco.ts` 31/0. Cobre: 10 min nada / 16 min 1 e-mail para 2 mensagens / sem ler não repete / leu + nova = 2º; mensagem da dona/mecânico não conta; quem paga com `&pg=`; falha devolve a trava; 30 h nada; cancelado pulado e não volta; contas de teste; redirecionamentos do `/r`; push: mecânico 0, dona 1, mecânico-motorista 1;
+  - regressão: `teste-email-mensagem-oficina` 154/0, `teste-push-canal` ok, `teste-push-oficina` ok, `teste-email-conta-teste` ok.
+- **Não rodado**: e2e com o site no ar (`e2e/email-mensagem-oficina.mjs`), porque esta árvore não tem build.
