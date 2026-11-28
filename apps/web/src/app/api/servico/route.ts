@@ -3,6 +3,7 @@ import { getSessionUserId } from '@/lib/api-auth';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { notifCarroChegou, notifEtapa, notifProntoRetirar } from '@/lib/notif-servico';
 import { entregarServico } from '@/lib/entrega';
+import { avisarCarroProntoPorEmail } from '@/lib/email-carro-pronto';
 import { conflitosNoPosto, postoAtivo } from '@/lib/postos';
 import { diaNaOficina } from '@/lib/fuso';
 import { emTodasAsLinguas } from '@/lib/notif-textos';
@@ -134,10 +135,14 @@ export async function POST(req: NextRequest) {
     if (ultima && ultima.status === status && Date.now() - new Date(ultima.created_at).getTime() < 10 * 60 * 1000) {
       return NextResponse.json({ ok: true, repetida: true });
     }
-    await supabaseAdmin.from('manutencao_etapas').insert({
+    const { data: etapaNova } = await supabaseAdmin.from('manutencao_etapas').insert({
       agenda_id: ev.id, funcionario_id: funcId, status, observacao: typeof observacao === 'string' ? observacao.slice(0, 500) || null : null,
-    });
+    }).select('id').single();
     await historico('etapa', { status });
+    // carro pronto: tambem e-mail ao motorista (dono 29/11), 1 vez por agendamento (lib/email-carro-pronto.ts)
+    if (status === 'concluido' && etapaNova?.id) {
+      await avisarCarroProntoPorEmail(ev.id, etapaNova.id).catch((e) => { console.error('[servico] e-mail pronto', e); return 'falhou'; });
+    }
     const of = (ev as any).oficina;
     await avisarCliente((idioma, carro) => (status === 'concluido'
       ? notifProntoRetirar(idioma, { carro, oficina: of?.nome_fantasia || '', endereco: [of?.endereco, of?.cidade].filter(Boolean).join(', ') })

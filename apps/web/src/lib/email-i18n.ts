@@ -325,6 +325,65 @@ const servicoConcluido: Record<EmailLocale, Dict> = {
   },
 };
 
+// e-mail do CARRO PRONTO ao motorista (dono 29/11: alem do aviso/push, tambem e-mail quando a oficina marca "pronto").
+// Sem promessa de horario nem em nome da oficina: combinar a retirada pela conversa ou telefone (lib/email-carro-pronto.ts).
+const servicoPronto: Record<EmailLocale, Dict> = {
+  pt: {
+    subject: 'Seu veículo está pronto - {oficinaNome}',
+    headerTag: 'Pronto para retirar',
+    greeting: 'Olá <strong>{name}</strong>,',
+    intro: 'A oficina <strong>{oficinaNome}</strong> marcou o seu veículo <strong>{veiculoNome}</strong> como pronto para retirar.',
+    endereco: 'Endereço da oficina: {endereco}',
+    combinar: 'Combine com a oficina, pela conversa ou por telefone, quando vai buscar o carro.',
+    cta: 'Ver o pedido',
+  },
+  en: {
+    subject: 'Your vehicle is ready - {oficinaNome}',
+    headerTag: 'Ready to collect',
+    greeting: 'Hi <strong>{name}</strong>,',
+    intro: '<strong>{oficinaNome}</strong> has marked your vehicle <strong>{veiculoNome}</strong> as ready to collect.',
+    endereco: 'Workshop address: {endereco}',
+    combinar: 'Agree with the workshop, in the chat or by phone, when you will pick up the car.',
+    cta: 'View the request',
+  },
+  et: {
+    subject: 'Sinu sõiduk on valmis - {oficinaNome}',
+    headerTag: 'Valmis äraviimiseks',
+    greeting: 'Tere, <strong>{name}</strong>,',
+    intro: 'Töökoda <strong>{oficinaNome}</strong> märkis sinu sõiduki <strong>{veiculoNome}</strong> äraviimiseks valmis.',
+    endereco: 'Töökoja aadress: {endereco}',
+    combinar: 'Lepi töökojaga vestluses või telefonis kokku, millal auto järele tuled.',
+    cta: 'Vaata päringut',
+  },
+  it: {
+    subject: 'Il tuo veicolo è pronto - {oficinaNome}',
+    headerTag: 'Pronto per il ritiro',
+    greeting: 'Ciao <strong>{name}</strong>,',
+    intro: "<strong>{oficinaNome}</strong> ha segnato il tuo veicolo <strong>{veiculoNome}</strong> come pronto per il ritiro.",
+    endereco: "Indirizzo dell'officina: {endereco}",
+    combinar: "Accordati con l'officina, in chat o al telefono, su quando passerai a prendere l'auto.",
+    cta: 'Vedi la richiesta',
+  },
+  'pt-PT': {
+    subject: 'O seu veículo está pronto - {oficinaNome}',
+    headerTag: 'Pronto para levantar',
+    greeting: 'Olá <strong>{name}</strong>,',
+    intro: 'A oficina <strong>{oficinaNome}</strong> marcou o seu veículo <strong>{veiculoNome}</strong> como pronto para levantar.',
+    endereco: 'Morada da oficina: {endereco}',
+    combinar: 'Combine com a oficina, pela conversa ou por telefone, quando vai buscar o carro.',
+    cta: 'Ver o pedido',
+  },
+  ru: {
+    subject: 'Ваш автомобиль готов - {oficinaNome}',
+    headerTag: 'Готов к выдаче',
+    greeting: 'Здравствуйте, <strong>{name}</strong>!',
+    intro: 'Автосервис <strong>{oficinaNome}</strong> отметил, что ваш автомобиль <strong>{veiculoNome}</strong> готов к выдаче.',
+    endereco: 'Адрес автосервиса: {endereco}',
+    combinar: 'Договоритесь с автосервисом в чате или по телефону, когда вы заберёте автомобиль.',
+    cta: 'Открыть заявку',
+  },
+};
+
 const cotacaoPecaDisponivel: Record<EmailLocale, Dict> = {
   pt: {
     subject: 'Oficina próxima precisa de: {pecaDescricao}',
@@ -932,6 +991,7 @@ const recuperarSenha: Record<EmailLocale, Dict> = {
 };
 
 export const EMAIL_I18N = {
+  servicoPronto,
   recuperarSenha,
   accidentNotification,
   funcionarioNovaSenha,

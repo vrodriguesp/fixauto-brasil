@@ -238,6 +238,57 @@ export function linkDaEntrega(p: { solicitacaoId: string; numero?: number | stri
   return `${siteNoIdioma(p.locale)}/cliente/orcamentos/${p.solicitacaoId}`;
 }
 
+/**
+ * CARRO PRONTO (dono 29/11): e-mail ao motorista quando a oficina marca "pronto", no idioma dele, com o endereco da
+ * oficina e o link neutro bipfix.com/r/<numero> (a pagina do pedido mostra o cartao de retirada). Quem decide se manda
+ * (1 vez por agendamento, nunca a conta de teste) e lib/email-carro-pronto.ts.
+ */
+export async function sendCarroProntoEmail(params: {
+  toEmail: string;
+  toName: string;
+  oficinaNome: string;
+  veiculoNome: string;
+  endereco: string;
+  solicitacaoId: string;
+  numero?: number | string | null;
+  locale?: string | null;
+}) {
+  if (!podeEnviar) return { success: false, error: 'Email service not configured' };
+  const s = EMAIL_I18N.servicoPronto[resolveEmailLocale(params.locale)];
+  const url = linkDaEntrega({ solicitacaoId: params.solicitacaoId, numero: params.numero, locale: params.locale || undefined });
+  try {
+    await sendOrThrow({
+      from: FROM_EMAIL,
+      to: params.toEmail,
+      subject: fmt(s.subject, { oficinaNome: params.oficinaNome }),
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <div style="background: #16a34a; color: white; padding: 24px; border-radius: 12px 12px 0 0;">
+            <h1 style="margin: 0; font-size: 24px;">BipFix</h1>
+            <p style="margin: 8px 0 0; opacity: 0.9;">${s.headerTag}</p>
+          </div>
+          <div style="background: white; padding: 24px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 12px 12px;">
+            <p>${fmt(s.greeting, { name: escapeHtml(params.toName) })}</p>
+            <p>${fmt(s.intro, { veiculoNome: escapeHtml(params.veiculoNome), oficinaNome: escapeHtml(params.oficinaNome) })}</p>
+            ${params.endereco ? `<p>${fmt(s.endereco, { endereco: escapeHtml(params.endereco) })}</p>` : ''}
+            <p>${s.combinar}</p>
+            <p style="margin-top: 24px;">
+              <a href="${url}"
+                 style="display: inline-block; background: #16a34a; color: white; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: bold;">
+                ${s.cta}
+              </a>
+            </p>
+          </div>
+        </div>
+      `,
+    });
+    return { success: true };
+  } catch (err) {
+    console.error('[Notifications] Email error:', err);
+    return { success: false, error: (err as Error).message };
+  }
+}
+
 export async function sendServicoConcluidoEmail(params: {
   toEmail: string;
   toName: string;
