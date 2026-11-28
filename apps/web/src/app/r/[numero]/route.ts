@@ -39,6 +39,12 @@ export async function GET(req: NextRequest, { params }: { params: { numero: stri
   }
   // &p=1: aviso de pedido de novas datas (079) -> pagina do pedido da oficina (cartao para responder)
   if (oficina && req.nextUrl.searchParams.get('p')) return NextResponse.redirect(urlNoIdioma(oficina, `/oficina/pedidos/${sol.id}`), 302);
+  // &m=1: e-mail "mensagem do cliente sem ler" (28/11, migracao 120) -> o chat da oficina neste pedido (exige o login;
+  // a RLS so mostra a conversa a quem participa); &pg=<uuid> = a conversa com quem paga o reparo (acidente)
+  if (oficina && req.nextUrl.searchParams.get('m') === '1') {
+    const pg = req.nextUrl.searchParams.get('pg') || '';
+    return NextResponse.redirect(urlNoIdioma(oficina, `/oficina/mensagens/${sol.id}${UUID.test(pg) ? `?pagador=${pg.toLowerCase()}` : ''}`), 302);
+  }
   // sem token: pede login; ?n= leva o numero do pedido para a caixa "modo oficina" do login
   if (oficina) return NextResponse.redirect(`${urlNoIdioma(oficina, `/oficina/enviar-orcamento/${sol.id}`)}?n=${numero}`, 302);
   // ?l=<idioma>: e-mail de orcamento para quem nao e o dono do pedido (outro motorista do acidente)
