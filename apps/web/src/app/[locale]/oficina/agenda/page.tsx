@@ -66,7 +66,7 @@ export default function AgendaPage() {
   const { eventos, add: addEvento, update: updateEvento, remove: removeEvento, refresh } = useAgenda();
   const { refresh: refreshSolicitacoes } = useSolicitacoes();
   const { oficina, funcionario, user } = useAuth();
-  const naoConfirmadas = useDatasNaoConfirmadas(oficina?.id, eventos);
+  const naoConfirmadas = useDatasNaoConfirmadas(oficina?.id, eventos, (oficina as any)?.pais);
   const isMecanico = funcionario?.cargo === 'mecanico';
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showForm, setShowForm] = useState(false);

@@ -7,7 +7,7 @@ import { fusoDoPais } from '@/lib/fuso';
 import { INTL_LOCALE } from '@/lib/utils';
 import { Link } from '@/i18n/navigation';
 import AcoesAgendamento from './AcoesAgendamento';
-import { textoDaAgenda, formatarJanela, diaDoCalendario, minutosDe, hhmm, JANELA_MIN } from '@/lib/turnos';
+import { textoDaAgenda, formatarJanela, diaDoCalendario, minutosDe, hhmm, JANELA_MIN, propostaDataVencida } from '@/lib/turnos';
 import SemQuebra from '@/components/ui/SemQuebra';
 
 // Resumo do agendamento na tela do pedido da oficina: quando o cliente aceitou, quando o
@@ -59,11 +59,13 @@ export default function ResumoAgendamento({ solicitacaoId, oficinaId, pais }: { 
   const dia = (iso: string) => new Date(iso).toLocaleDateString(loc, { timeZone: fuso, weekday: 'short', day: 'numeric', month: 'short' });
   const prev = ag.data_fim_prevista || ag.data_fim;
   const antesDaChegada = ag.status === 'agendado' && !ag.checkin_em;
-  const pendente = rev?.status === 'pendente' ? rev : null;
+  // proposta cujo inicio ja passou: nao espera mais o cliente (28/11, pedido 100143) - a oficina propoe outra
+  const passou = antesDaChegada && rev?.status === 'pendente' && propostaDataVencida(rev, pais);
+  const pendente = rev?.status === 'pendente' && !passou ? rev : null;
   // "o cliente manteve" so vale se nao houve mudanca de data depois da decisao dele
   const manteve = antesDaChegada && rev?.status === 'recusada' && !!rev.decidido_em && (!mudanca || new Date(mudanca.created_at) < new Date(rev.decidido_em));
   const contestou = antesDaChegada && !!pendente?.contestada_em;
-  const proximoPasso = antesDaChegada && (manteve || contestou || !!pendente);
+  const proximoPasso = antesDaChegada && (manteve || contestou || !!pendente || passou);
 
   return (
     <div className="card border-2 border-emerald-200 bg-emerald-50/40" data-testid="resumo-agendamento">
@@ -93,6 +95,7 @@ export default function ResumoAgendamento({ solicitacaoId, oficinaId, pais }: { 
           {contestou ? tMud('clienteContestou') : <SemQuebra>{t('propostaPendente', { quando: `${diaDoCalendario(pendente.nova_data_checkin, loc)}${pendente.nova_hora ? `, ${formatarJanela({ inicio: pendente.nova_hora.slice(0, 5), fim: pendente.nova_hora_fim ? pendente.nova_hora_fim.slice(0, 5) : hhmm((minutosDe(pendente.nova_hora) ?? 0) + JANELA_MIN) })}` : ''}` })}</SemQuebra>}
         </p>
       )}
+      {passou && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900" role="status" data-testid="resumo-proposta-passou">{tMud('propostaPassou')}</p>}
       {manteve && <p className="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-2 text-sm text-blue-900" role="status" data-testid="resumo-manteve">{tMud('clienteManteve')}</p>}
       {aviso && <p role="status" className="mt-3 rounded-lg bg-green-50 p-2 text-sm text-green-800">{aviso}</p>}
       {proximoPasso && !aviso && (

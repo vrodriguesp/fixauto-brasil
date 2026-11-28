@@ -1378,7 +1378,8 @@
     "cancelarAgendamentoOficina": "Cancelar marcação",
     "limparData": "Limpar",
     "erroSemNovaData": "Escolha o novo dia e horário.",
-    "vemNaJanela": "Chegue dentro do horário escolhido. Se precisar de uma hora exata, combine-a com a oficina no chat."
+    "vemNaJanela": "Chegue dentro do horário escolhido. Se precisar de uma hora exata, combine-a com a oficina no chat.",
+    "propostaPassou": "A data proposta já passou sem resposta do cliente. Proponha outra data."
   },
   "pecas": {
     "tipo": "Para que é a peça?",

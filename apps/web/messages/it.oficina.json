@@ -1543,7 +1543,8 @@
     "hoje": "oggi",
     "diaIndisponivel": "non disponibile",
     "proximoAberto": "prossimo giorno di apertura",
-    "diaPreferido": "va bene al cliente"
+    "diaPreferido": "va bene al cliente",
+    "legendaPreferido": "Giorni che vanno bene al cliente"
   },
   "conviteRecepcao": {
     "titulo": "Novità: orari di accettazione auto",

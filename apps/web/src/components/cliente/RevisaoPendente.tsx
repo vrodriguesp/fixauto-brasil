@@ -9,7 +9,7 @@ import { currencyForCountry } from '@/lib/currency';
 import { textoErroApi } from '@/lib/erro-api';
 import { fusoDoPais } from '@/lib/fuso';
 import { Link } from '@/i18n/navigation';
-import { formatarJanela, minutosDe, hhmm, JANELA_MIN, LEGADO, partesDaAgenda } from '@/lib/turnos';
+import { formatarJanela, minutosDe, hhmm, JANELA_MIN, LEGADO, partesDaAgenda, propostaDataVencida } from '@/lib/turnos';
 
 // dia + janela; a janela nunca quebra no meio ("08:00–" / "10:00" - QA D13)
 const DiaJanela = ({ dia, janela }: { dia: string; janela: string }) => <>{dia}, <span className="whitespace-nowrap">{janela}</span></>;
@@ -109,6 +109,8 @@ export default function RevisaoPendente({ solicitacaoId, aoDecidir }: { solicita
     );
   }
   if (!rev) return null;
+  // proposta de data cujo inicio ja passou: nada a decidir (o servidor recusaria - HORARIO_VENCIDO; 28/11)
+  if (rev.tipo === 'data' && propostaDataVencida(rev, rev.oficina?.pais)) return null;
   const chave = (d: string) => (d || '').trim().toLowerCase();
   const moeda = currencyForCountry(rev.oficina?.pais);
   const fmt = (v: number) => formatCurrency(Number(v), moeda, locale);

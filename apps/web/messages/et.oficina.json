@@ -1543,7 +1543,8 @@
     "hoje": "täna",
     "diaIndisponivel": "ei saa valida",
     "proximoAberto": "järgmine lahtiolekupäev",
-    "diaPreferido": "sobib kliendile"
+    "diaPreferido": "sobib kliendile",
+    "legendaPreferido": "Päevad, mis sobivad kliendile"
   },
   "conviteRecepcao": {
     "titulo": "Uus: autode vastuvõtu ajad",

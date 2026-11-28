@@ -1378,7 +1378,8 @@
     "cancelarAgendamentoOficina": "Tühista broneering",
     "limparData": "Tühjenda",
     "erroSemNovaData": "Vali uus päev ja aeg.",
-    "vemNaJanela": "Tule valitud aja sees. Kui vajad kindlat kellaaega, lepi see töökojaga vestluses kokku."
+    "vemNaJanela": "Tule valitud aja sees. Kui vajad kindlat kellaaega, lepi see töökojaga vestluses kokku.",
+    "propostaPassou": "Pakutud aeg on möödas ja klient ei vastanud. Paku uus aeg."
   },
   "pecas": {
     "tipo": "Milleks varuosa on?",

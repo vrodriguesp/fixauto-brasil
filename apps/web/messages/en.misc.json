@@ -1378,7 +1378,8 @@
     "cancelarAgendamentoOficina": "Cancel booking",
     "limparData": "Clear",
     "erroSemNovaData": "Choose the new day and time.",
-    "vemNaJanela": "Please arrive within the chosen time range. If you need an exact time, agree it with the repair shop in the chat."
+    "vemNaJanela": "Please arrive within the chosen time range. If you need an exact time, agree it with the repair shop in the chat.",
+    "propostaPassou": "The proposed date has passed without an answer from the customer. Propose another date."
   },
   "pecas": {
     "tipo": "What is the part for?",

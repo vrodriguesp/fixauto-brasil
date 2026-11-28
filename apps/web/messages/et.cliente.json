@@ -37,7 +37,9 @@
     "badgeAcidente": "Avarii",
     "acidenteSemCarro": "Avarii",
     "pedidoSemCarro": "Hinnapäring",
-    "aguardandoOrcamentos": "Ootab töökodade hinnapakkumisi"
+    "aguardandoOrcamentos": "Ootab töökodade hinnapakkumisi",
+    "limparAvisos": "Peida kõik",
+    "dispensarAviso": "Peida teade"
   },
   "clienteVeiculos": {
     "loading": "Laadin...",

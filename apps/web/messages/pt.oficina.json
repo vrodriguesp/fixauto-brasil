@@ -1543,7 +1543,8 @@
     "hoje": "hoje",
     "diaIndisponivel": "indisponível",
     "proximoAberto": "próximo dia aberto",
-    "diaPreferido": "serve ao cliente"
+    "diaPreferido": "serve ao cliente",
+    "legendaPreferido": "Dias que servem ao cliente"
   },
   "conviteRecepcao": {
     "titulo": "Novo: horário de recepção de carros",

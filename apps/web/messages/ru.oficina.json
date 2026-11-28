@@ -1543,7 +1543,8 @@
     "hoje": "сегодня",
     "diaIndisponivel": "недоступно",
     "proximoAberto": "ближайший рабочий день",
-    "diaPreferido": "удобно клиенту"
+    "diaPreferido": "удобно клиенту",
+    "legendaPreferido": "Дни, удобные клиенту"
   },
   "conviteRecepcao": {
     "titulo": "Новое: время приёма автомобилей",

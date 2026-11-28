@@ -48,7 +48,7 @@ export default function HojePage() {
   const fuso = fusoDoPais(pais);
   const { eventos, refresh } = useAgenda();
   const tMud = useTranslations('agendaMudanca');
-  const naoConfirmadas = useDatasNaoConfirmadas(oficina?.id, eventos);
+  const naoConfirmadas = useDatasNaoConfirmadas(oficina?.id, eventos, (oficina as any)?.pais);
   const { solicitacoes } = useSolicitacoes({ nearby: true });
   const ehMecanico = funcionario?.cargo === 'mecanico';
   const ehDono = !!oficina && !ehMecanico;

@@ -7,7 +7,9 @@ import type { Solicitacao } from '@fixauto/shared';
 import { completarClientesEContato, comEnderecoPrivado } from '@/lib/resumo-clientes';
 import { oficinaVePedido } from '@/lib/caixa-pedidos';
 
-export function useSolicitacoes(filter?: { status?: string; nearby?: boolean }) {
+// id: so este pedido (pagina do orcamento, 28/11 - antes lia a lista inteira com fotos e orcamentos e mostrava
+// "nao encontrada" enquanto ela carregava)
+export function useSolicitacoes(filter?: { status?: string; nearby?: boolean; id?: string }) {
   const { user, oficina } = useAuth();
   const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,6 +46,7 @@ export function useSolicitacoes(filter?: { status?: string; nearby?: boolean }) 
     if (filter?.status && filter.status !== 'todos') {
       query = query.eq('status', filter.status);
     }
+    if (filter?.id) query = query.eq('id', filter.id);
 
     const { data, error: fetchError } = await query;
 
@@ -64,7 +67,7 @@ export function useSolicitacoes(filter?: { status?: string; nearby?: boolean }) 
           )
         `)
         .order('created_at', { ascending: false })
-        .eq('cliente_id', user.id);
+        .eq(filter?.id ? 'id' : 'cliente_id', filter?.id || user.id);
       setSolicitacoes((fallbackData as Solicitacao[]) || []);
       setLoading(false);
       return;
@@ -86,7 +89,7 @@ export function useSolicitacoes(filter?: { status?: string; nearby?: boolean }) 
 
     setSolicitacoes(results);
     setLoading(false);
-  }, [user, oficina, filter?.status, filter?.nearby]);
+  }, [user, oficina, filter?.status, filter?.nearby, filter?.id]);
 
   useEffect(() => { fetch(); }, [fetch]);
 

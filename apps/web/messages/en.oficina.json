@@ -1543,7 +1543,8 @@
     "hoje": "today",
     "diaIndisponivel": "not available",
     "proximoAberto": "next open day",
-    "diaPreferido": "suits the customer"
+    "diaPreferido": "suits the customer",
+    "legendaPreferido": "Days that suit the customer"
   },
   "conviteRecepcao": {
     "titulo": "New: car reception hours",

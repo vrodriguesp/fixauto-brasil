@@ -37,7 +37,9 @@
     "badgeAcidente": "Accident",
     "acidenteSemCarro": "Accident",
     "pedidoSemCarro": "Quote request",
-    "aguardandoOrcamentos": "Waiting for quotes from repair shops"
+    "aguardandoOrcamentos": "Waiting for quotes from repair shops",
+    "limparAvisos": "Clear all",
+    "dispensarAviso": "Dismiss notification"
   },
   "clienteVeiculos": {
     "loading": "Loading...",

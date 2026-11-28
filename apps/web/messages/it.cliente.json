@@ -37,7 +37,9 @@
     "badgeAcidente": "Incidente",
     "acidenteSemCarro": "Incidente",
     "pedidoSemCarro": "Richiesta di preventivo",
-    "aguardandoOrcamentos": "In attesa dei preventivi delle officine"
+    "aguardandoOrcamentos": "In attesa dei preventivi delle officine",
+    "limparAvisos": "Nascondi tutti",
+    "dispensarAviso": "Nascondi avviso"
   },
   "clienteVeiculos": {
     "loading": "Caricamento...",

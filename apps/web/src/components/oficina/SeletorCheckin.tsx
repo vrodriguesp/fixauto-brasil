@@ -167,6 +167,12 @@ export default function SeletorCheckin({
               {t('legenda')}{' '}
               <Link href="/oficina/perfil#horario-funcionamento" target="_blank" rel="noopener" className="font-medium text-primary-700 underline" data-testid={`${testid}-link-perfil`}>{t('linkPerfil')} ↗</Link>
             </p>
+            {/* legenda do ponto azul (114): dias que servem ao motorista (28/11; o app usa a mesma) */}
+            {!!diasPreferidos?.length && (
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-gray-600" data-testid={`${testid}-legenda-preferido`}>
+                <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-sky-500" /> {t('legendaPreferido')}
+              </p>
+            )}
 
             {dia && (
               <div className="mt-4 border-t border-gray-100 pt-3" data-testid={`${testid}-faixas`}>

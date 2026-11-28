@@ -232,21 +232,29 @@ export async function decidirMudanca(rev: any, decisao: 'aprovar' | 'manter' | '
   return res(200, { ok: true, status: 'cancelada', orcamentosDeVolta: c.orcamentosDeVolta });
 }
 
-/** Lembretes (de hora em hora): cliente sem responder ha 24 h; vespera da data marcada sem resposta. */
+/** Lembretes (de hora em hora): cliente sem responder ha 24 h; vespera da data marcada sem resposta.
+ *  28/11 (pedido 100143): proposta cujo inicio ja passou (ou sem agendamento aberto - o carro ja chegou / foi
+ *  cancelado) vira "cancelada": a oficina deixa de ficar presa em "aguardando o cliente" e pode propor outra.
+ *  O cliente nunca e avisado disso (ja nao ha o que decidir); as telas mostram "a data proposta passou". */
 export async function lembretesMudanca() {
   const { data: pend } = await supabaseAdmin.from('orcamento_revisoes')
     .select('id, created_at, solicitacao_id, oficina_id, orcamento_id, nova_data_checkin, nova_hora, nova_hora_fim, novo_turno, lembrete_cliente_em, vespera_avisado_em')
     .eq('tipo', 'data').eq('status', 'pendente').limit(500);
-  let lembretes = 0, vesperas = 0;
+  let lembretes = 0, vesperas = 0, vencidas = 0;
+  const vencer = async (id: string) => {
+    const { data } = await supabaseAdmin.from('orcamento_revisoes').update({ status: 'cancelada' }).eq('id', id).eq('status', 'pendente').select('id');
+    if (data?.length) vencidas++;
+  };
   for (const r of pend || []) {
     const { data: ag } = await supabaseAdmin.from('agenda').select(SEL_AG).eq('solicitacao_id', r.solicitacao_id).eq('oficina_id', r.oficina_id).eq('status', 'agendado').maybeSingle();
-    if (!ag) continue;
+    if (!ag) { await vencer(r.id); continue; }
     const of = (ag as any).oficina; const fuso = fusoDoPais(of?.pais);
     const ped = await dadosPedido(r.solicitacao_id);
     const dados = { solicitacao_id: r.solicitacao_id, orcamento_id: r.orcamento_id, revisao_id: r.id };
     const jr = janelaDaRevisao(r);
     const proposto = horaLocalEmUtc(r.nova_data_checkin, jr.inicio, of?.pais);
     const propostoAte = horaLocalEmUtc(r.nova_data_checkin, jr.fim, of?.pais);
+    if (Date.parse(proposto) < Date.now()) { await vencer(r.id); continue; }
     if (!r.lembrete_cliente_em && Date.now() - new Date(r.created_at).getTime() > 24 * 3600e3) {
       await notificar(ped.clienteId, 'revisao_orcamento', ped.idiomaCli, (l) => { const m = textosMudanca(l); return { titulo: m.lembreteTitulo, mensagem: preencher(m.lembreteMsg, { oficina: of?.nome_fantasia || '', quando: dataJanela(proposto, propostoAte, l, fuso) }) }; }, dados);
       await supabaseAdmin.from('orcamento_revisoes').update({ lembrete_cliente_em: new Date().toISOString() }).eq('id', r.id);
@@ -260,5 +268,5 @@ export async function lembretesMudanca() {
       vesperas++;
     }
   }
-  return { lembretes, vesperas };
+  return { lembretes, vesperas, vencidas };
 }

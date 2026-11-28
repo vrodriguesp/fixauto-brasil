@@ -37,7 +37,9 @@
     "badgeAcidente": "Acidente",
     "acidenteSemCarro": "Acidente",
     "pedidoSemCarro": "Pedido de orçamento",
-    "aguardandoOrcamentos": "Esperando orçamentos das oficinas"
+    "aguardandoOrcamentos": "Esperando orçamentos das oficinas",
+    "limparAvisos": "Limpar todos",
+    "dispensarAviso": "Dispensar aviso"
   },
   "clienteVeiculos": {
     "loading": "Carregando...",

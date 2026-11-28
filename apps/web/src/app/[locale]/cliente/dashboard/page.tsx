@@ -29,7 +29,7 @@ export default function ClienteDashboard() {
   const locale = useLocale();
   const { user } = useAuth();
   const { solicitacoes } = useSolicitacoes();
-  const { notificacoes: allNotificacoes, markAsRead } = useNotificacoes();
+  const { notificacoes: allNotificacoes, markAsRead, markAllRead } = useNotificacoes();
   const { veiculos } = useVeiculos();
 
   const notificacoes = allNotificacoes.filter((n) => !n.lida);
@@ -94,11 +94,17 @@ export default function ClienteDashboard() {
               </span>
               {t('unreadNotifications', { count: notificacoes.length })}
             </h2>
-            {notificacoes.length > 3 && (
-              <Link href="/cliente/notificacoes" className="text-xs text-primary-600 hover:text-primary-700 font-medium">
-                {t('viewAll', { count: notificacoes.length })}
-              </Link>
-            )}
+            <div className="flex items-center gap-3">
+              {notificacoes.length > 3 && (
+                <Link href="/cliente/notificacoes" className="text-xs text-primary-600 hover:text-primary-700 font-medium">
+                  {t('viewAll', { count: notificacoes.length })}
+                </Link>
+              )}
+              {/* X em cada aviso + "Limpar todos": so marca como lido, sem abrir (teste do dono 28/11, ponto 8) */}
+              <button type="button" onClick={() => markAllRead()} className="min-h-[32px] text-xs font-medium text-primary-600 hover:text-primary-700 hover:underline" data-testid="avisos-limpar-todos">
+                {t('limparAvisos')}
+              </button>
+            </div>
           </div>
           <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
             {topNotificacoes.map((n) => {
@@ -106,11 +112,15 @@ export default function ClienteDashboard() {
               const isServicoConcluido = n.tipo === 'servico_concluido';
 
               return (
+                <div key={n.id} className="relative flex-shrink-0" data-testid="aviso-inicio">
+                <button type="button" onClick={() => markAsRead(n.id)} aria-label={t('dispensarAviso')} title={t('dispensarAviso')} data-testid="aviso-dispensar"
+                  className="absolute right-1 top-1 z-10 flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-800">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
                 <Link
-                  key={n.id}
                   href={href}
                   onClick={() => markAsRead(n.id)}
-                  className={`flex-shrink-0 w-72 sm:w-80 rounded-xl p-4 border-2 block hover:shadow-md transition-all ${
+                  className={`w-72 sm:w-80 rounded-xl p-4 pr-10 border-2 block hover:shadow-md transition-all ${
                     isServicoConcluido
                       ? 'bg-gradient-to-r from-yellow-50 to-green-50 border-yellow-300'
                       : 'bg-white border-primary-200 hover:border-primary-300'
@@ -131,6 +141,7 @@ export default function ClienteDashboard() {
                     <p className="text-xs text-primary-600 mt-2 font-medium">{t('viewDetails')}</p>
                   )}
                 </Link>
+                </div>
               );
             })}
           </div>

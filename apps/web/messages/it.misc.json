@@ -1378,7 +1378,8 @@
     "cancelarAgendamentoOficina": "Annulla prenotazione",
     "limparData": "Cancella",
     "erroSemNovaData": "Scegli il nuovo giorno e orario.",
-    "vemNaJanela": "Arriva entro la fascia oraria scelta. Se ti serve un orario preciso, concordalo con l’officina nella chat."
+    "vemNaJanela": "Arriva entro la fascia oraria scelta. Se ti serve un orario preciso, concordalo con l’officina nella chat.",
+    "propostaPassou": "La data proposta è passata senza risposta del cliente. Proponi un'altra data."
   },
   "pecas": {
     "tipo": "Per cosa serve il ricambio?",

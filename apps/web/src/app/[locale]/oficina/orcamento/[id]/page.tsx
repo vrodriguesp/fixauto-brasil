@@ -21,7 +21,7 @@ import { useTopoAoMudar } from '@/hooks/use-topo-ao-mudar';
 import { useMostrarAlerta, rolarAteAqui } from '@/hooks/use-mostrar-alerta';
 import { textoErroApi } from '@/lib/erro-api';
 import { useEstadoQueVolta, useValorQueVolta } from '@/hooks/use-estado-que-volta';
-import { hojeLocal, janelaAindaVale, conflitoHorario, janelaDoSlot, turnoDaJanela, erroValidade, maiorData, validadeSugerida, diaDoCalendario, formatarJanela, somarDias, VALIDADE_FOLGA_DIAS, type HorarioSemana, type ContextoOficina } from '@/lib/turnos';
+import { hojeLocal, janelaAindaVale, conflitoHorario, janelaDoSlot, turnoDaJanela, erroValidade, maiorData, validadeSugerida, diaDoCalendario, formatarJanela, somarDias, propostaDataVencida, VALIDADE_FOLGA_DIAS, type HorarioSemana, type ContextoOficina } from '@/lib/turnos';
 import SemQuebra from '@/components/ui/SemQuebra';
 import { gravarEstadoUi, veioDeTrocaDeIdioma } from '@/lib/rascunho-troca-idioma';
 import { LinkHorarioPerfil } from '@/components/oficina/AvisoHorarioSlot';
@@ -57,7 +57,8 @@ export default function EnviarOrcamentoPage() {
   const locale = useLocale();
   const params = useParams();
   const router = useRouter();
-  const { solicitacoes } = useSolicitacoes();
+  // so este pedido (28/11, pedido 100143): a lista inteira demorava e a pagina mostrava "nao encontrada" enquanto carregava
+  const { solicitacoes, loading: carregandoPedido } = useSolicitacoes({ id: String(params.id || '') });
   const { create: createOrcamento, update: updateOrcamento } = useOrcamentos();
   const { oficina } = useAuth();
   const moeda = currencyForCountry(oficina?.pais);
@@ -94,6 +95,8 @@ export default function EnviarOrcamentoPage() {
   useTopoAoMudar(oQueMudar);
   const motivoRef = useRef<HTMLTextAreaElement>(null);
   const [revisaoPendente, setRevisaoPendente] = useState<{ valor_novo: number; created_at: string; tipo?: string; nova_data_checkin?: string | null; novo_turno?: string | null; nova_hora?: string | null; nova_hora_fim?: string | null } | null>(null);
+  // proposta de data cujo inicio ja passou sem resposta (28/11, pedido 100143): nao prende a oficina em "aguardando"
+  const [propostaPassou, setPropostaPassou] = useState(false);
   const [erroRevisao, setErroRevisao] = useState('');
   // conta as tentativas: o mesmo erro duas vezes seguidas tambem leva a tela ao campo
   const [tentativaRevisao, setTentativaRevisao] = useState(0);
@@ -110,14 +113,17 @@ export default function EnviarOrcamentoPage() {
     const ler = () => supabase.from('orcamento_revisoes').select('valor_novo, created_at, tipo, nova_data_checkin, novo_turno, nova_hora, nova_hora_fim').eq('orcamento_id', existingQuote.id).eq('status', 'pendente').maybeSingle()
       .then(({ data }) => {
         if (!vivo) return;
-        if (tinhaPendente.current && !data) setClienteRespondeu(true);
-        tinhaPendente.current = !!data;
-        setRevisaoPendente((data as any) || null);
+        const vencida = (data as any)?.tipo === 'data' && propostaDataVencida(data as any, (oficina as any)?.pais);
+        setPropostaPassou(vencida);
+        const valendo = vencida ? null : data;
+        if (tinhaPendente.current && !valendo && !vencida) setClienteRespondeu(true);
+        tinhaPendente.current = !!valendo;
+        setRevisaoPendente((valendo as any) || null);
       });
     ler();
     const tmr = setInterval(ler, 15000);
     return () => { vivo = false; clearInterval(tmr); };
-  }, [modoRevisaoAceito, existingQuote?.id]);
+  }, [modoRevisaoAceito, existingQuote?.id, (oficina as any)?.pais]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [itens, setItens] = useState<ItemForm[]>([
     { descricao: '', tipo: 'mao_de_obra', valor_unitario: 0, quantidade: 1 },
@@ -526,6 +532,14 @@ ${d.observacoes}` : d.observacoes));
   // em "Cancelar"): os 3 passos obrigatorios numerados nos cartoes e resumidos no alto; o resto e opcional
   const mostraDatas = !modoRevisaoAceito && solicitacao?.status !== 'em_andamento';
 
+  if (!solicitacao && carregandoPedido) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-20 flex justify-center" data-testid="orcamento-carregando" role="status" aria-busy="true">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" />
+      </div>
+    );
+  }
+
   if (!solicitacao) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
@@ -624,6 +638,9 @@ ${d.observacoes}` : d.observacoes));
       )}
       {modoRevisaoAceito && temAgenda === null && (
         <div className="mt-6 flex justify-center" role="status"><div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary-600" /></div>
+      )}
+      {modoRevisaoAceito && propostaPassou && oQueMudar !== 'valor' && (
+        <p role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" data-testid="proposta-passou">{tMud('propostaPassou')}</p>
       )}
       {modoRevisaoAceito && temAgenda && oQueMudar === null && (
         <section className="mb-6 mt-4" data-testid="escolha-mudanca" aria-labelledby="escolha-titulo">

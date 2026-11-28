@@ -37,7 +37,9 @@
     "badgeAcidente": "ДТП",
     "acidenteSemCarro": "ДТП",
     "pedidoSemCarro": "Запрос сметы",
-    "aguardandoOrcamentos": "Ожидаем сметы от автосервисов"
+    "aguardandoOrcamentos": "Ожидаем сметы от автосервисов",
+    "limparAvisos": "Скрыть все",
+    "dispensarAviso": "Скрыть уведомление"
   },
   "clienteVeiculos": {
     "loading": "Загрузка...",
