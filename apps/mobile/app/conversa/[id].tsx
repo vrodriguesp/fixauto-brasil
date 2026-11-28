@@ -17,6 +17,7 @@ import { useAudioRecorder, useAudioRecorderState, RecordingPresets, requestRecor
 import AudioMensagem from '../../components/AudioMensagem';
 import { useAvisos } from '../../lib/avisos';
 import { useTraducoes, AvisoTraducao } from '../../lib/traducao';
+import { perguntasParaChat } from '../../lib/ia';
 
 // mensagem da outra pessoa na lingua de quem le (a propria fica como escrita)
 function TextoMensagem({ texto, minha }: { texto: string; minha: boolean }) {
@@ -40,6 +41,7 @@ interface Mensagem {
   audio_url?: string | null;
   audio_duracao_segundos?: number | null;
   transcricao?: string | null;
+  transcricao_status?: string | null;
   lida: boolean;
   created_at: string;
 }
@@ -115,6 +117,23 @@ export default function ConversaScreen() {
       setLoading(false);
     })();
   }, [id, oficinaId, pagadorId]);
+
+  // perguntas sugeridas pela IA (28/11, = chat da oficina no site): so para a oficina e so antes do 1o orcamento dela;
+  // tocar poe a pergunta na caixa (a oficina edita e envia), o x esconde
+  const [perguntasIA, setPerguntasIA] = useState<string[]>([]);
+  const [verPerguntas, setVerPerguntas] = useState(true);
+  const perguntasTr = useTraducoes(perguntasIA, false, perguntasIA.length > 0).textos;
+  useEffect(() => {
+    if (!souOficina || !id || !oficinaId) return;
+    let vivo = true;
+    (async () => {
+      const { data: orc } = await supabase.from('orcamentos').select('id').eq('solicitacao_id', id).eq('oficina_id', oficinaId).limit(1);
+      if (!vivo || (orc || []).length) return;
+      const { data: a } = await supabase.from('analise_dano').select('raw_response').eq('solicitacao_id', id).maybeSingle();
+      if (vivo) setPerguntasIA(perguntasParaChat((a as any)?.raw_response, false));
+    })();
+    return () => { vivo = false; };
+  }, [souOficina, id, oficinaId]);
 
   useEffect(() => {
     if (!souOficina || !id) return;
@@ -348,7 +367,7 @@ export default function ConversaScreen() {
           return (
             <View className={`max-w-[80%] rounded-2xl px-4 py-2 mb-2 ${minha ? 'self-end bg-primary-600' : 'self-start bg-white border border-gray-200'}`}>
               {item.tipo === 'audio' && item.audio_url ? (
-                <AudioMensagem url={item.audio_url} duracao={item.audio_duracao_segundos} transcricao={item.transcricao} minha={minha} />
+                <AudioMensagem url={item.audio_url} duracao={item.audio_duracao_segundos} transcricao={item.transcricao} transcricaoStatus={item.transcricao_status} mensagemId={item.id} minha={minha} />
               ) : (
                 <TextoMensagem texto={item.texto} minha={minha} />
               )}
@@ -356,6 +375,24 @@ export default function ConversaScreen() {
           );
         }}
       />
+      {perguntasIA.length > 0 && verPerguntas && !fechada && !gravando ? (
+        <View className="bg-indigo-50 border-t border-indigo-200 px-4 py-2" testID="perguntas-ia">
+          <View className="flex-row items-center justify-between mb-1">
+            <Text className="text-xs font-semibold text-indigo-700 flex-1">{t('iaApp.msg_perguntasSugeridasIA')}</Text>
+            <Pressable onPress={() => setVerPerguntas(false)} accessibilityRole="button" accessibilityLabel={t('common.fechar')} hitSlop={10} testID="perguntas-ia-fechar">
+              <Ionicons name="close" size={18} color="#6366f1" />
+            </Pressable>
+          </View>
+          <View className="flex-row flex-wrap gap-1.5">
+            {perguntasTr.map((p, i) => (
+              <Pressable key={i} onPress={() => { setTexto(p); setVerPerguntas(false); caixaRef.current?.focus(); }} accessibilityRole="button" testID={`pergunta-ia-${i}`}
+                className="bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5">
+                <Text className="text-xs text-indigo-800">{p}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
       {abertaAte && !fechada ? <Text className="px-4 py-2 bg-gray-100 border-t border-gray-200 text-gray-600 text-xs" testID="conversa-aberta-ate">{t('mensagens.abertaAte', { data: formatDate(abertaAte, i18n.language) })}</Text> : null}
       {fechada ? (
         <Text className="px-4 py-4 bg-gray-100 border-t border-gray-200 text-gray-600 text-sm" testID="conversa-encerrada">{t('garantia.conversaEncerrada')}</Text>

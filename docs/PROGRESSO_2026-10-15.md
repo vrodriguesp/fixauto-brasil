@@ -2057,3 +2057,26 @@ Escopo ampliado pelo dono: as duas partes completas, iguais à v3 do site, com f
 - **Não verificado**:
   - a tela do app (sem emulador; não há export web desta árvore para o e2e parte B);
   - o "carro pronto" com som num aparelho de verdade.
+
+### 28/11 — Botões de IA no app (dono, e-mail 28/11: "O botão do IA não tinha no app… Isto tem que ter!") — branch `app-ia` (de `app-ciclo`), local, sem deploy/OTA
+- **IA que existe no site** (todas pelo Gemini, com a fila de modelos de `lib/gemini.ts` — plano grátis):
+  1. **Análise IA do pedido** (`/api/analisar-dano`, `components/ui/DamageAnalysis.tsx`): botão "Analisar com IA" na tela do pedido da OFICINA (`oficina/pedidos/[id]`). Lê descrição + fotos; estimativa aproximada (peças, mão de obra, horas), observações, perguntas para o cliente, peças, checklist, confiança. Guardada uma vez por pedido; refeita só se o pedido mudou. 20/h por pessoa.
+  2. **Resumo da análise no formulário do orçamento** (`oficina/orcamento/[id]`, bloco "Análise IA").
+  3. **Leitura do orçamento feito em outro sistema** (`/api/ler-orcamento`, mesmo formulário): foto ou PDF → itens, prazo, garantia, observações. 20/h, 10 MB.
+  4. **Perguntas sugeridas pela IA no chat da oficina** (`oficina/mensagens/[id]`), só antes do 1º orçamento; tocar põe na caixa.
+  5. **Transcrição do áudio** do chat (`/api/transcrever-audio`, `AudioMessage.tsx`): motorista E oficina. 30/h.
+  6. Sem botão (automático, não muda nada para o app): tradução da descrição da oficina (`/api/oficina/traduzir-descricao`, perfil no site) e da pergunta do formulário "Ainda tem dúvidas?" para o admin (`/api/contato`). A tradução de textos entre motorista e oficina é DeepL (`/api/traduzir`), o app já usava.
+  - Motorista no site: só a transcrição (não há IA no formulário do pedido).
+- **No app faltavam 1 a 5** (o app só mostrava a transcrição quando já existia). Feito, nas mesmas rotas com o token:
+  - `components/oficina/AnaliseIA.tsx`: cartão na tela do pedido da oficina (`app/pedido-oficina/[id].tsx`) com o botão, os erros do site (IA_OCUPADA, SEM_FOTOS, FOTO_INVALIDA), estimativa, observações, perguntas, peças, checklist marcável, confiança e "traduzido / ver original"; `ResumoIA` no formulário do orçamento.
+  - `components/oficina/ImportarOrcamento.tsx` no formulário (`app/orcamento/[id].tsx`): "Tee foto" / "Vali galeriist" → os itens substituem os do formulário, prazo e garantia (só se for uma das opções do app), observações da IA depois das da oficina. PDF fica no site (o binário atual não tem seletor de documentos; adicionar `expo-document-picker` pede build nova, não OTA) — o texto do cartão diz isso.
+  - Chat (`app/conversa/[id].tsx`): faixa "🤖 Perguntas sugeridas pela IA" para a oficina antes do orçamento.
+  - `components/AudioMensagem.tsx`: "Transcrever" / "Transcrevendo…" / "Erro. Tentar novamente?" para motorista e oficina; "processando" preso no banco não trava o botão.
+  - Regras puras em `lib/ia.ts`; textos no pacote novo `iaApp` (`scripts/traducoes/iaApp.mjs`, 44 chaves: 42 copiadas do site, 2 novas nos 6 idiomas).
+- **Site**: `/api/ler-orcamento` tira o tipo do CONTEÚDO quando a foto chega sem tipo/`octet-stream` (`lib/tipo-arquivo.ts`; antes respondia TIPO_ARQUIVO). `lib/gemini.ts` aceita `GEMINI_URL_TESTE` só fora de produção (Gemini falso do e2e).
+- **Testes** (todos verdes): tsc do app 0, tsc do site 0, `checar-traducoes` ok; unitário novo `apps/mobile/scripts/teste-ia.ts` 55/55 (regras, textos iguais aos do site nos 6 idiomas, interpolação `{count}`/`{percent}`/`{horas}`, tipo pelo conteúdo); `teste-oficina` 239, `teste-pos-aceite` 40, `teste-andamento` 62, `teste-hoje` 100, `teste-oficina-mais` 45, `teste-pecas-app` 75, `teste-turnos` 45 sem falha.
+  - **e2e novo** `apps/web/scripts/e2e/app-ia.mjs` **56/56 TUDO OK** (Docker local + `next dev` do worktree em :3200 com Gemini FALSO em :3299 + export web do app em :8091; não tocou :3100/:8090/emulador):
+    - A (API como o app, Bearer): 401 sem login; SEM_FOTOS; análise feita/guardada sem custo/refeita quando o texto muda; IA_OCUPADA depois de tentar a fila de modelos (2.5-flash → 3.5-flash-lite…); 403 para outro motorista; leitura pela RLS; leitura do orçamento (com tipo, SEM tipo, GIF, >10 MB, motorista 403, ocupada); transcrição (motorista, cache para a oficina, estranho 403, erro grava 'erro' e tentar de novo funciona).
+    - B (app web): botão → cartão; resumo + "Vali galeriist" preenche itens (180,5 + 4×3,25 = 193,50); perguntas no chat da oficina (tocar põe na caixa); "Transcrever" do motorista nos 6 idiomas a 360; cartão da análise nos 6 idiomas sem chave crua nem rolagem lateral; sem erro de página. Capturas em `Documentos/_teste_local/resultados/app-ia-2811/`.
+- **Não verificado**: aparelho de verdade (câmera nativa, `File` do expo-file-system no FormData — o servidor agora aceita foto sem tipo); Gemini real (o local não tem chave).
+- **Para publicar**: tudo é JS → OTA serve; mas o site tem de ir ANTES (ou junto) por causa do tipo pelo conteúdo em `/api/ler-orcamento`.

@@ -24,6 +24,7 @@ import { ehAcidente, type Dispensa } from '../../lib/caixa-pedidos';
 import CartaoServico from '../../components/oficina/CartaoServico';
 import AcoesPosAceite from '../../components/oficina/AcoesPosAceite';
 import BotaoPedirPeca from '../../components/pecas/BotaoPedirPeca';
+import AnaliseIA from '../../components/oficina/AnaliseIA';
 
 // motivos de "nao tenho interesse" (migracao 070; mesmos do site, components/oficina/DispensarPedido.tsx)
 const MOTIVOS_DISPENSA = ['nao_faz', 'faz_parte', 'sem_agenda', 'longe', 'outro'] as const;
@@ -241,6 +242,9 @@ export default function PedidoOficinaScreen() {
           </View>
         </View>
       ) : null}
+
+      {/* Analise IA do pedido (28/11, = DamageAnalysis do site): botao "Analisar com IA" ou a analise ja feita */}
+      <AnaliseIA solicitacaoId={sol.id} pais={sol.pais} />
 
       {/* carro */}
       <View className="mt-4 bg-white rounded-xl border border-gray-200 p-4">

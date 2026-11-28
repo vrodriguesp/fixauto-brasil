@@ -20,6 +20,9 @@ import { limparDescricao } from '../../lib/texto';
 import { rotuloTipoOficina } from '../../lib/rotulo-pedido';
 import { TextoTraduzido } from '../../lib/traducao';
 import { hojeLocal, somarDias, janelaAindaVale, janelaDoSlot, maiorData, validadeSugerida, type ContextoOficina } from '../../lib/turnos';
+import { ResumoIA } from '../../components/oficina/AnaliseIA';
+import ImportarOrcamento from '../../components/oficina/ImportarOrcamento';
+import { aplicarDocumento, valorParaCampo, type DocumentoLido } from '../../lib/ia';
 import { validarOrcamento, validadeMinima, itensParaGravar, slotsParaGravar, observacoesComComissao, percentualComissao, totalDosItens, TIPOS_ITEM, type ItemForm, type SlotForm, type ErrosForm } from '../../lib/orcamento-form';
 
 const PRAZO_PADRAO_DIAS = 1;
@@ -137,6 +140,17 @@ export default function OrcamentoScreen() {
   const fmtLonga = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), [i18n.language]);
   const dataUtc = (ymd: string) => new Date(`${ymd}T12:00:00Z`);
 
+  // orcamento feito em outro sistema, lido pela IA (= lerDocumento do site): os itens substituem os do formulario
+  const aoLerDocumento = (d: DocumentoLido) => {
+    const r = aplicarDocumento(d, { observacoes, prazoDias, garantia }, GARANTIAS);
+    if (!r.itens.length) return;
+    setItens(r.itens);
+    setValores(r.itens.map((i) => valorParaCampo(i.valor_unitario, i18n.language)));
+    setPrazoDias(r.prazoDias);
+    setGarantia(r.garantia);
+    setObservacoes(r.observacoes);
+    setErros((e) => (e && r.itens.some((i) => i.valor_unitario > 0) ? { ...e, semValor: false, faltas: e.faltas.filter((f) => f !== 'valor') } : e));
+  };
   const mudarItem = (i: number, campo: Partial<ItemForm>) => setItens((l) => l.map((it, j) => (j === i ? { ...it, ...campo } : it)));
   // "1 234,56", "1.234,56", "50,5" valem; letras e negativo nao (lib/valor.ts, M7) - o campo fica vermelho e nao envia
   const mudarValor = (i: number, txt: string) => { setValores((l) => l.map((v, j) => (j === i ? txt : v))); mudarItem(i, { valor_unitario: lerValor(txt) ?? 0 }); };
@@ -281,6 +295,10 @@ export default function OrcamentoScreen() {
         <Text className="text-xs text-primary-700 mt-1">{t('oficina.verPedido')} ›</Text>
       </Pressable>
       {meu ? <Text className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-4">{t('oficina.jaEnviouOrcamento', { numero: (meu.revisao_numero || 0) + 1 })}</Text> : null}
+
+      {/* IA (28/11, = site): resumo da analise do pedido e leitura do orcamento feito em outro sistema */}
+      <ResumoIA solicitacaoId={sol.id} moeda={moeda} />
+      <ImportarOrcamento aoLer={aoLerDocumento} />
 
       {/* itens */}
       <Text className="text-base font-semibold text-gray-900 mb-2">{t('oficina.itensOrcamento')}</Text>

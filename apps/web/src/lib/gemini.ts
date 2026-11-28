@@ -10,6 +10,12 @@ export interface ModeloGemini {
   semRaciocinio?: boolean;
 }
 
+// so no teste LOCAL (servidor de desenvolvimento): um Gemini falso (scripts/e2e/app-ia.mjs). Com build de producao
+// (NODE_ENV=production) a variavel e ignorada - nunca troca o endereco do Google no site no ar.
+const BASE = process.env.GEMINI_URL_TESTE && process.env.NODE_ENV !== 'production'
+  ? process.env.GEMINI_URL_TESTE.replace(/\/$/, '')
+  : 'https://generativelanguage.googleapis.com';
+
 export async function chamarGemini(
   modelos: ModeloGemini[],
   corpo: Record<string, any>,
@@ -26,7 +32,7 @@ export async function chamarGemini(
       const gc = { ...(corpo.generationConfig || {}) };
       if (semRaciocinio) gc.thinkingConfig = { thinkingBudget: 0 };
       const inicio = Date.now();
-      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+      res = await fetch(`${BASE}/v1beta/models/${modelo}:generateContent`, {
         method: 'POST',
         // chave no cabecalho, nao na URL (URLs aparecem em logs de proxy)
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
