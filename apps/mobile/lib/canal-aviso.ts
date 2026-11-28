@@ -13,8 +13,14 @@ const PEDIDOS = new Set([
   'novo_orcamento', 'revisao_orcamento', 'solicitacao_aceita',
 ]);
 
-export function canalDoAviso(tipo: string): Canal {
+// carro pronto para retirar (servico_atualizado com dados.etapa = 'concluido') tambem vai no canal alto, com som
+// (P-5 do dono 28/11); as outras etapas do conserto continuam no canal normal
+export const ehCarroPronto = (tipo: string, dados?: Record<string, unknown> | null): boolean =>
+  tipo === 'servico_atualizado' && dados?.etapa === 'concluido';
+
+export function canalDoAviso(tipo: string, dados?: Record<string, unknown> | null): Canal {
   if (tipo === 'nova_mensagem') return 'mensagens';
+  if (ehCarroPronto(tipo, dados)) return 'pedidos';
   if (PEDIDOS.has(tipo)) return 'pedidos';
   return 'avisos';
 }

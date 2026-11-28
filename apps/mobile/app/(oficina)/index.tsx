@@ -182,7 +182,7 @@ export default function PedidosOficinaScreen() {
           const dist = oficina ? distanciaDoPedido(s, oficina as any) : null;
           const fotos = ((s as any).fotos || []).length;
           const est = estado ? textoEstado(item) : null;
-          const convidada = !!oficina && !!s.convites?.some((c) => c.oficina_id === oficina.id && c.origem !== 'tipo_alterado');
+          const convidada = !!oficina && !!s.convites?.some((c) => c.oficina_id === oficina.id && (c.origem ?? 'admin') === 'admin');
           return (
             <View className={`bg-white rounded-2xl px-4 py-3 mb-3 border ${acidente || cor === 'vermelho' ? 'border-l-4 border-l-red-500 border-gray-200' : 'border-gray-200'}`} testID="pedido-cartao">
               <Pressable onPress={() => router.push(`/pedido-oficina/${s.id}`)} accessibilityRole="button">

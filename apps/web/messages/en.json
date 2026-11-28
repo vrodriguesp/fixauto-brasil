@@ -786,7 +786,10 @@
     "CORRECAO_EXPIRADA": "The time to fix the email (24 hours) has run out. Sign up again or write to support@bipfix.com.",
     "CORRECOES_ESGOTADAS": "The email has already been changed 3 times. Sign up again or write to support@bipfix.com.",
     "EMAIL_IGUAL": "That's the same email. Enter the correct address.",
-    "PEDIDO_FECHADO": "This request is already closed."
+    "PEDIDO_FECHADO": "This request is already closed.",
+    "ENDERECO_COM_ORCAMENTO": "The address can only be changed until the first quote arrives. This request already has a quote.",
+    "ENDERECO_NAO_PERMITIDO": "The address of this request can't be changed.",
+    "ENDERECO_INVALIDO": "We couldn't find this address. Pick one of the suggestions or type the street and city."
   },
   "sobre": {
     "metaTitle": "About BipFix",

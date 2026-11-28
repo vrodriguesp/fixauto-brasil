@@ -23,6 +23,7 @@ import { FOLGA_TECLADO } from '../../lib/folga-teclado';
 import { ehAcidente, type Dispensa } from '../../lib/caixa-pedidos';
 import CartaoServico from '../../components/oficina/CartaoServico';
 import AcoesPosAceite from '../../components/oficina/AcoesPosAceite';
+import BotaoPedirPeca from '../../components/pecas/BotaoPedirPeca';
 
 // motivos de "nao tenho interesse" (migracao 070; mesmos do site, components/oficina/DispensarPedido.tsx)
 const MOTIVOS_DISPENSA = ['nao_faz', 'faz_parte', 'sem_agenda', 'longe', 'outro'] as const;
@@ -115,7 +116,7 @@ export default function PedidoOficinaScreen() {
   // perdido = o cliente escolheu outra oficina (ou o carro ja esta la): fechado para mim (M13)
   const perdido = ['aceita', 'em_andamento'].includes(sol.status) && !aceito;
   const fechado = ['concluida', 'cancelada', 'expirada'].includes(sol.status) || perdido;
-  const convidada = !!oficina && !!sol.convites?.some((c: any) => c.oficina_id === oficina.id && c.origem !== 'tipo_alterado');
+  const convidada = !!oficina && !!sol.convites?.some((c: any) => c.oficina_id === oficina.id && (c.origem ?? 'admin') === 'admin');
   const acidente = ehAcidente(sol);
   const slot = meu?.disponibilidade?.find((d: any) => d.id === meu.disponibilidade_escolhida_id);
   const chegada = agenda ? t('oficina.chegaEm', { dia: fmtDiaAg.format(new Date(agenda.inicio)), periodo: formatarJanela(janelaDaAgenda(agenda.inicio, agenda.ate, oficina?.pais ?? null)) })
@@ -253,6 +254,8 @@ export default function PedidoOficinaScreen() {
             {v.cor ? <Linha k={t('oficina.cor')} v={v.cor} /> : null}
           </>
         ) : <Text className="text-sm text-gray-400">{t('oficina.dadosVeiculoIndisponiveis')}</Text>}
+        {/* P4: "Pedir peca para este carro" (so quando o servidor libera e o carro tem marca) */}
+        <BotaoPedirPeca solicitacaoId={sol.id} temMarca={!!v?.fipe_marca} />
       </View>
 
       {/* cliente */}

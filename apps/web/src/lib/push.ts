@@ -34,7 +34,7 @@ export async function enviarPushDoAviso(avisoId: string): Promise<{ enviados: nu
     title: aviso.titulo,
     body: aviso.mensagem || undefined,
     sound: 'default',
-    ...entregaDoPush(aviso.tipo, versao_app, naoLidos || 0),
+    ...entregaDoPush(aviso.tipo, versao_app, naoLidos || 0, aviso.dados),
     // o app abre a tela certa com os mesmos dados do aviso no app (lib/avisos.tsx)
     data: { ...(aviso.dados || {}), tipo: aviso.tipo, notificacao_id: aviso.id },
   }));

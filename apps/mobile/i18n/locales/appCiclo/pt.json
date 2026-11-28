@@ -8,6 +8,13 @@
   "legendaPreferido": "Dias que servem ao cliente",
   "limparAvisos": "Limpar todos",
   "dispensarAviso": "Dispensar aviso",
-  "propostaAguardando": "Nova data proposta, aguardando o cliente: {{quando}}",
+  "endereco": "Endereço",
+  "alterarEndereco": "Alterar endereço",
+  "enderecoDica": "Pode mudar até chegar o primeiro orçamento. As oficinas perto do novo endereço passam a ver o pedido.",
+  "manterEndereco": "Manter o endereço atual",
+  "ENDERECO_COM_ORCAMENTO": "O endereço só pode ser alterado até chegar o primeiro orçamento. Este pedido já tem um orçamento.",
+  "ENDERECO_NAO_PERMITIDO": "O endereço deste pedido não pode ser alterado.",
+  "ENDERECO_INVALIDO": "Não encontramos este endereço. Escolha uma das sugestões ou escreva a rua e a cidade.",
+  "propostaAguardando": "Nova data proposta, aguardando o cliente: {quando}",
   "chegadaPassou": "A data de chegada já passou e o carro ainda não chegou. Combine uma nova data com o cliente."
 }

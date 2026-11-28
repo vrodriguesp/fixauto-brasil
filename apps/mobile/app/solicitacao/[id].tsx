@@ -16,6 +16,7 @@ import { mensagemErro, ErroApi } from '../../lib/erro';
 import { slotAindaVale, janelaDoSlot, formatarJanela, textoDaAgenda, semQuebra } from '../../lib/turnos';
 import { limparDescricao, ehAcidente } from '../../lib/texto';
 import EditarPedido from '../../components/EditarPedido';
+import { podeMudarEndereco } from '../../lib/endereco-pedido';
 import RevisaoPendente from '../../components/RevisaoPendente';
 import PedirNovasDatas from '../../components/PedirNovasDatas';
 import { orcamentoVencido } from '../../lib/orcamento-validade';
@@ -348,7 +349,8 @@ export default function SolicitacaoDetailScreen() {
         {(solicitacao.status as string) === 'expirada' && <PedidoExpirado solicitacaoId={solicitacao.id} aoReabrir={carregar} />}
 
         {['aberta', 'em_orcamento'].includes(solicitacao.status) && (
-          <EditarPedido key={`${solicitacao.id}-${veiculo?.fipe_marca || ''}`} solicitacaoId={solicitacao.id} descricao={solicitacao.descricao} veiculo={(veiculo as any) || null} aoSalvar={carregar} />
+          <EditarPedido key={`${solicitacao.id}-${veiculo?.fipe_marca || ''}`} solicitacaoId={solicitacao.id} descricao={solicitacao.descricao} veiculo={(veiculo as any) || null} aoSalvar={carregar}
+            podeMudarEndereco={!podeMudarEndereco(solicitacao as any)} />
         )}
 
         {/* fotos enviadas e, no acidente, quem paga o reparo (teste 09/10, ponto 2) */}

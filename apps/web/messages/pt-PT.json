@@ -783,7 +783,10 @@
     "CORRECAO_EXPIRADA": "O prazo para corrigir o e-mail (24 horas) terminou. Faça um novo registo ou escreva para support@bipfix.com.",
     "CORRECOES_ESGOTADAS": "O e-mail já foi corrigido 3 vezes. Faça um novo registo ou escreva para support@bipfix.com.",
     "EMAIL_IGUAL": "Este é o mesmo e-mail. Escreva o endereço correto.",
-    "PEDIDO_FECHADO": "Este pedido já está fechado."
+    "PEDIDO_FECHADO": "Este pedido já está fechado.",
+    "ENDERECO_COM_ORCAMENTO": "A morada só pode ser alterada até chegar o primeiro orçamento. Este pedido já tem um orçamento.",
+    "ENDERECO_NAO_PERMITIDO": "A morada deste pedido não pode ser alterada.",
+    "ENDERECO_INVALIDO": "Não encontrámos esta morada. Escolha uma das sugestões ou escreva a rua e a localidade."
   },
   "sobre": {
     "metaTitle": "Sobre a BipFix",

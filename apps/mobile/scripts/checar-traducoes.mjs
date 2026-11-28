@@ -65,6 +65,71 @@ for (const f of arquivos) {
     }
   }
 }
+// Variaveis dos textos (28/11, appCiclo.propostaAguardando usava {{quando}}): o app interpola com chave SIMPLES
+// ({x}, i18n/index.ts). Confere, nos dois sentidos: (a) nenhum texto com {{x}} (sairia "{quando}" literal) nem com
+// ICU do site ({n, plural, ...} - o i18next nao entende); (b) os 6 idiomas de cada chave com as mesmas variaveis;
+// (c) no codigo, t('chave', {..}) passa toda variavel que o texto usa, e t('chave') sem valores so para texto sem variavel.
+const varsDe = (txt) => [...String(txt).matchAll(/\{\s*([a-zA-Z_][\w]*)\s*\}/g)].map((m) => m[1]);
+const textoDe = (obj, chave) => chave.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), obj);
+const todasFolhas = (o, p = '') => Object.entries(o || {}).flatMap(([k, v]) => (v && typeof v === 'object' ? todasFolhas(v, `${p}${k}.`) : [[`${p}${k}`, v]]));
+for (const l of IDIOMAS) {
+  for (const [c, v] of todasFolhas(locales[l])) {
+    if (typeof v !== 'string') continue;
+    if (/\{\{\s*\w+\s*\}\}/.test(v)) problemas.push(`texto ${l} "${c}": usa {{variavel}}; o app interpola {variavel}`);
+    if (/\{\s*\w+\s*,\s*(plural|select|selectordinal|number|date)\b/.test(v)) problemas.push(`texto ${l} "${c}": formato ICU do site; o app nao interpola isso`);
+  }
+}
+for (const [c, v] of todasFolhas(locales.pt)) {
+  if (typeof v !== 'string') continue;
+  const base = [...new Set(varsDe(v))].sort().join(',');
+  for (const l of IDIOMAS) {
+    const o = textoDe(locales[l], c);
+    if (typeof o !== 'string') continue;
+    const vs = [...new Set(varsDe(o))].sort().join(',');
+    if (vs !== base) problemas.push(`texto "${c}": variaveis diferentes entre pt {${base}} e ${l} {${vs}}`);
+  }
+}
+// chaves passadas no objeto literal (nivel de cima): { a, b: x, ...c } -> a, b (com spread nao da para saber: pula)
+const chavesDoObjeto = (src, ini) => {
+  let n = 0, i = ini, fim = -1;
+  for (; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === '{') n++;
+    else if (ch === '}') { n--; if (n === 0) { fim = i; break; } }
+  }
+  if (fim < 0) return null;
+  let corpo = src.slice(ini + 1, fim);
+  if (corpo.includes('...')) return null;
+  // tira strings e blocos aninhados
+  corpo = corpo.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, "''");
+  let antes;
+  do { antes = corpo; corpo = corpo.replace(/\{[^{}]*\}|\([^()]*\)|\[[^\[\]]*\]/g, '0'); } while (corpo !== antes);
+  return corpo.split(',').map((p) => p.trim().match(/^([a-zA-Z_$][\w$]*)\s*(?::|$)/)?.[1]).filter(Boolean);
+};
+for (const f of arquivos) {
+  const src = fs.readFileSync(f, 'utf8');
+  const re = /\bt\(\s*(['"])([a-zA-Z][\w.]*)\1\s*([,)])/g;
+  let m;
+  while ((m = re.exec(src))) {
+    const chave = m[2];
+    const txt = textoDe(locales.pt, chave);
+    if (typeof txt !== 'string') continue;
+    const precisa = [...new Set(varsDe(txt))];
+    if (!precisa.length) continue;
+    let passadas = [];
+    if (m[3] === ',') {
+      const resto = src.slice(re.lastIndex);
+      const ini = resto.search(/\S/);
+      if (resto[ini] !== '{') continue; // valores numa variavel: nao da para conferir aqui
+      const cs = chavesDoObjeto(resto, ini);
+      if (!cs) continue;
+      passadas = cs;
+    }
+    const faltam = precisa.filter((v) => !passadas.includes(v));
+    if (faltam.length) problemas.push(`${path.relative(RAIZ, f)}: t("${chave}") nao passa {${faltam.join(', ')}} que o texto usa`);
+  }
+}
+
 const unicos = [...new Set(problemas)];
 console.log(unicos.length ? unicos.join('\n') + `\n${unicos.length} problema(s)` : 'todas as chaves existem nos 6 idiomas');
 process.exit(unicos.length ? 1 : 0);

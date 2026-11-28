@@ -14,18 +14,18 @@ import CartaoRetirada, { type OficinaRetirada } from './CartaoRetirada';
 
 // P3 (28/11) - andamento do servico para o MOTORISTA (app/solicitacao/[id].tsx), igual a /cliente/acompanhamento/[id]
 // do site: barra de 6 passos com o passo atual (pausas = estado do passo "em execucao"), hora REAL do check-in,
-// previsao de entrega DA OFICINA (dado dela, rotulado assim), mecanico, historico com a observacao de cada etapa,
+// previsao de entrega DA OFICINA (dado dela, rotulado assim), nome da oficina (NUNCA o do mecanico - decisao C do
+// dono 28/11), historico com a observacao de cada etapa,
 // tempo real (manutencao_etapas + agenda, canal com nome unico por instancia - licao de 27/11), cartao de
 // retirada quando o carro esta pronto e a garantia depois da entrega. Regras puras em lib/andamento.ts.
 // Le os proprios dados pelo solicitacaoId; `etapas` (da tela) so serve de gatilho de recarga (aviso, foco, puxar).
 
 type AgendaComJoins = AgendaAndamento & {
-  funcionario?: { profile?: { nome?: string | null } | null } | null;
   oficina?: OficinaRetirada | null;
 };
 
 const SEL_AGENDA = 'id, oficina_id, status, data_inicio, checkin_ate, data_fim, data_fim_prevista, checkin_em, entregue_em, created_at';
-const SEL_AGENDA_JOIN = `${SEL_AGENDA}, funcionario:funcionarios(profile:profiles(nome)), oficina:oficinas(id, nome_fantasia, endereco, complemento, cep, cidade, pais, latitude, longitude, profile:profiles(telefone))`;
+const SEL_AGENDA_JOIN = `${SEL_AGENDA}, oficina:oficinas(id, nome_fantasia, endereco, complemento, cep, cidade, pais, latitude, longitude, profile:profiles(telefone))`;
 
 export default function AndamentoServico({ solicitacaoId, etapas: etapasDaTela, locale, aoMudar, mostrarGarantia = true }: {
   solicitacaoId: string;
@@ -47,15 +47,15 @@ export default function AndamentoServico({ solicitacaoId, etapas: etapasDaTela, 
 
   const carregar = useCallback(async () => {
     let { data: linhas, error } = await supabase.from('agenda').select(SEL_AGENDA_JOIN).eq('solicitacao_id', solicitacaoId);
-    // embed recusado (PGRST20x, regra de 25/11): mostra o andamento sem mecanico/endereco em vez de nada
+    // embed recusado (PGRST20x, regra de 25/11): mostra o andamento sem oficina/endereco em vez de nada
     if (error) ({ data: linhas } = await supabase.from('agenda').select(SEL_AGENDA).eq('solicitacao_id', solicitacaoId) as any);
     const ag = escolherAgenda(((linhas || []) as unknown) as AgendaComJoins[]);
     let lista: EtapaAndamento[] = [];
     let garantia: number | null = null;
     if (ag) {
-      const r = await supabase.from('manutencao_etapas').select('*, funcionario:funcionarios(profile:profiles(nome))').eq('agenda_id', ag.id).order('created_at', { ascending: true });
-      const r2 = r.error ? await supabase.from('manutencao_etapas').select('*').eq('agenda_id', ag.id).order('created_at', { ascending: true }) : r;
-      lista = (r2.data || []) as EtapaAndamento[];
+      // sem o nome do mecanico (decisao C do dono 28/11): o motorista ve so a oficina
+      const r = await supabase.from('manutencao_etapas').select('id, agenda_id, status, observacao, created_at').eq('agenda_id', ag.id).order('created_at', { ascending: true });
+      lista = (r.data || []) as EtapaAndamento[];
       if (ag.status === 'concluido') {
         const { data: orc } = await supabase.from('orcamentos').select('garantia_dias').eq('solicitacao_id', solicitacaoId).eq('oficina_id', ag.oficina_id).eq('status', 'aceito').maybeSingle();
         garantia = (orc as any)?.garantia_dias ?? null;
@@ -73,7 +73,7 @@ export default function AndamentoServico({ solicitacaoId, etapas: etapasDaTela, 
   const gatilho = etapasDaTela.map((e) => e.id).join(',');
   useEffect(() => { carregar(); }, [carregar, gatilho]);
 
-  // tempo real: etapa nova e mudanca na agenda (check-in, entrega, previsao, mecanico)
+  // tempo real: etapa nova e mudanca na agenda (check-in, entrega, previsao)
   const agendaId = agenda?.id;
   useEffect(() => {
     if (!agendaId) return;
@@ -97,7 +97,7 @@ export default function AndamentoServico({ solicitacaoId, etapas: etapasDaTela, 
   const checkin = horaCheckin(agenda, etapas);
   const entrega = horaEntrega(agenda, etapas);
   const previsao = previsaoDaOficina(agenda, etapas);
-  const mecanico = agenda.funcionario?.profile?.nome || '';
+  const nomeOficina = agenda.oficina?.nome_fantasia || '';
   const fimGar = mostrarGarantia && fase === 'entregue' ? fimDaGarantia(agenda.data_fim || entrega, garantiaDias) : null;
   const diasGar = diasRestantes(fimGar);
   const loc = locale;
@@ -133,7 +133,7 @@ export default function AndamentoServico({ solicitacaoId, etapas: etapasDaTela, 
         </View>
       </View>
 
-      {/* check-in, previsao da oficina, entrega, mecanico */}
+      {/* check-in, previsao da oficina, entrega, oficina (sem o mecanico - decisao C) */}
       <View className="bg-white rounded-xl p-4 mb-3 border border-gray-200 gap-3">
         {checkin ? (
           <View testID="andamento-checkin">
@@ -154,10 +154,10 @@ export default function AndamentoServico({ solicitacaoId, etapas: etapasDaTela, 
             <Text className="text-sm font-medium text-gray-900">{formatDateTime(entrega, loc)}</Text>
           </View>
         ) : null}
-        {mecanico ? (
-          <View testID="andamento-mecanico">
-            <Text className="text-xs text-gray-500">{t('andamento.mechanicResponsible')}</Text>
-            <Text className="text-sm font-medium text-gray-900">{mecanico}</Text>
+        {nomeOficina ? (
+          <View testID="andamento-oficina">
+            <Text className="text-xs text-gray-500">{t('oficinaPerfil.titulo')}</Text>
+            <Text className="text-sm font-medium text-gray-900">{nomeOficina}</Text>
           </View>
         ) : null}
       </View>
@@ -188,14 +188,13 @@ export default function AndamentoServico({ solicitacaoId, etapas: etapasDaTela, 
         </View>
       ) : null}
 
-      {/* historico: cada etapa com hora, observacao da oficina e mecanico */}
+      {/* historico: cada etapa com hora e observacao da oficina */}
       <View className="bg-white rounded-xl p-4 mb-6 border border-gray-200" testID="andamento-historico">
         <Text className="text-xs font-semibold text-gray-500 uppercase mb-3">{t('andamento.detailedHistoryTitle')}</Text>
         {etapas.length === 0 ? (
           <Text className="text-sm text-gray-500">{t('andamento.awaitingServiceStart')}</Text>
         ) : etapas.map((etapa, i) => {
           const ultima = i === etapas.length - 1;
-          const nome = etapa.funcionario?.profile?.nome;
           return (
             <View key={etapa.id} className={`flex-row items-start gap-3 ${i < etapas.length - 1 ? 'pb-4' : ''}`} testID={`etapa-${etapa.status}`}>
               <View className={`w-3 h-3 rounded-full mt-1 ${ultima ? 'bg-primary-600' : 'bg-gray-300'}`} />
@@ -205,7 +204,6 @@ export default function AndamentoServico({ solicitacaoId, etapas: etapasDaTela, 
                   <Text className="text-xs text-gray-400">{formatDateTime(etapa.created_at, loc)}</Text>
                 </View>
                 {etapa.observacao ? <Text className="text-xs text-gray-700 mt-1" testID="etapa-observacao">{etapa.observacao}</Text> : null}
-                {nome ? <Text className="text-xs text-gray-400 mt-0.5">{t('andamento.byMechanic', { name: nome })}</Text> : null}
               </View>
             </View>
           );

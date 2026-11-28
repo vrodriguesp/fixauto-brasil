@@ -45,9 +45,9 @@ export async function contatosDoPedido(solicitacaoId: string): Promise<ContatoOf
     if (a.tipo === 'pedido_convite' && oficinaId) comConviteNoSino.add(oficinaId);
     add(oficinaId, TIPO_AVISO[a.tipo], a.created_at, email ? `e-mail: ${email}` : undefined);
   }
-  // convite sem aviso no sino (acesso mantido ao mudar o tipo, ou anterior a 089)
+  // convite sem aviso no sino (acesso mantido ao mudar o tipo ou o endereco - 119 -, ou anterior a 089)
   for (const c of (convites || []) as { oficina_id: string; origem: string; created_at: string }[]) {
-    if (!comConviteNoSino.has(c.oficina_id)) add(c.oficina_id, 'convidada', c.created_at, c.origem === 'tipo_alterado' ? 'acesso mantido (tipo alterado)' : c.origem);
+    if (!comConviteNoSino.has(c.oficina_id)) add(c.oficina_id, 'convidada', c.created_at, c.origem === 'tipo_alterado' ? 'acesso mantido (tipo alterado)' : c.origem === 'endereco_alterado' ? 'acesso mantido (endereço alterado pelo cliente)' : c.origem);
   }
   for (const l of (links || []) as { oficina_id: string; criado_em: string; visto_em: string | null; usado_em: string | null }[]) {
     add(l.oficina_id, 'link_enviado', l.criado_em);

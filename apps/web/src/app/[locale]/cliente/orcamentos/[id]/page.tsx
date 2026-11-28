@@ -21,6 +21,7 @@ import { currencyForCountry } from '@/lib/currency';
 import type { DisponibilidadeSlot } from '@fixauto/shared';
 import { slotAindaVale, formatarJanela, janelaDoSlot } from '@/lib/turnos';
 import EditarPedido from '@/components/cliente/EditarPedido';
+import { podeMudarEndereco } from '@/lib/endereco-pedido-regra';
 import FotosPedido from '@/components/cliente/FotosPedido';
 import { fotosDepoisDoOrcamento } from '@/lib/fotos-depois';
 import { ehConvencionada } from '@/lib/seguradoras';
@@ -243,7 +244,8 @@ export default function OrcamentoDetalhePage() {
 
       {['aberta', 'em_orcamento'].includes(solicitacao.status) && (
         <EditarPedido key={`${solicitacao.id}-${solicitacao.veiculo?.fipe_marca || ''}`} solicitacaoId={solicitacao.id}
-          descricao={solicitacao.descricao} veiculo={(solicitacao.veiculo as any) || null} aoSalvar={refresh} />
+          descricao={solicitacao.descricao} veiculo={(solicitacao.veiculo as any) || null} aoSalvar={refresh}
+          endereco={solicitacao.endereco} podeMudarEndereco={!podeMudarEndereco(solicitacao as any)} />
       )}
 
       {/* Vehicle at workshop banner */}

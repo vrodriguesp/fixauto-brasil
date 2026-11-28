@@ -7,15 +7,18 @@ export const DO_SITE = {
   agendaMudanca: ['propostaPassou'],
   seletorCheckin: ['diaPreferido', 'legendaPreferido'],
   clienteDashboard: [['limparAvisos', 'limparAvisos'], ['dispensarAviso', 'dispensarAviso']],
+  // B1 (dono 28/11): mudar o endereco do pedido so ate o 1o orcamento - mesmos textos do site
+  editarPedido: [['endereco', 'endereco'], ['alterarEndereco', 'alterarEndereco'], ['enderecoDica', 'enderecoDica'], ['manterEndereco', 'manterEndereco']],
+  erros: ['ENDERECO_COM_ORCAMENTO', 'ENDERECO_NAO_PERMITIDO', 'ENDERECO_INVALIDO'],
 };
 export const NOVAS = {
   propostaAguardando: {
-    pt: 'Nova data proposta, aguardando o cliente: {{quando}}',
-    'pt-PT': 'Nova data proposta, a aguardar o cliente: {{quando}}',
-    en: 'New date proposed, waiting for the customer: {{quando}}',
-    et: 'Uus aeg pakutud, ootab kliendi vastust: {{quando}}',
-    it: 'Nuova data proposta, in attesa del cliente: {{quando}}',
-    ru: 'Предложена новая дата, ждём ответа клиента: {{quando}}',
+    pt: 'Nova data proposta, aguardando o cliente: {quando}',
+    'pt-PT': 'Nova data proposta, a aguardar o cliente: {quando}',
+    en: 'New date proposed, waiting for the customer: {quando}',
+    et: 'Uus aeg pakutud, ootab kliendi vastust: {quando}',
+    it: 'Nuova data proposta, in attesa del cliente: {quando}',
+    ru: 'Предложена новая дата, ждём ответа клиента: {quando}',
   },
   chegadaPassou: {
     pt: 'A data de chegada já passou e o carro ainda não chegou. Combine uma nova data com o cliente.',

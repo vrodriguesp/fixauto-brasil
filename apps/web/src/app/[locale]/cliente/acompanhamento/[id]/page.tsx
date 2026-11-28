@@ -16,10 +16,9 @@ interface AgendaData {
   oficina_id?: string;
   data_inicio: string;
   checkin_ate?: string | null;
-  oficina?: { pais: string | null } | null;
+  oficina?: { pais: string | null; nome_fantasia?: string | null } | null;
   data_fim: string;
   status: string;
-  funcionario: { profile: { nome: string } } | null;
   solicitacao: {
     id: string;
     tipo: string;
@@ -97,6 +96,7 @@ function getManutencaoColorLight(status: StatusManutencao) {
 export default function AcompanhamentoPage() {
   const t = useTranslations('clienteAcompanhamento');
   const tc = useTranslations('constants');
+  const th = useTranslations('clienteHistorico');
   const locale = useLocale();
   const progressSteps = getProgressSteps(t);
   const { id } = useParams<{ id: string }>();
@@ -114,8 +114,7 @@ export default function AcompanhamentoPage() {
       const { data: agendaData } = await supabase
         .from('agenda')
         .select(`
-          id, oficina_id, data_inicio, checkin_ate, data_fim, status, oficina:oficinas(pais),
-          funcionario:funcionarios(profile:profiles(nome)),
+          id, oficina_id, data_inicio, checkin_ate, data_fim, status, oficina:oficinas(pais, nome_fantasia),
           solicitacao:solicitacoes(id, status, tipo, descricao, veiculo:veiculos(fipe_marca, fipe_modelo, placa))
         `)
         .eq('solicitacao_id', id)
@@ -128,7 +127,7 @@ export default function AcompanhamentoPage() {
 
         const { data: etapasData } = await supabase
           .from('manutencao_etapas')
-          .select('*, funcionario:funcionarios(profile:profiles(nome))')
+          .select('*')
           .eq('agenda_id', agendaData.id)
           .order('created_at', { ascending: true });
 
@@ -158,7 +157,7 @@ export default function AcompanhamentoPage() {
           // Fetch the full etapa with joined data
           const { data } = await supabase
             .from('manutencao_etapas')
-            .select('*, funcionario:funcionarios(profile:profiles(nome))')
+            .select('*')
             .eq('id', payload.new.id)
             .single();
           if (data) {
@@ -323,10 +322,11 @@ export default function AcompanhamentoPage() {
             <p className="text-xs text-gray-500">{t('deliveryForecast')}</p>
             <p className="text-sm font-medium text-gray-900">{formatDate(agenda.data_fim)}</p>
           </div>
-          {agenda.funcionario?.profile?.nome && (
+          {/* so a oficina, nunca o nome do mecanico (decisao C do dono 28/11) */}
+          {agenda.oficina?.nome_fantasia && (
             <div>
-              <p className="text-xs text-gray-500">{t('mechanicResponsible')}</p>
-              <p className="text-sm font-medium text-gray-900">{agenda.funcionario.profile.nome}</p>
+              <p className="text-xs text-gray-500">{th('workshopFallback')}</p>
+              <p className="text-sm font-medium text-gray-900" data-testid="acompanhamento-oficina">{agenda.oficina.nome_fantasia}</p>
             </div>
           )}
           <div>
@@ -379,9 +379,6 @@ export default function AcompanhamentoPage() {
                     </div>
                     {etapa.observacao && (
                       <p className="text-xs text-gray-600 mt-1">{etapa.observacao}</p>
-                    )}
-                    {(etapa as any).funcionario?.profile?.nome && (
-                      <p className="text-xs text-gray-400 mt-0.5">{t('byMechanic', { name: (etapa as any).funcionario.profile.nome })}</p>
                     )}
                   </div>
                 </div>

@@ -2,6 +2,7 @@
 // pedidos (espelho do site), validacao e gravacao do orcamento, helpers de turnos portados do site.
 //   cd apps/web && npx tsx ../mobile/scripts/teste-oficina.ts      (tsx resolve o @fixauto/shared em TS)
 import { destinoDoAviso } from '../lib/destino-aviso';
+import { podeMudarEndereco } from '../lib/endereco-pedido';
 import { canalDoAviso, prioridadeDoCanal } from '../lib/canal-aviso';
 import { oficinaVePedido, paraResponder, agruparPedidos, corDaEspera, partesDaEspera, type PedidoCaixa, type OficinaCaixa } from '../lib/caixa-pedidos';
 import { validarOrcamento, validadeMinima, itensParaGravar, slotsParaGravar, observacoesComComissao, percentualComissao } from '../lib/orcamento-form';
@@ -47,6 +48,8 @@ ok('dados nulos nao quebram', destinoDoAviso({ tipo: 'nova_solicitacao', dados: 
 for (const t of ['nova_solicitacao', 'pedido_convite', 'cobranca_admin_solicitacao', 'novo_orcamento', 'orcamento_aceito', 'emergencia']) ok(`canal ${t} = pedidos/high`, canalDoAviso(t) === 'pedidos' && prioridadeDoCanal('pedidos') === 'high');
 ok('canal nova_mensagem = mensagens', canalDoAviso('nova_mensagem') === 'mensagens');
 for (const t of ['pedido_novas_datas', 'data', 'servico_concluido', 'pedido_fotos', 'cotacao_peca_respondida', 'xpto']) ok(`canal ${t} = avisos/default`, canalDoAviso(t) === 'avisos' && prioridadeDoCanal('avisos') === 'default');
+ok('canal carro pronto (servico_atualizado etapa concluido) = pedidos', canalDoAviso('servico_atualizado', { etapa: 'concluido' }) === 'pedidos');
+ok('canal outra etapa = avisos', canalDoAviso('servico_atualizado', { etapa: 'diagnostico' }) === 'avisos' && canalDoAviso('servico_atualizado') === 'avisos');
 
 // 3. caixa de pedidos
 const oficina: OficinaCaixa = { id: of, latitude: 59.4325, longitude: 24.7703, raio_atendimento_km: 30, especialidades: ['mecanica', 'funilaria'], pais: 'EE' };
@@ -195,13 +198,13 @@ for (const t of ['servico_atualizado', 'servico_concluido', 'revisao_orcamento',
 const pecaO = (tipo: string, dados: Record<string, string>) => destinoDoAviso({ tipo, dados }, 'oficina');
 ok('peca respondida -> cotacao', pecaO('cotacao_peca_respondida', { cotacao_id: cot }) === `/pecas/${cot}`);
 ok('peca expirada -> cotacao', pecaO('cotacao_peca_expirada', { cotacao_id: cot }) === `/pecas/${cot}`);
-ok('cotacao disponivel (aba Vender) -> site', pecaO('cotacao_peca_disponivel', { cotacao_id: cot, link: '/oficina/pecas?aba=vender' }) === 'site:/oficina/pecas?aba=vender');
-ok('pedido confirmado para a fornecedora -> site', pecaO('pedido_peca_confirmado', { cotacao_id: cot, pedido_id: ped, link: '/oficina/pecas?aba=vender' }) === 'site:/oficina/pecas?aba=vender');
-ok('fechada com outro (fornecedora) -> site', pecaO('cotacao_peca_fechada_outro', { cotacao_id: cot, link: '/oficina/pecas?aba=vender' }) === 'site:/oficina/pecas?aba=vender');
+ok('cotacao disponivel (aba Vender) -> aba Vender do app', pecaO('cotacao_peca_disponivel', { cotacao_id: cot, link: '/oficina/pecas?aba=vender' }) === '/pecas?aba=vender');
+ok('pedido confirmado para a fornecedora -> aba Vender do app', pecaO('pedido_peca_confirmado', { cotacao_id: cot, pedido_id: ped, link: '/oficina/pecas?aba=vender' }) === '/pecas?aba=vender');
+ok('fechada com outro (fornecedora) -> aba Vender do app', pecaO('cotacao_peca_fechada_outro', { cotacao_id: cot, link: '/oficina/pecas?aba=vender' }) === '/pecas?aba=vender');
 ok('mensagem de peca com conversa -> conversa do app', pecaO('mensagem_peca', { cotacao_id: cot, link: `/oficina/pecas/conversa/${resp}` }) === `/pecas/conversa/${resp}`);
 ok('1a mensagem para a compradora -> cotacao', pecaO('mensagem_peca', { cotacao_id: cot, link: `/oficina/pecas/conversa/nova?cotacaoId=${cot}&pecaDescricao=x&fornecedorTipo=loja&fornecedorId=f` }) === `/pecas/${cot}`);
 const nova = `/oficina/pecas/conversa/nova?cotacaoId=${cot}&pecaDescricao=x&compradoraNome=Oficina%20A`;
-ok('1a mensagem para a fornecedora -> site', pecaO('mensagem_peca', { cotacao_id: cot, link: nova }) === `site:${nova}`);
+ok('1a mensagem para a fornecedora -> conversa nova do app (mesma query)', pecaO('mensagem_peca', { cotacao_id: cot, link: nova }) === `/pecas/conversa/nova?cotacaoId=${cot}&pecaDescricao=x&compradoraNome=Oficina+A`);
 ok('pedido cancelado (compradora) -> aba Pecas com o pedido', pecaO('pedido_peca_cancelado', { cotacao_id: cot, pedido_id: ped, link: `/oficina/pecas?pedido=${ped}` }) === `/pecas?pedido=${ped}`);
 ok('pedido entregue sem cotacao -> aba Pecas com o pedido', pecaO('pedido_peca_entregue', { pedido_id: ped }) === `/pecas?pedido=${ped}`);
 ok('link estranho nao vale: cotacao', pecaO('cotacao_peca_respondida', { cotacao_id: cot, link: 'https://exemplo.com' }) === `/pecas/${cot}`);
@@ -268,9 +271,19 @@ ok('abas e titulos novos existem nos 6 idiomas', IDIOMAS_APP.every((l) => ['abaH
   const CHAVES_CICLO = ['botaoSempre', 'enviarSempre', 'enquantoResponde', 'originalContinua', 'propostaPassou', 'propostaAguardando', 'chegadaPassou', 'diaPreferido', 'legendaPreferido', 'limparAvisos', 'dispensarAviso'];
   ok('pacote appCiclo registrado', !!PACOTES.appCiclo);
   ok('appCiclo: textos nos 6 idiomas', IDIOMAS_APP.every((l) => CHAVES_CICLO.every((k) => typeof LOCALES[l].appCiclo?.[k] === 'string' && LOCALES[l].appCiclo[k].length > 0)));
-  ok('appCiclo: {{quando}} na proposta aguardando (6 idiomas)', IDIOMAS_APP.every((l) => LOCALES[l].appCiclo.propostaAguardando.includes('{{quando}}')));
-  ok('appCiclo: sem chaves {x} do next-intl', IDIOMAS_APP.every((l) => Object.values(LOCALES[l].appCiclo as Record<string, string>).every((v) => !/(^|[^{])\{\w+\}(?!\})/.test(v))));
+  // o app interpola com chave SIMPLES (i18n/index.ts: prefix '{', suffix '}'): {{quando}} saia literal (28/11)
+  ok('appCiclo: {quando} na proposta aguardando (6 idiomas)', IDIOMAS_APP.every((l) => LOCALES[l].appCiclo.propostaAguardando.includes('{quando}') && !LOCALES[l].appCiclo.propostaAguardando.includes('{{')));
+  ok('appCiclo: nenhum {{x}} (o app interpola {x})', IDIOMAS_APP.every((l) => Object.values(LOCALES[l].appCiclo as Record<string, string>).every((v) => !/\{\{\w+\}\}/.test(v))));
+  ok('appCiclo: textos do endereco (B1) nos 6 idiomas', IDIOMAS_APP.every((l) => ['endereco', 'alterarEndereco', 'enderecoDica', 'manterEndereco', 'ENDERECO_COM_ORCAMENTO', 'ENDERECO_NAO_PERMITIDO', 'ENDERECO_INVALIDO'].every((k) => typeof LOCALES[l].appCiclo?.[k] === 'string' && LOCALES[l].appCiclo[k].length > 3)));
 }
+
+// B1 (dono 28/11): mudar o endereco so ate o 1o orcamento (espelho de apps/web/src/lib/endereco-pedido-regra.ts)
+ok('endereco: pedido aberto sem orcamento pode', podeMudarEndereco({ status: 'aberta', orcamentos: [] }) === null);
+ok('endereco: em_orcamento sem orcamento (todos apagados) pode', podeMudarEndereco({ status: 'em_orcamento', orcamentos: null }) === null);
+ok('endereco: com 1 orcamento nao pode', podeMudarEndereco({ status: 'em_orcamento', orcamentos: [{ id: 'x' }] }) === 'ENDERECO_COM_ORCAMENTO');
+ok('endereco: orcamento recusado tambem conta', podeMudarEndereco({ status: 'aberta', orcamentos: [{ status: 'recusado' }] }) === 'ENDERECO_COM_ORCAMENTO');
+for (const st of ['aceita', 'em_andamento', 'concluida', 'cancelada', 'expirada']) ok(`endereco: ${st} nao pode`, podeMudarEndereco({ status: st, orcamentos: [] }) === 'ENDERECO_NAO_PERMITIDO');
+ok('endereco: acidente nao pode', podeMudarEndereco({ status: 'aberta', emergencia_id: 'e', orcamentos: [] }) === 'ENDERECO_NAO_PERMITIDO');
 
 console.log(falhas ? `\n${falhas} falha(s)` : '\ntudo certo');
 process.exit(falhas ? 1 : 0);

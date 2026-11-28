@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, ScrollView, Pressable, ActivityIndicator, TextInput, Keyboard } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, TextInput, Keyboard } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, router, Stack, useNavigation } from 'expo-router';
 import { confirmar } from '../../lib/confirmar';
@@ -8,7 +8,7 @@ import RolagemTeclado from '../../components/RolagemTeclado';
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { FOLGA_TECLADO } from '../../lib/folga-teclado';
 import PreferenciaMotorista from '../../components/PreferenciaMotorista';
-import { ehPreferencia, diaPreferido, partePreferida } from '../../lib/preferencia-horario';
+import SeletorDatas, { type LinhaSeletor } from '../../components/oficina/SeletorDatas';
 import { lerValor } from '../../lib/valor';
 import { abrirNoSite, urlOrcamentoNoSite } from '../../lib/links-site';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +19,7 @@ import { apiFetch } from '../../lib/api';
 import { limparDescricao } from '../../lib/texto';
 import { rotuloTipoOficina } from '../../lib/rotulo-pedido';
 import { TextoTraduzido } from '../../lib/traducao';
-import { hojeLocal, somarDias, faixasDoDia, formatarJanela, turnoDaJanela, janelaAindaVale, expedienteDoDia, janelaDoSlot, maiorData, validadeSugerida, conflitoHorario, type ContextoOficina } from '../../lib/turnos';
+import { hojeLocal, somarDias, janelaAindaVale, janelaDoSlot, maiorData, validadeSugerida, type ContextoOficina } from '../../lib/turnos';
 import { validarOrcamento, validadeMinima, itensParaGravar, slotsParaGravar, observacoesComComissao, percentualComissao, totalDosItens, TIPOS_ITEM, type ItemForm, type SlotForm, type ErrosForm } from '../../lib/orcamento-form';
 
 const PRAZO_PADRAO_DIAS = 1;
@@ -50,7 +50,6 @@ export default function OrcamentoScreen() {
   const [garantia, setGarantia] = useState<number | null>(null);
   const [observacoes, setObservacoes] = useState('');
   const [slots, setSlots] = useState<SlotForm[]>([]);
-  const [diaEscolhendo, setDiaEscolhendo] = useState<string | null>(null);
   const [validade, setValidade] = useState('');
   const [erros, setErros] = useState<ErrosForm | null>(null);
   const [erroEnvio, setErroEnvio] = useState('');
@@ -122,9 +121,6 @@ export default function OrcamentoScreen() {
   const pct = percentualComissao(total, comissao);
   const datasVisiveis = sol?.status !== 'em_andamento';
   const hoje = hojeLocal(new Date(), pais);
-  // dias que a oficina pode oferecer: os proximos 21, so os abertos pelo horario do perfil (dia fechado = bloqueio no envio)
-  const dias = useMemo(() => Array.from({ length: DIAS_NO_SELETOR }, (_, i) => somarDias(hoje, i)).filter((d) => !!expedienteDoDia(d, horario?.horario) && conflitoHorario(d, 'manha', horario?.horario) !== 'fechado'), [hoje, horario]);
-  const faixasDe = (d: string) => faixasDoDia(d, horario).filter((j) => janelaAindaVale(d, j, new Date(), pais));
   const ultimaValida = maiorData(slots.filter((s) => janelaAindaVale(s.data, { inicio: s.hora_inicio, fim: s.hora_fim }, new Date(), pais)).map((s) => s.data));
   const sugestaoValidade = validadeSugerida(ultimaValida, horario?.horario);
   const minValidade = validadeMinima(slots, pais);
@@ -137,10 +133,6 @@ export default function OrcamentoScreen() {
   const validadeManual = useRef(false);
   useEffect(() => { if (!validadeManual.current && (sugestaoValidade || !validade)) setValidade(sugestaoValidade || opcoesValidade[0]); }, [sugestaoValidade]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // quando o motorista pode levar o carro (114, 28/11): faixa azul + dias/faixas que servem com o ponto azul do site
-  const pref = ehPreferencia(sol?.preferencia_horario) ? sol.preferencia_horario : null;
-  const parteP = partePreferida(pref);
-  const temDiasPref = dias.some((d) => diaPreferido(d, pref));
   const fmtDia = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
   const fmtLonga = useMemo(() => new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), [i18n.language]);
   const dataUtc = (ymd: string) => new Date(`${ymd}T12:00:00Z`);
@@ -151,12 +143,11 @@ export default function OrcamentoScreen() {
   const valorInvalido = (i: number) => (valores[i] ?? '').trim() !== '' && lerValor(valores[i]) === null;
   const addItem = () => { setItens((l) => [...l, { descricao: '', tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0 }]); setValores((l) => [...l, '']); };
   const removerItem = (i: number) => { if (itens.length === 1) return; setItens((l) => l.filter((_, j) => j !== i)); setValores((l) => l.filter((_, j) => j !== i)); };
-  const addSlot = (data: string, j: { inicio: string; fim: string }) => {
-    setDiaEscolhendo(null);
-    if (slots.some((s) => s.data === data && s.hora_inicio === j.inicio && s.hora_fim === j.fim) || slots.length >= MAX_DATAS) return;
-    setSlots((l) => [...l, { data, hora_inicio: j.inicio, hora_fim: j.fim }].sort((a, b) => (a.data + a.hora_inicio).localeCompare(b.data + b.hora_inicio)));
+  const mudarSlots = (linhas: LinhaSeletor[]) => {
+    // a previsao de cada linha sai do prazo na hora de gravar (slotsParaGravar): aqui fica so dia + faixa
+    setSlots(linhas.map((l) => ({ data: l.data, hora_inicio: l.hora_inicio, hora_fim: l.hora_fim })));
     // o erro "falta data" some assim que ha uma data (M17)
-    setErros((e) => (e ? { ...e, semCheckin: false, horarioPassado: false, diaFechado: false, faltas: e.faltas.filter((f) => f !== 'datas') } : e));
+    if (linhas.length) setErros((e) => (e ? { ...e, semCheckin: false, horarioPassado: false, diaFechado: false, faltas: e.faltas.filter((f) => f !== 'datas') } : e));
   };
   // o erro de valor some assim que ha valor
   useEffect(() => { if (erros?.semValor && totalDosItens(itens) > 0 && !valores.some((v) => v.trim() !== '' && lerValor(v) === null)) setErros((e) => (e ? { ...e, semValor: false, faltas: e.faltas.filter((f) => f !== 'valor') } : e)); }, [itens, valores]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -358,71 +349,11 @@ export default function OrcamentoScreen() {
           <Text className="text-base font-semibold text-gray-900">{t('oficina.disponibilidadeCheckin')}</Text>
           <Text className="text-sm text-gray-600 mb-2">{t('oficina.ofereceDatas')}</Text>
           <PreferenciaMotorista preferencia={sol.preferencia_horario} className="mb-3" />
-          {slots.map((s, i) => {
-            const passou = !janelaAindaVale(s.data, { inicio: s.hora_inicio, fim: s.hora_fim }, new Date(), pais);
-            const fechadoDia = conflitoHorario(s.data, 'manha', horario?.horario) === 'fechado';
-            return (
-              <View key={`${s.data}-${s.hora_inicio}`} className={`bg-white rounded-xl border p-3 mb-2 flex-row items-center justify-between ${passou || fechadoDia ? 'border-red-400' : 'border-gray-200'}`} testID={`slot-${i}`}>
-                <View className="flex-1">
-                  <Text className="font-medium text-gray-900">{fmtLonga.format(dataUtc(s.data))}</Text>
-                  <Text className="text-sm text-gray-600">{formatarJanela({ inicio: s.hora_inicio, fim: s.hora_fim })} · {t('oficina.entregaAprox', { data: fmtDia.format(dataUtc(somarDias(s.data, prazoDias))) })}</Text>
-                  {passou ? <Text className="text-xs text-red-700 mt-1">{t('oficina.horarioPassado')}</Text> : fechadoDia ? <Text className="text-xs text-red-700 mt-1">{t('oficina.erroDiaFechado')}</Text> : null}
-                </View>
-                <Pressable onPress={() => setSlots((l) => l.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={t('oficina.remover')} hitSlop={8} className="p-2"><Ionicons name="close-circle" size={22} color="#6b7280" /></Pressable>
-              </View>
-            );
-          })}
-          {erros?.semCheckin ? <Text accessibilityRole="alert" className="text-sm text-red-700 mb-2" testID="erro-datas">{t('oficina.erroSemCheckin')}</Text> : null}
-          {slots.length < MAX_DATAS ? (
-            diaEscolhendo === null ? (
-              <View>
-                <Text className="text-sm font-medium text-gray-700 mb-1">{t('oficina.escolhaDia')}</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                  <View className="flex-row gap-2 pr-4">
-                    {dias.filter((d) => faixasDe(d).length).map((d) => {
-                      const serve = diaPreferido(d, pref);
-                      return (
-                        <Pressable key={d} onPress={() => setDiaEscolhendo(d)} accessibilityRole="button" testID={`dia-${d}`}
-                          accessibilityLabel={`${fmtLonga.format(dataUtc(d))}${serve ? ` – ${t('appCiclo.diaPreferido')}` : ''}`}
-                          className={`px-3 py-2 rounded-xl border ${slots.some((s) => s.data === d) ? 'border-primary-600 bg-primary-50' : serve ? 'border-sky-300 bg-sky-50' : 'border-gray-300 bg-white'}`}>
-                          <Text className="text-sm text-gray-900 text-center">{fmtDia.format(dataUtc(d))}</Text>
-                          {serve ? <View className="absolute right-1 top-1 w-2 h-2 rounded-full bg-sky-500" testID={`dia-preferido-${d}`} /> : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </ScrollView>
-                {temDiasPref || parteP ? (
-                  <View className="flex-row items-center gap-1.5 mt-2" testID="legenda-preferido">
-                    <View className="w-2 h-2 rounded-full bg-sky-500" />
-                    <Text className="text-xs text-gray-600">{t('appCiclo.legendaPreferido')}</Text>
-                  </View>
-                ) : null}
-              </View>
-            ) : (
-              <View className="bg-white rounded-xl border border-primary-200 p-3" testID="faixas">
-                <View className="flex-row items-center justify-between mb-2">
-                  <Text className="font-medium text-gray-900">{fmtLonga.format(dataUtc(diaEscolhendo))}</Text>
-                  <Pressable onPress={() => setDiaEscolhendo(null)} accessibilityRole="button" hitSlop={8}><Ionicons name="close" size={20} color="#6b7280" /></Pressable>
-                </View>
-                <Text className="text-sm text-gray-600 mb-2">{t('oficina.escolhaPeriodo')}</Text>
-                <View className="flex-row flex-wrap gap-2">
-                  {faixasDe(diaEscolhendo).map((j) => {
-                    // turno que o motorista marcou (so manha ou so tarde): faixa realcada, mesma cor do dia preferido
-                    const serve = !!parteP && turnoDaJanela(j) === parteP;
-                    return (
-                      <Pressable key={j.inicio} onPress={() => addSlot(diaEscolhendo, j)} accessibilityRole="button" testID={`faixa-${j.inicio}`}
-                        accessibilityLabel={`${formatarJanela(j)}${serve ? ` – ${t('appCiclo.diaPreferido')}` : ''}`}
-                        className={`px-3 py-2 rounded-full border ${serve ? 'border-sky-300 bg-sky-50' : 'border-gray-300 bg-white'}`}>
-                        <Text className="text-sm text-gray-900">{serve ? <Text className="text-sky-500">● </Text> : null}{formatarJanela(j)}</Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            )
-          ) : null}
-          {slots.length > 0 && new Set(slots.map((s) => s.data)).size < 2 ? <Text className="text-xs text-gray-500 mt-2">{t('oficina.dicaMaisDatas')}</Text> : null}
+          {/* SeletorDatas (P2, 28/11): o mesmo seletor da mudanca de data e das novas datas - mesmos testID (dia-*, faixa-*,
+              slot-*, legenda-preferido, dia-preferido-*) e o destaque da preferencia do motorista */}
+          <SeletorDatas linhas={slots} aoMudar={mudarSlots} ctx={horario} pais={pais} max={MAX_DATAS} prazoDias={prazoDias}
+            preferencia={sol.preferencia_horario} erro={!!erros?.semCheckin} diasNoSeletor={DIAS_NO_SELETOR} dicaMaisDatas />
+          {erros?.semCheckin ? <Text accessibilityRole="alert" className="text-sm text-red-700 mt-2" testID="erro-datas">{t('oficina.erroSemCheckin')}</Text> : null}
         </View>
       ) : (
         <Text className="text-sm text-gray-600 bg-gray-100 rounded-lg p-3 mb-5">{t('oficina.checkinJaRealizado')}</Text>

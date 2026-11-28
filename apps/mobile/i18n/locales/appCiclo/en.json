@@ -8,6 +8,13 @@
   "legendaPreferido": "Days that suit the customer",
   "limparAvisos": "Clear all",
   "dispensarAviso": "Dismiss notification",
-  "propostaAguardando": "New date proposed, waiting for the customer: {{quando}}",
+  "endereco": "Address",
+  "alterarEndereco": "Change address",
+  "enderecoDica": "You can change it until the first quote arrives. Workshops near the new address will see the request.",
+  "manterEndereco": "Keep the current address",
+  "ENDERECO_COM_ORCAMENTO": "The address can only be changed until the first quote arrives. This request already has a quote.",
+  "ENDERECO_NAO_PERMITIDO": "The address of this request can't be changed.",
+  "ENDERECO_INVALIDO": "We couldn't find this address. Pick one of the suggestions or type the street and city.",
+  "propostaAguardando": "New date proposed, waiting for the customer: {quando}",
   "chegadaPassou": "The arrival date has passed and the car has not arrived yet. Agree a new date with the customer."
 }

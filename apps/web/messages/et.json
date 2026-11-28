@@ -792,7 +792,10 @@
     "CORRECAO_EXPIRADA": "E-posti aadressi parandamise aeg (24 tundi) on läbi. Registreeru uuesti või kirjuta aadressile support@bipfix.com.",
     "CORRECOES_ESGOTADAS": "E-posti aadressi on juba 3 korda parandatud. Registreeru uuesti või kirjuta aadressile support@bipfix.com.",
     "EMAIL_IGUAL": "See on sama e-posti aadress. Sisesta õige aadress.",
-    "PEDIDO_FECHADO": "See päring on juba suletud."
+    "PEDIDO_FECHADO": "See päring on juba suletud.",
+    "ENDERECO_COM_ORCAMENTO": "Aadressi saab muuta ainult seni, kuni saabub esimene hinnapakkumine. Sellel päringul on juba pakkumine.",
+    "ENDERECO_NAO_PERMITIDO": "Selle päringu aadressi ei saa muuta.",
+    "ENDERECO_INVALIDO": "Me ei leidnud seda aadressi. Vali üks soovitustest või kirjuta tänav ja linn."
   },
   "sobre": {
     "metaTitle": "BipFixist",

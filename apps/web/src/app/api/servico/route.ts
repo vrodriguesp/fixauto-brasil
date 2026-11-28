@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     supabaseAdmin.from('agenda_historico').insert({ agenda_id: ev.id, acao: acaoH, funcionario_id: funcId, por_profile_id: userId, detalhe });
 
   // cliente do pedido (so servicos vindos da plataforma)
-  const avisarCliente = async (montar: (idioma: string | null, carro: string) => { titulo: string; mensagem: string }) => {
+  const avisarCliente = async (montar: (idioma: string | null, carro: string) => { titulo: string; mensagem: string }, extra: Record<string, unknown> = {}) => {
     if (!ev.solicitacao_id) return;
     const { data: sol } = await supabaseAdmin.from('solicitacoes')
       .select('cliente_id, veiculo:veiculos(fipe_marca, fipe_modelo), cliente:profiles!solicitacoes_cliente_id_fkey(idioma)')
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     const n = montar((sol as any).cliente?.idioma, carro);
     await supabaseAdmin.from('notificacoes').insert({
       profile_id: sol.cliente_id, tipo: 'servico_atualizado', titulo: n.titulo, mensagem: n.mensagem,
-      dados: { solicitacao_id: ev.solicitacao_id, textos: emTodasAsLinguas((l) => montar(l, carro)) },
+      dados: { solicitacao_id: ev.solicitacao_id, textos: emTodasAsLinguas((l) => montar(l, carro)), ...extra },
     });
   };
 
@@ -141,7 +141,9 @@ export async function POST(req: NextRequest) {
     const of = (ev as any).oficina;
     await avisarCliente((idioma, carro) => (status === 'concluido'
       ? notifProntoRetirar(idioma, { carro, oficina: of?.nome_fantasia || '', endereco: [of?.endereco, of?.cidade].filter(Boolean).join(', ') })
-      : notifEtapa(idioma, { carro, status })));
+      : notifEtapa(idioma, { carro, status })),
+      // "carro pronto" vai no canal alto, com som (P-5 do dono 28/11; lib/push-canal.ts olha dados.etapa)
+      { etapa: status });
     return NextResponse.json({ ok: true });
   }
 

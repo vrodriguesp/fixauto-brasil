@@ -389,7 +389,11 @@
     "descricao": "Kirjeldus",
     "erro": "Salvestamine ebaõnnestus. Proovi uuesti.",
     "cancelar": "Tühista",
-    "salvar": "Salvesta"
+    "salvar": "Salvesta",
+    "endereco": "Aadress",
+    "alterarEndereco": "Muuda aadressi",
+    "enderecoDica": "Saad seda muuta, kuni saabub esimene pakkumine. Uue aadressi lähedal olevad töökojad näevad päringut.",
+    "manterEndereco": "Jäta praegune aadress"
   },
   "avaliacaoPendente": {
     "titulo": "Hinda: {oficina}",

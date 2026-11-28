@@ -235,7 +235,7 @@ export default function AdminSolicitacaoDetalhePage() {
 
   const { solicitacao, fotos, orcamentos, mensagens, avaliacao, analiseDano, emergencia, agenda, etapas, notasInternas, dispensas = [], totalVistos = 0, convites = [], contatos = [] } = data;
   const convidadasAdmin = convites.filter((c: any) => c.origem === 'admin');
-  const acessoMantido = convites.filter((c: any) => c.origem === 'tipo_alterado');
+  const acessoMantido = convites.filter((c: any) => c.origem === 'tipo_alterado' || c.origem === 'endereco_alterado');
 
   return (
     <div className="max-w-5xl">
@@ -519,7 +519,7 @@ export default function AdminSolicitacaoDetalhePage() {
       {/* enviado pela BipFix a oficinas escolhidas (085) */}
       <div className="mb-8" data-testid="admin-convites">
         <p className="text-slate-400 text-xs uppercase tracking-wide mb-3">
-          Convidadas pela BipFix ({convidadasAdmin.length}){acessoMantido.length > 0 && ` · ${acessoMantido.length} com acesso mantido ao mudar o tipo`}
+          Convidadas pela BipFix ({convidadasAdmin.length}){acessoMantido.length > 0 && ` · ${acessoMantido.length} com acesso mantido ao mudar o tipo ou o endereço`}
         </p>
         {convidadasAdmin.length === 0 ? (
           <p className="text-slate-500 text-sm">Nenhuma oficina convidada para este pedido.</p>

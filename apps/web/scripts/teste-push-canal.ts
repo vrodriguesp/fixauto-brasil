@@ -22,5 +22,13 @@ for (const t of ['nova_solicitacao', 'nova_mensagem', 'novo_orcamento', 'servico
 ok('1.1.0: nova_solicitacao -> pedidos/high badge 5', JSON.stringify(entregaDoPush('nova_solicitacao', '1.1.0', 5)) === JSON.stringify({ channelId: 'pedidos', priority: 'high', badge: 5 }));
 ok('1.1.0: servico_concluido -> avisos/default badge 1', JSON.stringify(entregaDoPush('servico_concluido', '1.1.0', 0)) === JSON.stringify({ channelId: 'avisos', priority: 'default', badge: 1 }));
 
+// P-5 (dono 28/11): carro pronto para retirar com som (canal alto); as outras etapas seguem no normal
+ok('servico_atualizado etapa concluido -> pedidos/high', canalDoAviso('servico_atualizado', { etapa: 'concluido' }) === 'pedidos');
+for (const e of ['diagnostico', 'em_execucao', 'teste_final', undefined]) ok(`servico_atualizado etapa ${e} -> avisos`, canalDoAviso('servico_atualizado', { etapa: e }) === 'avisos');
+ok('servico_atualizado sem dados -> avisos', canalDoAviso('servico_atualizado', null) === 'avisos');
+ok('outro tipo com etapa concluido -> avisos', canalDoAviso('servico_concluido', { etapa: 'concluido' }) === 'avisos');
+ok('1.1.0: pronto -> pedidos/high', JSON.stringify(entregaDoPush('servico_atualizado', '1.1.0', 2, { etapa: 'concluido' })) === JSON.stringify({ channelId: 'pedidos', priority: 'high', badge: 2 }));
+ok('1.0.0: pronto -> avisos/high (canal que o app antigo tem, ja com som)', JSON.stringify(entregaDoPush('servico_atualizado', '1.0.0', 2, { etapa: 'concluido' })) === JSON.stringify({ channelId: 'avisos', priority: 'high' }));
+
 console.log(falhas ? `\n${falhas} falha(s)` : '\ntudo certo');
 process.exit(falhas ? 1 : 0);

@@ -389,7 +389,11 @@
     "descricao": "Descrizione",
     "erro": "Impossibile salvare. Riprova.",
     "cancelar": "Annulla",
-    "salvar": "Salva"
+    "salvar": "Salva",
+    "endereco": "Indirizzo",
+    "alterarEndereco": "Cambia indirizzo",
+    "enderecoDica": "Puoi cambiarlo finché non arriva il primo preventivo. Le officine vicine al nuovo indirizzo vedranno la richiesta.",
+    "manterEndereco": "Mantieni l'indirizzo attuale"
   },
   "avaliacaoPendente": {
     "titulo": "Valuta {oficina}",

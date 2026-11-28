@@ -8,6 +8,13 @@
   "legendaPreferido": "Päevad, mis sobivad kliendile",
   "limparAvisos": "Peida kõik",
   "dispensarAviso": "Peida teade",
-  "propostaAguardando": "Uus aeg pakutud, ootab kliendi vastust: {{quando}}",
+  "endereco": "Aadress",
+  "alterarEndereco": "Muuda aadressi",
+  "enderecoDica": "Saad seda muuta, kuni saabub esimene pakkumine. Uue aadressi lähedal olevad töökojad näevad päringut.",
+  "manterEndereco": "Jäta praegune aadress",
+  "ENDERECO_COM_ORCAMENTO": "Aadressi saab muuta ainult seni, kuni saabub esimene hinnapakkumine. Sellel päringul on juba pakkumine.",
+  "ENDERECO_NAO_PERMITIDO": "Selle päringu aadressi ei saa muuta.",
+  "ENDERECO_INVALIDO": "Me ei leidnud seda aadressi. Vali üks soovitustest või kirjuta tänav ja linn.",
+  "propostaAguardando": "Uus aeg pakutud, ootab kliendi vastust: {quando}",
   "chegadaPassou": "Saabumisaeg on möödas ja autot pole veel toodud. Lepi kliendiga kokku uus aeg."
 }

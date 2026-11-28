@@ -1977,6 +1977,22 @@ Plano: `Documentos/Analises/app_oficina_2026-11-27/PLANO_CICLO_COMPLETO.md` (P2)
 - **Testes**: tsc app 0; `checar-traducoes` OK; `scripts/teste-pos-aceite.ts` **43/0** (`cd apps/web && npx tsx ../mobile/scripts/teste-pos-aceite.ts`). E2e novo `apps/web/scripts/e2e/app-oficina-pos-aceite.mjs` **TUDO OK**: parte A (API, banco local, :3100) revisão → aprovar → valor/prazo mudam, 2ª pendente 409, mesmo valor 400, depois da entrega 409; mudar data pedindo → aceitar; combinado → contestar volta a anterior; mesmo dia só combinado; cancelar → pedido reaberto e a outra oficina volta, repetir 409; novas datas confirmar / mandar outras / responder de novo 409; mecânico recusado (data, cancelar, novas datas). Parte B (export do app web desta árvore servido em :8091, não mexi no :8090): `/revisao` escolha, itens, erro sem motivo, enviada, Voltar ×3 + reabrir sem 2ª revisão, aprovada aparece, mudar data pela tela com ponto azul, botões no pedido e cancelar pela tela, 6 idiomas a 360/412 sem chave crua nem rolagem lateral. A tela do `ResponderNovasDatas` só foi testada pela API (falta o caso de tela). Regressão: `site-revisao.mjs` **para no preparo** (o insert de `orcamento_disponibilidade` do próprio script volta nulo — problema do script, o P2 não mexe no site); `novas-datas` não rodada. Sem emulador.
 - **Para o agente das correções**: `i18n/locales/appCiclo/*` `propostaAguardando` usa `{{quando}}`, mas a interpolação do app é `{x}` (`i18n/index.ts`) — conferir se aparece "{…}" na tela.
 
+
+## 28/11 — P5 do ciclo completo: "Mais" da oficina no app (garantias, avaliações, equipe, resumo do perfil) — branch `app-ciclo`, local, sem deploy
+Plano: `Documentos/Analises/app_oficina_2026-11-27/PLANO_CICLO_COMPLETO.md` §P5. Decisão do dono: **editar o perfil continua no site**; o app mostra um resumo e o botão "Editar no site". Nenhuma mudança no servidor nem no site. Commit `93209818`.
+- **Perfil** (`app/(oficina)/perfil.tsx`): resumo só leitura — horário por dia (sem horário gravado = o padrão do site: seg–sex 8–18, sáb 8–12, dom fechado), almoço, recepção (horário de funcionamento / faixa / hora fixa de 30 min, mesma regra do site), raio, carros ao mesmo tempo, especialidades na ordem de `TIPOS_SERVICO`. Puxar para baixo relê a oficina (`refreshProfile`), para ver o que foi editado no site. O botão `abrir-no-site-perfil` (mesmo testID) agora diz "Editar no site". Links para Garantias, Avaliações e Equipe só para a dona e o admin (o mecânico não vê essas páginas no site). "Sair" e "Excluir conta" estão como antes (mesmos testIDs, zona M12 no fim da tela).
+- **Garantias** (`app/oficina-mais/garantias.tsx`): a mesma consulta e a mesma regra de `oficina/garantias/page.tsx` (dias contados da entrega; as encerradas ficam 90 dias), "Ver pedido" → `/pedido-oficina/<id>` e "Conversa" → `/conversa/<id>`. Nome do cliente por `resumo_clientes_pedidos`, sem o embed `profiles`.
+- **Avaliações** (`app/oficina-mais/avaliacoes.tsx`): média, distribuição de 5 a 1 e lista, só leitura, sem resposta (o site também não tem) e **sem nenhum selo** (regra dos 3). Nome de quem avaliou por `resumo_clientes_pedidos`, senão `resumo_clientes` ("Cliente · código").
+- **Equipe** (`app/oficina-mais/equipe.tsx`): o mesmo select do site (`funcionarios` + `profile:profiles(nome, email, telefone)`); mostra nome, cargo, inativo, "sem acesso ao portal" + telefone, especialidade e capacidade. Criar, editar, dar acesso, nova senha e remover só no site (botão "Editar no site").
+- **Regras puras** em `lib/oficina-mais.ts`, arquivo novo só do P5 e espelho das páginas do site: `montarGarantias`, `resumoAvaliacoes`, `rotuloCliente`, `nomeFuncionario`, `ordenarEquipe`, `resumoPerfil`.
+- **Textos**: `scripts/traducoes/oficinaMais.mjs` → `i18n/locales/oficinaMais/*`, 46 chaves nos 6 idiomas. 38 vêm do site (`oficinaGarantias`, `oficinaAvaliacoes`, `oficinaEquipe`, `oficinaPerfil`). 8 são novas: plural com `_um` no lugar do ICU, "Editar no site", nota da equipe, "sem especialidades" e o erro de carregar. Os títulos usam `oficinaApp.titulo*` (P0).
+- **Privacidade (086)**: conferido no Docker. O embed `cliente:profiles!avaliacoes_cliente_id_fkey` que o site usa volta vazio para a oficina; o app nem o pede. Os embeds usados (`veiculos!solicitacoes_veiculo_id_fkey`, `funcionarios→profiles`) passam sem PGRST201. Outra oficina não lê a equipe desta.
+- **Testes**: `scripts/teste-oficina-mais.ts` **45/0**. tsc do app 0. `checar-traducoes`: nada do `oficinaMais` (os 687 avisos são todos de `pecasApp`, o P4 em andamento). E2e novo `apps/web/scripts/e2e/app-oficina-mais.mjs` **TUDO OK**:
+  - parte A, leituras com a sessão da dona e do admin;
+  - parte B, export do app desta branch em `Documentos/_teste_local/app-web-p5`, servido em **:8096** (o :8090 não foi mexido): resumo, links, garantia ativa e encerrada, "Ver pedido", média 4.5, sem selo, equipe, estados vazios, mecânico sem os links, 4 telas × 6 idiomas × 360/412 sem chave crua, sem rolagem lateral e sem erro JS.
+- **Achado do teste**: um insert em lote em `funcionarios` com chaves diferentes por linha manda `acesso_portal` nulo (NOT NULL) e falha a linha toda. Era bug do meu teste, já corrigido; anotado para quem semear funcionários.
+- **Não verificado no aparelho** (sem emulador).
+
 ### 28/11 — P4 do ciclo da oficina: peças no app (comprar E vender, com fotos) — branch `app-ciclo`, local, sem deploy/OTA
 Escopo ampliado pelo dono: as duas partes completas, iguais à v3 do site, com fotos. Sem o Shop (regra do dono: nenhuma tela, link ou texto do Shop no app). Sem aviso de 30 dias. Só a dona cria cotação (RLS 093). Interruptores respeitados como no site: a v3 vale pela rota `GET /api/pecas-v3` (global OU conta de teste); sem ela, as telas de hoje (sem placa/unidade/urgência, quantidade inteira). O botão "Pedir peça" segue `GET /api/pecas-v3?botao=1` (`pecas_botao_pedido_ativo` + mínimo de lojas).
 - **Telas** (substituem os esqueletos do P0):
@@ -1998,3 +2014,46 @@ Escopo ampliado pelo dono: as duas partes completas, iguais à v3 do site, com f
   2. `app/pedido-oficina/[id].tsx`: encaixar `<BotaoPedirPeca solicitacaoId={sol.id} temMarca={!!veiculo?.fipe_marca} />` (`components/pecas/BotaoPedirPeca.tsx`) no cartão do veículo.
   3. A aba Peças segue escondida do funcionário admin (`abasDoCargo`, P0). No site o admin vê a página, mas não age: as rotas e a RLS só aceitam a dona. As telas do app escondem as ações de quem não é a dona.
 - **Não verificado no aparelho** (sem emulador). Nada publicado.
+
+### 28/11 — Decisões do dono e encaixes do ciclo (B1 endereço, C mecânico, SeletorDatas, {quando}, "carro pronto" com som, encaixes do P4) — branch `app-ciclo`, local, sem deploy/OTA
+- **B1: o motorista muda o endereço do pedido só até chegar o 1º orçamento** (site no computador e no celular, e o app em "Editar pedido").
+  - Rota nova `POST /api/solicitacoes/[id]/endereco` (`{ endereco, latitude, longitude }`). Só o dono do pedido pode mudar. Recusa com `ENDERECO_COM_ORCAMENTO` se o pedido tem qualquer orçamento, mesmo recusado ou vencido. Recusa com `ENDERECO_NAO_PERMITIDO` em acidente ou em pedido que não está aberto. Recusa com `ENDERECO_INVALIDO` sem coordenadas válidas.
+  - Limites: 3 mudanças por pedido em 24 h e 6 por pessoa por hora, para ninguém "passear" o pedido pelo país e avisar todas as oficinas.
+  - Corrida com o 1º orçamento: depois de gravar, a rota confere de novo; se chegou orçamento nesse meio-tempo, volta o endereço anterior e responde 409.
+  - A resposta é só `{ ok }`: o motorista nunca sabe quem nem quantas oficinas foram avisadas.
+  - Regra pura em `lib/endereco-pedido-regra.ts` (site), com espelho no app em `lib/endereco-pedido.ts`. A redistribuição fica em `lib/endereco-pedido.ts`.
+  - **Quem recebe**: as oficinas do raio novo recebem o pedido pela MESMA conta da criação (`destinatariosDoPedido` + `enviarAvisoNovoPedido`: sino nas 6 línguas, e-mail e push pelo gatilho 066), sem repetir quem já recebeu. Se nenhuma oficina atende o endereço novo, o admin recebe o mesmo e-mail "pedido sem oficina" da criação. SMS: na criação a oficina não recebe SMS automático (só o manual do admin), então aqui também não sai SMS.
+  - **Oficinas avisadas antes e que ficaram fora do raio** (decisão minha, a menos surpreendente): continuam vendo o pedido, SEM aviso novo e sem "o endereço mudou". Ninguém tinha orçado ainda, senão a mudança nem seria aceita. Vale também para quem marcou "sem interesse". O acesso fica numa linha em `pedido_convites` com origem `endereco_alterado`, a mesma ideia do `tipo_alterado` da 085.
+  - O selo "enviado pela BipFix" agora aparece só para `origem = 'admin'`: no site (pedidos e pedido) e no app (caixa e pedido). O admin mostra essas linhas como "acesso mantido (endereço alterado pelo cliente)".
+  - **Migração 119** `supabase/migrations/119_endereco_pedido.sql` (BEGIN/COMMIT, idempotente, aplicada SÓ no Docker local, **não aplicar em produção sem OK**). Ela faz duas coisas:
+    1. o CHECK de `pedido_convites.origem` ganha `endereco_alterado`;
+    2. o gatilho `solicitacoes_endereco_guarda` impede o navegador ou o app do motorista de mudar endereço e coordenadas por fora da rota quando já existe orçamento. O nome vem antes de `solicitacoes_privacidade`, então o gatilho vê o endereço antes de ele virar área.
+  - **Telas**: `components/cliente/EditarPedido.tsx` (site) e `components/EditarPedido.tsx` (app) ganham um bloco com o endereço atual e o botão "Alterar endereço". O campo usa o mesmo autocomplete do pedido novo (no site, `soDoPais` e lista em linha). Abaixo vêm a dica "até o 1º orçamento" e "Manter o endereço atual".
+    - Sem sugestão escolhida, as coordenadas vêm do `/api/geocode`, como na criação.
+    - O endereço é gravado antes do resto: se for recusado, nada mais é gravado e a mensagem traduzida aparece.
+    - O bloco só aparece quando `podeMudarEndereco` deixa.
+  - Textos novos nos 6 idiomas: `erros.ENDERECO_*` (3) e `editarPedido.{endereco, alterarEndereco, enderecoDica, manterEndereco}`. O app copia os mesmos para o pacote `appCiclo`.
+- **C: o motorista não vê o nome do mecânico, só o da oficina.** No app, `AndamentoServico` troca a linha "Mecânico responsável" por "Oficina · nome" e tira o "por {nome}" do histórico. As consultas nem pedem mais `funcionario`. No site, `cliente/acompanhamento/[id]` faz o mesmo: mostra a oficina (`oficinas.nome_fantasia`, sem embed novo) e tira o mecânico do cartão, do histórico e do tempo real. As chaves `mechanicResponsible`/`byMechanic` saíram do pacote `andamento` do app.
+- **SeletorDatas no formulário do orçamento do app** (`app/orcamento/[id].tsx`): o seletor embutido saiu e entrou `components/oficina/SeletorDatas`, com os mesmos testIDs (`dia-*`, `faixa-*`, `slot-*`, `legenda-preferido`, `dia-preferido-*`, `faixas`) e o destaque da preferência do motorista. As linhas guardam só dia e faixa; a previsão continua saindo do prazo na hora de gravar.
+- **`{{quando}}` → `{quando}`** em `appCiclo.propostaAguardando`, no gerador e nos 6 JSON. Era o único `{{` nos locales do app; o site não tem nenhum.
+  - O `checar-traducoes.mjs` agora confere as variáveis nos dois sentidos:
+    - nenhum texto com `{{x}}` nem com ICU do site (`{n, plural…}`);
+    - as mesmas variáveis nos 6 idiomas;
+    - `t('chave', {…})` no código passa toda variável que o texto usa, e `t('chave')` sem valores só para texto sem variável.
+  - O `teste-oficina.ts` tinha dois testes ao contrário (exigiam `{{quando}}`); foram corrigidos.
+- **P5 "carro pronto" com som**: o aviso `servico_atualizado` da etapa `concluido` leva `dados.etapa`. `push-canal.ts` (servidor) e `canal-aviso.ts` (app, espelho) mandam esse aviso para o canal `pedidos`, que é de importância alta e tem som; as outras etapas continuam no canal normal. Nenhum canal novo: o app 1.1.0 já cria `pedidos`. Quem tem app 1.0.0 continua no `avisos`, que lá já é alto.
+- **Encaixes do P4**: em `lib/destino-aviso.ts`, `/oficina/pecas?aba=vender` agora abre `/pecas?aba=vender`, e a conversa nova com `compradoraNome` abre `/pecas/conversa/nova?<mesma query>`, nos dois casos no app. O `BotaoPedirPeca` entrou no cartão do veículo de `app/pedido-oficina/[id].tsx`. `teste-oficina.ts` foi ajustado.
+- **Testes** (todos verdes):
+  - tsc do app 0, tsc do site 0, `checar-traducoes` ok;
+  - `teste-oficina` (com B1, canal pronto e destinos de peças), `teste-push-canal` (+7 casos), `teste-push-oficina`, `teste-app-links`, `teste-hoje` 100/100, `teste-pos-aceite`, `teste-andamento` 62, `teste-turnos` 45/45, `teste-oficina-mais` 45/45;
+  - unitário novo `apps/web/scripts/teste-endereco-pedido.ts`, com o espelho do app igual ao site;
+  - **e2e novo** `apps/web/scripts/e2e/endereco-pedido.mjs` (Docker local + :3100) **TUDO OK**. Cobre:
+    - criação: as oficinas de Pärnu são avisadas;
+    - erros: 401, 403 e ENDERECO_INVALIDO;
+    - mudança para Kuressaare: endereço completo em `solicitacoes_privado` e só a área na linha; a oficina de Kuressaare é avisada; as de Pärnu não recebem aviso novo mas guardam o acesso (`endereco_alterado`) e ainda veem o pedido pela RLS; mandar o mesmo endereço de novo não avisa ninguém;
+    - com orçamento: a rota responde 409 e o banco recusa a gravação direta (gatilho 119), mas a descrição continua editável;
+    - site a 1280 e 390: o bloco aparece, a sugestão é escolhida e gravada, a oficina nova é avisada, e o bloco some quando há orçamento.
+  - Capturas em `Documentos/_teste_local/resultados/endereco-pedido/`.
+- **Não verificado**:
+  - a tela do app (sem emulador; não há export web desta árvore para o e2e parte B);
+  - o "carro pronto" com som num aparelho de verdade.

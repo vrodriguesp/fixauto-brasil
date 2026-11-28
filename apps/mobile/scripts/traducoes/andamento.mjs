@@ -20,11 +20,12 @@ const doSite = (caminho) => Object.fromEntries(IDIOMAS.map((l) => {
   return [l, v];
 }));
 
+// sem 'mechanicResponsible'/'byMechanic': o motorista nao ve o nome do mecanico (decisao C do dono 28/11)
 export const DO_SITE = {
   clienteAcompanhamento: [
     'progressRecebido', 'progressDiagnostico', 'progressEmExecucao', 'progressTesteFinal', 'progressConcluido', 'progressEntregue',
-    'progressTitle', 'checkin', 'mechanicResponsible', 'detailedHistoryTitle', 'awaitingServiceStart', 'realtimeUpdateActive',
-    'byMechanic', 'awaitingNextUpdate',
+    'progressTitle', 'checkin', 'detailedHistoryTitle', 'awaitingServiceStart', 'realtimeUpdateActive',
+    'awaitingNextUpdate',
   ],
 };
 

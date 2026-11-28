@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import EnderecoAutocomplete from '@/components/forms/EnderecoAutocomplete';
+import { mercadoDe } from '@/i18n/routing';
 import { supabase } from '@/lib/supabase';
 import { cleanDescricao } from '@/lib/utils';
 import { placaValida, anoDoCarroValido } from '@/lib/validar-carro';
@@ -13,12 +15,18 @@ const marcas = (d?: string | null) => ((d || '').match(/^(\s*\[[A-Z]+:[^\]]+\]\s
 
 // Completar/editar o pedido depois de criado: dados do carro (o acidente pode
 // ter sido registrado sem eles) e a descricao. O carro fica nos veiculos dele.
-export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalvar }: {
+// Endereco (decisao B1 do dono 28/11): so ate chegar o 1o orcamento (`podeMudarEndereco`, lib/endereco-pedido-regra.ts),
+// pela rota /api/solicitacoes/[id]/endereco - que confere de novo e manda o pedido as oficinas do raio novo.
+export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalvar, endereco, podeMudarEndereco = false }: {
   solicitacaoId: string;
   descricao: string | null;
   veiculo: Veiculo | null;
   aoSalvar: () => void;
+  /** endereco atual (completo, de solicitacoes_privado) */
+  endereco?: string | null;
+  podeMudarEndereco?: boolean;
 }) {
+  const locale = useLocale();
   const t = useTranslations('editarPedido');
   const tErros = useTranslations('erros');
   const tp = useTranslations('pedidoSemConta');
@@ -30,10 +38,42 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
   const [placa, setPlaca] = useState(veiculo?.placa || '');
   const [texto, setTexto] = useState(cleanDescricao(descricao));
   const [estado, setEstado] = useState<'' | 'salvando' | 'erro'>('');
+  // endereco novo: null = mantem o atual; coords so quando veio de uma sugestao (senao geocodifica ao salvar)
+  const [novoEndereco, setNovoEndereco] = useState<string | null>(null);
+  const [coordsNovas, setCoordsNovas] = useState<{ lat: number; lon: number } | null>(null);
+  const [erroEndereco, setErroEndereco] = useState('');
+
+  // mesmo caminho da criacao do pedido: sugestao escolhida ou /api/geocode (Estonia: so lugares da Estonia)
+  const coordsDoEndereco = async (txt: string): Promise<{ lat: number; lon: number } | null> => {
+    if (coordsNovas) return coordsNovas;
+    try {
+      const soEE = mercadoDe(locale).pais === 'EE' ? '&pais=ee' : '';
+      const r = await fetch(`/api/geocode?q=${encodeURIComponent(txt)}${soEE}`, { signal: AbortSignal.timeout(10000) });
+      const d = r.ok ? await r.json() : null;
+      return typeof d?.latitude === 'number' && typeof d?.longitude === 'number' ? { lat: d.latitude, lon: d.longitude } : null;
+    } catch { return null; }
+  };
 
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault();
     setEstado('salvando');
+    setErroEndereco('');
+    // endereco primeiro: recusado (ja tem orcamento, nao achado) nao grava o resto, e a pessoa ve o motivo
+    const txtEnd = (novoEndereco || '').trim();
+    if (novoEndereco !== null && txtEnd && txtEnd !== (endereco || '').trim()) {
+      const c = await coordsDoEndereco(txtEnd);
+      if (!c) { setErroEndereco(tErros('ENDERECO_INVALIDO')); setEstado(''); return; }
+      const r = await fetch(`/api/solicitacoes/${solicitacaoId}/endereco`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endereco: txtEnd, latitude: c.lat, longitude: c.lon }),
+      }).catch(() => null);
+      if (!r || !r.ok) {
+        const codigo = r ? (await r.json().catch(() => ({})))?.codigo : null;
+        setErroEndereco(codigo && tErros.has(codigo) ? tErros(codigo) : t('erro'));
+        setEstado('');
+        return;
+      }
+    }
     if (veiculo) {
       const { error } = await supabase.from('veiculos').update({
         fipe_marca: marca.trim(), fipe_modelo: modelo.trim(), fipe_ano: ano.trim() || '-', placa: placa.trim() || null,
@@ -45,6 +85,8 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
     if (error) { setEstado('erro'); return; }
     setEstado('');
     setAberto(false);
+    setNovoEndereco(null);
+    setCoordsNovas(null);
     aoSalvar();
   };
 
@@ -86,6 +128,31 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
             {/* placa opcional, mas recomendada (dono 20/11: oficina recusou 100153 sem placa/VIN) */}
             <p id="ep-placa-ajuda" className="text-xs text-gray-500 mt-1">{tp('placaAjuda')}</p>
           </div>
+        </div>
+      )}
+      {podeMudarEndereco && (
+        <div data-testid="editar-endereco">
+          <label htmlFor="ep-endereco" className="block text-sm font-medium text-gray-700 mb-1">{t('endereco')}</label>
+          {novoEndereco === null ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-gray-900 break-words" data-testid="endereco-atual">{endereco || '-'}</p>
+              <button type="button" onClick={() => { setNovoEndereco(endereco || ''); setCoordsNovas(null); }} className="text-sm font-medium text-primary-700 py-2 min-h-[44px]" data-testid="alterar-endereco">
+                {t('alterarEndereco')}
+              </button>
+            </div>
+          ) : (
+            <>
+              <EnderecoAutocomplete id="ep-endereco" soDoPais listaEmLinha value={novoEndereco}
+                onChange={(v) => { setNovoEndereco(v); setCoordsNovas(null); setErroEndereco(''); }}
+                onSelect={(sug) => { setNovoEndereco(sug.rotulo); setCoordsNovas({ lat: sug.latitude, lon: sug.longitude }); setErroEndereco(''); }}
+                erroId={erroEndereco ? 'ep-endereco-erro' : null} />
+              <p className="text-xs text-gray-500 mt-1">{t('enderecoDica')}</p>
+              <button type="button" onClick={() => { setNovoEndereco(null); setCoordsNovas(null); setErroEndereco(''); }} className="text-sm text-gray-600 py-2 min-h-[44px]" data-testid="manter-endereco">
+                {t('manterEndereco')}
+              </button>
+            </>
+          )}
+          {erroEndereco && <p id="ep-endereco-erro" role="alert" className="mt-1 text-sm text-red-700" data-testid="erro-endereco">{erroEndereco}</p>}
         </div>
       )}
       <div>

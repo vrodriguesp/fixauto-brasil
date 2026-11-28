@@ -110,7 +110,7 @@ export default function SolicitacaoDetalhePage() {
 
   const v = sol.veiculo;
   // enviado pela BipFix a esta oficina (migracao 085); o acesso mantido ao mudar o tipo nao ganha selo
-  const convidada = !!oficina && !!sol.convites?.some((c: any) => c.oficina_id === oficina.id && c.origem !== 'tipo_alterado');
+  const convidada = !!oficina && !!sol.convites?.some((c: any) => c.oficina_id === oficina.id && (c.origem ?? 'admin') === 'admin');
   const myQuote = sol.orcamentos?.find((o: any) => o.oficina_id === oficina?.id);
   const isAccepted = myQuote?.status === 'aceito';
   const isEmAndamento = sol.status === 'em_andamento';

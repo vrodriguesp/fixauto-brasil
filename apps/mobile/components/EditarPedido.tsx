@@ -3,6 +3,9 @@ import { View, Text, TextInput, Pressable, ActivityIndicator} from 'react-native
 import { avisar } from '../lib/confirmar';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
+import { apiFetch, API_BASE_URL } from '../lib/api';
+import { ErroApi } from '../lib/erro';
+import EnderecoAutocomplete from './EnderecoAutocomplete';
 import { limparDescricao, marcasDaDescricao } from '../lib/texto';
 import { placaValida, anoValido } from '../lib/validar-carro';
 import VehicleCatalogPicker from './VehicleCatalogPicker';
@@ -12,11 +15,14 @@ interface Veiculo { id: string; fipe_marca: string; fipe_modelo: string; fipe_an
 // Completar/editar o pedido depois de criado: dados do carro (o acidente
 // pode ter sido registrado sem eles) e a descricao. O carro fica salvo nos
 // veiculos da pessoa.
-export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalvar }: {
+// Endereco (decisao B1 do dono 28/11): so ate chegar o 1o orcamento (`podeMudarEndereco`, lib/endereco-pedido.ts),
+// pela rota do site /api/solicitacoes/[id]/endereco, que confere de novo e manda o pedido as oficinas do raio novo.
+export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalvar, podeMudarEndereco = false }: {
   solicitacaoId: string;
   descricao: string | null;
   veiculo: Veiculo | null;
   aoSalvar: () => void;
+  podeMudarEndereco?: boolean;
 }) {
   const { t } = useTranslation();
   const incompleto = !veiculo?.fipe_marca;
@@ -27,9 +33,46 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
   const [placa, setPlaca] = useState(veiculo?.placa || '');
   const [texto, setTexto] = useState(limparDescricao(descricao));
   const [salvando, setSalvando] = useState(false);
+  // endereco: o atual (completo) vem de solicitacoes_privado ao abrir; null = mantem o atual
+  const [enderecoAtual, setEnderecoAtual] = useState<string | null>(null);
+  const [novoEndereco, setNovoEndereco] = useState<string | null>(null);
+  const [coordsNovas, setCoordsNovas] = useState<{ lat: number; lon: number } | null>(null);
+  const [erroEndereco, setErroEndereco] = useState('');
+  const abrir = () => {
+    setAberto(true);
+    if (podeMudarEndereco) {
+      supabase.from('solicitacoes_privado').select('endereco').eq('solicitacao_id', solicitacaoId).maybeSingle()
+        .then(({ data }) => setEnderecoAtual((data as any)?.endereco || ''), () => setEnderecoAtual(''));
+    }
+  };
+  // mesmo caminho do pedido novo: sugestao escolhida ou /api/geocode
+  const coordsDoEndereco = async (txt: string): Promise<{ lat: number; lon: number } | null> => {
+    if (coordsNovas) return coordsNovas;
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/geocode?q=${encodeURIComponent(txt)}`);
+      const d = r.ok ? await r.json() : null;
+      return typeof d?.latitude === 'number' && typeof d?.longitude === 'number' ? { lat: d.latitude, lon: d.longitude } : null;
+    } catch { return null; }
+  };
+  const CODIGOS_ENDERECO = ['ENDERECO_COM_ORCAMENTO', 'ENDERECO_NAO_PERMITIDO', 'ENDERECO_INVALIDO'];
+  const msgEndereco = (codigo?: string) => (codigo && CODIGOS_ENDERECO.includes(codigo) ? t(`appCiclo.${codigo}`) : t('veiculos.erroSalvar'));
 
   const salvar = async () => {
     setSalvando(true);
+    setErroEndereco('');
+    // endereco primeiro: recusado (ja tem orcamento, nao achado) nao grava o resto, e a pessoa ve o motivo
+    const txtEnd = (novoEndereco || '').trim();
+    if (novoEndereco !== null && txtEnd && txtEnd !== (enderecoAtual || '').trim()) {
+      const c = await coordsDoEndereco(txtEnd);
+      if (!c) { setErroEndereco(t('appCiclo.ENDERECO_INVALIDO')); setSalvando(false); return; }
+      try {
+        await apiFetch(`/api/solicitacoes/${solicitacaoId}/endereco`, { method: 'POST', body: JSON.stringify({ endereco: txtEnd, latitude: c.lat, longitude: c.lon }) });
+      } catch (e) {
+        setErroEndereco(msgEndereco(e instanceof ErroApi ? e.codigo : undefined));
+        setSalvando(false);
+        return;
+      }
+    }
     try {
       if (veiculo) {
         const { error } = await supabase.from('veiculos').update({
@@ -41,6 +84,8 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
         .update({ descricao: `${marcasDaDescricao(descricao).trim()} ${texto.trim()}`.trim() }).eq('id', solicitacaoId);
       if (error) throw error;
       setAberto(false);
+      setNovoEndereco(null);
+      setCoordsNovas(null);
       aoSalvar();
     } catch {
       avisar(t('common.erroGenerico'), t('veiculos.erroSalvar'));
@@ -51,12 +96,12 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
 
   if (!aberto) {
     return incompleto ? (
-      <Pressable onPress={() => setAberto(true)} accessibilityRole="button" className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+      <Pressable onPress={abrir} accessibilityRole="button" className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
         <Text className="text-amber-900 font-medium">{t('acompanhamento.completarCarro')}</Text>
         <Text className="text-amber-800 text-xs mt-0.5">{t('acompanhamento.completarCarroDica')}</Text>
       </Pressable>
     ) : (
-      <Pressable onPress={() => setAberto(true)} accessibilityRole="button" className="self-start py-2 mb-2">
+      <Pressable onPress={abrir} accessibilityRole="button" className="self-start py-2 mb-2" testID="editar-pedido">
         <Text className="text-primary-700 font-medium">{t('acompanhamento.editarPedido')}</Text>
       </Pressable>
     );
@@ -93,6 +138,29 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
           </View>
         </>
       )}
+      {podeMudarEndereco ? (
+        <View testID="editar-endereco" className="mb-2">
+          <Text className="text-sm font-medium text-gray-700 mb-1">{t('appCiclo.endereco')}</Text>
+          {novoEndereco === null ? (
+            <View className="flex-row flex-wrap items-center justify-between gap-2 mb-2">
+              <Text className="text-sm text-gray-900 flex-1" testID="endereco-atual">{enderecoAtual === null ? '...' : enderecoAtual || '-'}</Text>
+              <Pressable onPress={() => { setNovoEndereco(enderecoAtual || ''); setCoordsNovas(null); }} accessibilityRole="button" hitSlop={8} className="py-2" testID="alterar-endereco">
+                <Text className="text-primary-700 font-medium">{t('appCiclo.alterarEndereco')}</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              <EnderecoAutocomplete rotulo={t('appCiclo.endereco')} value={novoEndereco} erro={erroEndereco || undefined}
+                onChange={(v) => { setNovoEndereco(v); setCoordsNovas(null); setErroEndereco(''); }}
+                onSelect={(s) => { setNovoEndereco(s.rotulo); setCoordsNovas({ lat: s.latitude, lon: s.longitude }); setErroEndereco(''); }} />
+              <Text className="text-xs text-gray-500 -mt-4 mb-1">{t('appCiclo.enderecoDica')}</Text>
+              <Pressable onPress={() => { setNovoEndereco(null); setCoordsNovas(null); setErroEndereco(''); }} accessibilityRole="button" className="self-start py-2 mb-2" testID="manter-endereco">
+                <Text className="text-gray-600 text-sm">{t('appCiclo.manterEndereco')}</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      ) : null}
       <Text className="text-sm font-medium text-gray-700 mb-1">{t('acompanhamento.descricaoPedido')}</Text>
       <TextInput accessibilityLabel={t('acompanhamento.descricaoPedido')} value={texto} onChangeText={setTexto} multiline numberOfLines={4} maxLength={2000}
         className="border border-gray-300 rounded-lg px-4 py-3 mb-4 text-[16px]" style={{ textAlignVertical: 'top', minHeight: 90 }} />

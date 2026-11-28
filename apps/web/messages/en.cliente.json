@@ -389,7 +389,11 @@
     "descricao": "Description",
     "erro": "Could not save. Please try again.",
     "cancelar": "Cancel",
-    "salvar": "Save"
+    "salvar": "Save",
+    "endereco": "Address",
+    "alterarEndereco": "Change address",
+    "enderecoDica": "You can change it until the first quote arrives. Workshops near the new address will see the request.",
+    "manterEndereco": "Keep the current address"
   },
   "avaliacaoPendente": {
     "titulo": "Rate {oficina}",

@@ -389,7 +389,11 @@
     "descricao": "Descrição",
     "erro": "Não foi possível guardar. Tente novamente.",
     "cancelar": "Cancelar",
-    "salvar": "Guardar"
+    "salvar": "Guardar",
+    "endereco": "Morada",
+    "alterarEndereco": "Alterar morada",
+    "enderecoDica": "Pode mudar até chegar o primeiro orçamento. As oficinas perto da nova morada passam a ver o pedido.",
+    "manterEndereco": "Manter a morada atual"
   },
   "avaliacaoPendente": {
     "titulo": "Avalie {oficina}",

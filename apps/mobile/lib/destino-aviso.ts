@@ -3,7 +3,7 @@
 // Desde 27/11 o app tambem e da OFICINA: o mesmo aviso abre telas diferentes
 // conforme quem esta logado (papel). Espelho de apps/web/src/lib/link-notificacao.ts
 // (mudar la, mudar aqui). Ciclo completo (P0, 28/11): nota interna -> servico do carro;
-// pecas -> aba Pecas do app (comprar) ou o site (vender).
+// pecas -> aba Pecas do app (comprar e, desde o P4 de 28/11, vender tambem).
 export type Papel = 'cliente' | 'oficina';
 
 // avisos que pedem um orcamento da oficina: o toque abre direto o formulario (pedido do dono 27/11:
@@ -58,14 +58,15 @@ function destinoOficinaSemPedido(tipo: string, d: Record<string, string>): strin
   if (!ehPeca) return null;
   const [caminho, query = ''] = link.split('?');
   const q = new URLSearchParams(query);
-  // oficina como FORNECEDORA (aba Vender): fica no site nesta versao do app
-  if (caminho === '/oficina/pecas' && q.get('aba') === 'vender') return noSite(link);
+  // oficina como FORNECEDORA (aba Vender): no app desde o P4 (28/11)
+  if (caminho === '/oficina/pecas' && q.get('aba') === 'vender') return '/pecas?aba=vender';
   // conversa de peca ja aberta: a tela do app decide se e a compradora (no app) ou a fornecedora (site)
   const conversa = /^\/oficina\/pecas\/conversa\/([0-9a-zA-Z-]+)$/.exec(caminho);
   if (conversa && conversa[1] !== 'nova') return `/pecas/conversa/${conversa[1]}`;
   if (caminho === '/oficina/pecas/conversa/nova') {
-    // 1a mensagem: com "compradoraNome" o aviso e para a FORNECEDORA (site); com "fornecedorTipo", para a compradora
-    if (q.has('compradoraNome')) return noSite(link);
+    // 1a mensagem: com "compradoraNome" o aviso e para a FORNECEDORA (conversa nova do app, mesma query);
+    // com "fornecedorTipo", para a compradora
+    if (q.has('compradoraNome')) return `/pecas/conversa/nova?${q.toString()}`;
     return d.cotacao_id ? `/pecas/${d.cotacao_id}` : '/pecas';
   }
   // pedido de peca da compradora (recebido, cancelado, entregue, lembrete do feedback)

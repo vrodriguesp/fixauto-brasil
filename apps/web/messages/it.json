@@ -784,7 +784,10 @@
     "CORRECAO_EXPIRADA": "Il tempo per correggere l'email (24 ore) è scaduto. Registrati di nuovo o scrivi a support@bipfix.com.",
     "CORRECOES_ESGOTADAS": "L'email è già stata corretta 3 volte. Registrati di nuovo o scrivi a support@bipfix.com.",
     "EMAIL_IGUAL": "È la stessa email. Inserisci l'indirizzo corretto.",
-    "PEDIDO_FECHADO": "Questa richiesta è già chiusa."
+    "PEDIDO_FECHADO": "Questa richiesta è già chiusa.",
+    "ENDERECO_COM_ORCAMENTO": "L'indirizzo si può cambiare solo finché non arriva il primo preventivo. Questa richiesta ha già un preventivo.",
+    "ENDERECO_NAO_PERMITIDO": "L'indirizzo di questa richiesta non può essere modificato.",
+    "ENDERECO_INVALIDO": "Non abbiamo trovato questo indirizzo. Scegli uno dei suggerimenti o scrivi via e città."
   },
   "sobre": {
     "metaTitle": "Chi è BipFix",

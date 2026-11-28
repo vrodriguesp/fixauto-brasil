@@ -317,7 +317,7 @@ export default function PedidosOficinaPage() {
                     </p>
                   )}
                   {/* enviado pela BipFix (085); o acesso mantido ao mudar o tipo nao ganha selo */}
-                  {oficina && s.convites?.some((c: any) => c.oficina_id === oficina.id && c.origem !== 'tipo_alterado') && (
+                  {oficina && s.convites?.some((c: any) => c.oficina_id === oficina.id && (c.origem ?? 'admin') === 'admin') && (
                     <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-900" data-testid="selo-convidada"><span aria-hidden="true">📨</span> {t('convidada')}</p>
                   )}
                   {pedemDatas.has(s.id) && ['enviado', 'visto'].includes(estado) && (
