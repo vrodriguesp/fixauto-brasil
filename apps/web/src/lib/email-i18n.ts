@@ -278,48 +278,109 @@ const quoteNotification: Record<EmailLocale, Dict> = {
   },
 };
 
+// e-mail da ENTREGA (lib/entrega.ts): o carro ja foi entregue ao cliente - antes dizia "pronto, esperando a
+// retirada" (reteste 28/11, B05/B8). Mesmo sentido do aviso servico_concluido (notif-i18n.ts).
 const servicoConcluido: Record<EmailLocale, Dict> = {
   pt: {
-    subject: 'Seu veículo está pronto! - {oficinaNome}',
+    subject: 'Veículo entregue - {oficinaNome}',
     headerTag: 'Serviço concluído',
     greeting: 'Olá <strong>{name}</strong>,',
-    intro: 'Seu veículo <strong>{veiculoNome}</strong> já foi finalizado na oficina <strong>{oficinaNome}</strong> e está pronto para retirada.',
+    intro: 'A oficina <strong>{oficinaNome}</strong> registrou a entrega do seu veículo <strong>{veiculoNome}</strong>. Como foi? Avalie o serviço recebido.',
     cta: 'Ver detalhes e avaliar',
   },
   en: {
-    subject: 'Your vehicle is ready! - {oficinaNome}',
+    subject: 'Vehicle handed back - {oficinaNome}',
     headerTag: 'Service completed',
     greeting: 'Hi <strong>{name}</strong>,',
-    intro: 'Your vehicle <strong>{veiculoNome}</strong> has been finished at <strong>{oficinaNome}</strong> and is ready for pickup.',
+    intro: '<strong>{oficinaNome}</strong> has recorded that your vehicle <strong>{veiculoNome}</strong> was handed back to you. How did it go? Rate the service you received.',
     cta: 'View details and rate',
   },
   et: {
-    subject: 'Sinu sõiduk on valmis! - {oficinaNome}',
+    subject: 'Sõiduk on üle antud - {oficinaNome}',
     headerTag: 'Teenus lõpetatud',
     greeting: 'Tere, <strong>{name}</strong>,',
-    intro: 'Sinu sõiduk <strong>{veiculoNome}</strong> on töökojas <strong>{oficinaNome}</strong> valmis ja ootab kättesaamist.',
+    intro: 'Töökoda <strong>{oficinaNome}</strong> märkis, et sinu sõiduk <strong>{veiculoNome}</strong> on sulle üle antud. Kuidas läks? Hinda saadud teenust.',
     cta: 'Vaata detaile ja hinda',
   },
   it: {
-    subject: 'Il tuo veicolo è pronto! - {oficinaNome}',
+    subject: 'Veicolo riconsegnato - {oficinaNome}',
     headerTag: 'Servizio completato',
     greeting: 'Ciao <strong>{name}</strong>,',
-    intro: 'Il tuo veicolo <strong>{veiculoNome}</strong> è stato completato presso <strong>{oficinaNome}</strong> ed è pronto per il ritiro.',
+    intro: "<strong>{oficinaNome}</strong> ha registrato la riconsegna del tuo veicolo <strong>{veiculoNome}</strong>. Com'è andata? Valuta il servizio ricevuto.",
     cta: 'Vedi i dettagli e valuta',
   },
   'pt-PT': {
-    subject: 'O seu veículo está pronto! - {oficinaNome}',
+    subject: 'Veículo entregue - {oficinaNome}',
     headerTag: 'Serviço concluído',
     greeting: 'Olá <strong>{name}</strong>,',
-    intro: 'O seu veículo <strong>{veiculoNome}</strong> já está concluído na oficina <strong>{oficinaNome}</strong> e pronto para ser levantado.',
+    intro: 'A oficina <strong>{oficinaNome}</strong> registou a entrega do seu veículo <strong>{veiculoNome}</strong>. Como correu? Avalie o serviço recebido.',
     cta: 'Ver detalhes e avaliar',
   },
   ru: {
-    subject: 'Ваш автомобиль готов! - {oficinaNome}',
+    subject: 'Автомобиль выдан - {oficinaNome}',
     headerTag: 'Работы завершены',
     greeting: 'Здравствуйте, <strong>{name}</strong>!',
-    intro: 'Ваш автомобиль <strong>{veiculoNome}</strong> готов в автосервисе <strong>{oficinaNome}</strong>, его можно забирать.',
+    intro: 'Автосервис <strong>{oficinaNome}</strong> отметил, что ваш автомобиль <strong>{veiculoNome}</strong> выдан вам. Как всё прошло? Оцените полученную услугу.',
     cta: 'Посмотреть детали и оставить отзыв',
+  },
+};
+
+// e-mail do CARRO PRONTO ao motorista (dono 29/11: alem do aviso/push, tambem e-mail quando a oficina marca "pronto").
+// Sem promessa de horario nem em nome da oficina: combinar a retirada pela conversa ou telefone (lib/email-carro-pronto.ts).
+const servicoPronto: Record<EmailLocale, Dict> = {
+  pt: {
+    subject: 'Seu veículo está pronto - {oficinaNome}',
+    headerTag: 'Pronto para retirar',
+    greeting: 'Olá <strong>{name}</strong>,',
+    intro: 'A oficina <strong>{oficinaNome}</strong> marcou o seu veículo <strong>{veiculoNome}</strong> como pronto para retirar.',
+    endereco: 'Endereço da oficina: {endereco}',
+    combinar: 'Combine com a oficina, pela conversa ou por telefone, quando vai buscar o carro.',
+    cta: 'Ver o pedido',
+  },
+  en: {
+    subject: 'Your vehicle is ready - {oficinaNome}',
+    headerTag: 'Ready to collect',
+    greeting: 'Hi <strong>{name}</strong>,',
+    intro: '<strong>{oficinaNome}</strong> has marked your vehicle <strong>{veiculoNome}</strong> as ready to collect.',
+    endereco: 'Workshop address: {endereco}',
+    combinar: 'Agree with the workshop, in the chat or by phone, when you will pick up the car.',
+    cta: 'View the request',
+  },
+  et: {
+    subject: 'Sinu sõiduk on valmis - {oficinaNome}',
+    headerTag: 'Valmis äraviimiseks',
+    greeting: 'Tere, <strong>{name}</strong>,',
+    intro: 'Töökoda <strong>{oficinaNome}</strong> märkis sinu sõiduki <strong>{veiculoNome}</strong> äraviimiseks valmis.',
+    endereco: 'Töökoja aadress: {endereco}',
+    combinar: 'Lepi töökojaga vestluses või telefonis kokku, millal auto järele tuled.',
+    cta: 'Vaata päringut',
+  },
+  it: {
+    subject: 'Il tuo veicolo è pronto - {oficinaNome}',
+    headerTag: 'Pronto per il ritiro',
+    greeting: 'Ciao <strong>{name}</strong>,',
+    intro: "<strong>{oficinaNome}</strong> ha segnato il tuo veicolo <strong>{veiculoNome}</strong> come pronto per il ritiro.",
+    endereco: "Indirizzo dell'officina: {endereco}",
+    combinar: "Accordati con l'officina, in chat o al telefono, su quando passerai a prendere l'auto.",
+    cta: 'Vedi la richiesta',
+  },
+  'pt-PT': {
+    subject: 'O seu veículo está pronto - {oficinaNome}',
+    headerTag: 'Pronto para levantar',
+    greeting: 'Olá <strong>{name}</strong>,',
+    intro: 'A oficina <strong>{oficinaNome}</strong> marcou o seu veículo <strong>{veiculoNome}</strong> como pronto para levantar.',
+    endereco: 'Morada da oficina: {endereco}',
+    combinar: 'Combine com a oficina, pela conversa ou por telefone, quando vai buscar o carro.',
+    cta: 'Ver o pedido',
+  },
+  ru: {
+    subject: 'Ваш автомобиль готов - {oficinaNome}',
+    headerTag: 'Готов к выдаче',
+    greeting: 'Здравствуйте, <strong>{name}</strong>!',
+    intro: 'Автосервис <strong>{oficinaNome}</strong> отметил, что ваш автомобиль <strong>{veiculoNome}</strong> готов к выдаче.',
+    endereco: 'Адрес автосервиса: {endereco}',
+    combinar: 'Договоритесь с автосервисом в чате или по телефону, когда вы заберёте автомобиль.',
+    cta: 'Открыть заявку',
   },
 };
 
@@ -930,6 +991,7 @@ const recuperarSenha: Record<EmailLocale, Dict> = {
 };
 
 export const EMAIL_I18N = {
+  servicoPronto,
   recuperarSenha,
   accidentNotification,
   funcionarioNovaSenha,
@@ -982,13 +1044,13 @@ const quoteSms: Record<EmailLocale, string> = {
 export const SMS_I18N = { quoteSms };
 
 const servicoConcluidoWhatsApp: Record<EmailLocale, string> = {
-  pt: 'Olá {toName}! Seu veículo {veiculoNome} já está pronto na oficina {oficinaNome} e pode ser retirado. Detalhes: {url}',
-  en: 'Hi {toName}! Your vehicle {veiculoNome} is ready at {oficinaNome} and can be picked up. Details: {url}',
-  et: 'Tere {toName}! Sinu sõiduk {veiculoNome} on töökojas {oficinaNome} valmis ja selle saab kätte. Detailid: {url}',
-  it: 'Ciao {toName}! Il tuo veicolo {veiculoNome} è pronto presso {oficinaNome} e può essere ritirato. Dettagli: {url}',
-  'pt-PT': 'Olá {toName}! O seu veículo {veiculoNome} já está pronto na oficina {oficinaNome} e pode ser levantado. Detalhes: {url}',
-  ru: 'Здравствуйте, {toName}! Ваш автомобиль {veiculoNome} готов в автосервисе {oficinaNome}, его можно забирать. Подробности: {url}',
-};
+  pt: 'Olá {toName}! A oficina {oficinaNome} registrou a entrega do seu veículo {veiculoNome}. Como foi? Avalie: {url}',
+  en: 'Hi {toName}! {oficinaNome} has recorded that your vehicle {veiculoNome} was handed back. How did it go? Rate it: {url}',
+  et: 'Tere {toName}! Töökoda {oficinaNome} märkis, et sinu sõiduk {veiculoNome} on üle antud. Kuidas läks? Hinda: {url}',
+  it: "Ciao {toName}! {oficinaNome} ha registrato la riconsegna del tuo veicolo {veiculoNome}. Com'è andata? Valuta: {url}",
+  'pt-PT': 'Olá {toName}! A oficina {oficinaNome} registou a entrega do seu veículo {veiculoNome}. Como correu? Avalie: {url}',
+  ru: 'Здравствуйте, {toName}! Автосервис {oficinaNome} отметил, что ваш автомобиль {veiculoNome} выдан. Как всё прошло? Оцените: {url}',
+}
 
 export const WHATSAPP_I18N = {
   accidentWhatsApp,

@@ -37,7 +37,7 @@ export async function entregarServico(p: { eventoId: string; solicitacaoId: stri
       // 3. Get client info from solicitacao
       const { data: sol } = await supabaseAdmin
         .from('solicitacoes')
-        .select('cliente_id, veiculo:veiculos(fipe_marca, fipe_modelo), cliente:profiles!solicitacoes_cliente_id_fkey(nome, email, telefone, idioma)')
+        .select('cliente_id, numero, veiculo:veiculos(fipe_marca, fipe_modelo), cliente:profiles!solicitacoes_cliente_id_fkey(nome, email, telefone, idioma)')
         .eq('id', solicitacaoId)
         .single();
 
@@ -69,6 +69,7 @@ export async function entregarServico(p: { eventoId: string; solicitacaoId: stri
             oficinaNome,
             veiculoNome,
             solicitacaoId,
+            numero: (sol as any).numero ?? null,
             locale: cliente.idioma,
           }).catch(() => {});
         }
@@ -82,6 +83,7 @@ export async function entregarServico(p: { eventoId: string; solicitacaoId: stri
             oficinaNome,
             veiculoNome,
             solicitacaoId,
+            numero: (sol as any).numero ?? null,
             locale: cliente.idioma,
           }).catch(() => {});
         }

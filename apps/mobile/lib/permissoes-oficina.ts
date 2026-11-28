@@ -17,10 +17,11 @@ export function cargoDaConta(funcionario: { cargo?: string | null } | null | und
   return funcionario.cargo === 'mecanico' ? 'mecanico' : 'admin';
 }
 
-/** abas do app, na ordem da barra. Mecanico: Hoje, Mensagens, Perfil. Peças so a dona (so ela cria cotacao). */
+/** abas do app, na ordem da barra. Mecanico: Hoje, Mensagens, Perfil. Peças: dona e admin, como no site (decisao do
+ *  dono 29/11); criar cotacao continua so a dona (RLS 093 - podeCriarCotacao). */
 export function abasDoCargo(cargo: CargoOficina): AbaOficina[] {
   if (cargo === 'mecanico') return ['hoje', 'mensagens', 'perfil'];
-  if (cargo === 'admin') return ['hoje', 'pedidos', 'mensagens', 'perfil'];
+  if (cargo === 'admin') return ['hoje', 'pedidos', 'mensagens', 'pecas', 'perfil'];
   return ['hoje', 'pedidos', 'mensagens', 'pecas', 'perfil'];
 }
 

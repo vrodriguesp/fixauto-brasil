@@ -18,7 +18,6 @@ import AudioMensagem from '../../components/AudioMensagem';
 import { useAvisos } from '../../lib/avisos';
 import { useTraducoes, AvisoTraducao } from '../../lib/traducao';
 import { perguntasParaChat } from '../../lib/ia';
-import { equipeDaOficina } from '../../lib/conversas';
 
 // mensagem da outra pessoa na lingua de quem le (a propria fica como escrita)
 function TextoMensagem({ texto, minha }: { texto: string; minha: boolean }) {
@@ -44,6 +43,8 @@ interface Mensagem {
   transcricao?: string | null;
   transcricao_status?: string | null;
   lida: boolean;
+  /** quem escreveu e a dona ou alguem da equipe da oficina (migracao 121) */
+  da_oficina?: boolean;
   created_at: string;
 }
 
@@ -58,16 +59,11 @@ export default function ConversaScreen() {
   const [oficinaId, setOficinaId] = useState<string | null>(oficinaParam || null);
   const [oficinaNome, setOficinaNome] = useState('');
   const [opcoes, setOpcoes] = useState<{ id: string; nome: string }[] | null>(null);
-  const { user, papel, oficina: minhaOficina } = useAuth();
+  const { user, papel } = useAuth();
   const souOficina = papel === 'oficina';
-  // B4 (reteste 28/11): na oficina, a mensagem de um COLEGA (dona/admin/mecanico) e do lado da oficina - nao fica do
-  // lado do cliente nem e marcada como lida por quem abre (antes: "remetente != eu" marcava a do colega)
-  const [equipe, setEquipe] = useState<Set<string> | null>(null);
-  useEffect(() => {
-    if (!souOficina || !minhaOficina) { setEquipe(null); return; }
-    equipeDaOficina(minhaOficina).then(setEquipe, () => setEquipe(null));
-  }, [souOficina, minhaOficina?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const doMeuLado = (remetente: string | null | undefined) => !!remetente && (remetente === user?.id || (souOficina && !!equipe?.has(remetente)));
+  // B4 (reteste 28/11): na oficina, a mensagem de um COLEGA (dona/admin/mecanico) fica do lado da oficina (balao da
+  // direita), nao do cliente - mensagens.da_oficina (migracao 121)
+  const doMeuLado = (m: { remetente_id?: string | null; da_oficina?: boolean | null }) => m.remetente_id === user?.id || (souOficina && !!m.da_oficina);
   // oficina: o titulo e o carro / "Cliente · codigo" (nome so depois do aceite, regra 102)
   const [tituloOficina, setTituloOficina] = useState('');
   const tituloTela = (souOficina ? tituloOficina : oficinaNome) || t('mensagens.titulo');
@@ -200,15 +196,16 @@ export default function ConversaScreen() {
 
   useEffect(() => {
     if (!user || !oficinaId || mensagens.length === 0) return;
-    if (souOficina && !equipe) return; // espera saber quem e da equipe
-    const naoLidas = mensagens.filter((m) => !m.lida && !doMeuLado(m.remetente_id));
-    if (naoLidas.length > 0) {
-      let q = supabase.from('mensagens').update({ lida: true }).eq('solicitacao_id', id).eq('oficina_id', oficinaId).filter('pagador_id', pagadorId ? 'eq' : 'is', pagadorId ?? null).neq('remetente_id', user.id);
-      if (souOficina && equipe?.size) q = q.not('remetente_id', 'in', `(${Array.from(equipe).join(',')})`);
-      q.then(() => supabase.from('notificacoes').update({ lida: true }).eq('profile_id', user.id).eq('tipo', 'nova_mensagem').eq('dados->>solicitacao_id', id))
+    // oficina: so as do lado do motorista (B4 28/11 - a mensagem da dona/colega e para o MOTORISTA ler; antes o
+    // mecanico abrindo a conversa apagava o "nao lida" do motorista). O banco tambem confere (gatilho da 121).
+    const doOutroLado = (m: Mensagem) => !m.lida && m.remetente_id !== user.id && (!souOficina || !m.da_oficina);
+    if (mensagens.some(doOutroLado)) {
+      const q = supabase.from('mensagens').update({ lida: true }).eq('solicitacao_id', id).eq('oficina_id', oficinaId).filter('pagador_id', pagadorId ? 'eq' : 'is', pagadorId ?? null);
+      (souOficina ? q.eq('da_oficina', false) : q.neq('remetente_id', user.id))
+        .then(() => supabase.from('notificacoes').update({ lida: true }).eq('profile_id', user.id).eq('tipo', 'nova_mensagem').eq('dados->>solicitacao_id', id))
         .then(() => atualizarAvisos());
     }
-  }, [mensagens, user, id, oficinaId, pagadorId, equipe]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mensagens, user, id, oficinaId, pagadorId]);
 
   // audio: toca o microfone para gravar; depois enviar ou descartar
   const insets = useSafeAreaInsets();
@@ -374,7 +371,7 @@ export default function ConversaScreen() {
         refreshControl={<RefreshControl refreshing={puxando} onRefresh={() => { setPuxando(true); setVersao((v) => v + 1); }} />}
         contentContainerStyle={{ padding: 16 }}
         renderItem={({ item }) => {
-          const minha = doMeuLado(item.remetente_id);
+          const minha = doMeuLado(item);
           return (
             <View className={`max-w-[80%] rounded-2xl px-4 py-2 mb-2 ${minha ? 'self-end bg-primary-600' : 'self-start bg-white border border-gray-200'}`}>
               {item.tipo === 'audio' && item.audio_url ? (

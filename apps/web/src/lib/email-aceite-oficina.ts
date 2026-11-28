@@ -1,7 +1,7 @@
 import { supabaseAdmin } from './supabase-admin';
 import { enviarEmail } from './email';
 import { escapeHtml } from './email-i18n';
-import { SITE_URL, idiomaDoSite } from './site-url';
+import { SITE_URL, idiomaDoSite, urlNoIdioma } from './site-url';
 import { fusoDoPais } from './fuso';
 import { formatCurrency } from './utils';
 import { currencyForCountry } from './currency';
@@ -24,6 +24,16 @@ const preencher = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}
 const caixa = (corpo: string) => `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:white;padding:24px;border:1px solid #e5e7eb;border-radius:12px;">${corpo}</div>`;
 const botao = (href: string, texto: string) => `<p><a href="${href}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#1e40af;color:#ffffff;text-decoration:none;font-weight:bold;">${escapeHtml(texto)}</a></p>`;
 
+/**
+ * Botao "ver o pedido" (reteste 28/11, B9): link curto neutro bipfix.com/r/<numero>?o=<idioma>&p=1 - abre a pagina do
+ * pedido da oficina NO IDIOMA DELA (antes /oficina/pedidos/<uuid> sem idioma caia em /br/pt para uma oficina
+ * estoniana) e, com o app instalado, a tela do pedido no app. Sem numero (dado antigo): o caminho no idioma.
+ */
+export function linkAceiteOficina(site: string, numero: string, idioma: string, solicitacaoId: string): string {
+  const n = String(numero || '').replace(/\D/g, '');
+  return n ? `${site}/r/${n}?o=${encodeURIComponent(idioma)}&p=1` : urlNoIdioma(idioma, `/oficina/pedidos/${solicitacaoId}`);
+}
+
 export async function avisarOficinaAceite(agendaId: string, valorTotal: number): Promise<boolean> {
   const { data: ag } = await supabaseAdmin.from('agenda')
     .select('id, data_inicio, checkin_ate, solicitacao_id, oficina:oficinas(nome_fantasia, pais, profile:profiles!oficinas_profile_id_fkey(email, idioma, nome))')
@@ -41,6 +51,6 @@ export async function avisarOficinaAceite(agendaId: string, valorTotal: number):
   const html = caixa(`<p>${escapeHtml(preencher(x.ola, { n: pOf.nome || of.nome_fantasia || '' }))}</p>
     <p style="font-size:16px;">${escapeHtml(preencher(x.corpo, { valor, numero, carro }))}</p>
     <p style="font-size:16px;"><strong>${escapeHtml(preencher(x.chegada, { quando }))}</strong></p>
-    <p>${escapeHtml(x.agenda)}</p>${botao(`${site}/oficina/pedidos/${ag.solicitacao_id}`, x.ver)}`);
+    <p>${escapeHtml(x.agenda)}</p>${botao(linkAceiteOficina(site, numero, l, ag.solicitacao_id), x.ver)}`);
   return enviarEmail({ para: pOf.email, assunto: preencher(x.ass, { numero, quando }), html }).catch(() => false);
 }

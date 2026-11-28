@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator, TextInput, Keyboard } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useLocalSearchParams, router, Stack, useNavigation } from 'expo-router';
+import { useLocalSearchParams, router, Stack, useNavigation, Redirect } from 'expo-router';
 import { confirmar } from '../../lib/confirmar';
 import SemRede from '../../components/SemRede';
 import RolagemTeclado from '../../components/RolagemTeclado';
@@ -21,6 +21,8 @@ import { TextoTraduzido } from '../../lib/traducao';
 import { hojeLocal, somarDias, janelaAindaVale, janelaDoSlot, maiorData, validadeSugerida, type ContextoOficina } from '../../lib/turnos';
 import { ResumoIA } from '../../components/oficina/AnaliseIA';
 import ImportarOrcamento from '../../components/oficina/ImportarOrcamento';
+import SemPermissaoEquipe from '../../components/oficina/SemPermissaoEquipe';
+import { cargoDaConta, podeVerPedidos } from '../../lib/permissoes-oficina';
 import { aplicarDocumento, valorParaCampo, type DocumentoLido } from '../../lib/ia';
 import { validarOrcamento, validadeMinima, itensParaGravar, slotsParaGravar, observacoesComComissao, percentualComissao, totalDosItens, TIPOS_ITEM, type ItemForm, type SlotForm, type ErrosForm } from '../../lib/orcamento-form';
 import { intlLocale } from '../../lib/intl';
@@ -88,8 +90,10 @@ function OrcamentoScreen() {
   const meu = useMemo(() => (sol?.orcamentos || []).find((o: any) => o.oficina_id === oficina?.id), [sol, oficina?.id]);
 
   // pedido + meu orcamento (para alterar) + horario da oficina (dias fechados, faixas) + taxa de comissao
+  // mecanico: nem le o pedido/precos (B6 28/11: o /r/ e avisos traziam o mecanico ate aqui)
+  const semAcesso = !!oficina && !podeVerPedidos(cargoDaConta(funcionario));
   const carregar = useCallback(async () => {
-    if (!id || !oficina) return;
+    if (!id || !oficina || semAcesso) return;
     const [{ data, error }, { data: of }] = await Promise.all([
       supabase.from('solicitacoes').select('id, numero, status, tipo, descricao, created_at, urgencia, preferencia_horario, veiculo:veiculos(fipe_marca, fipe_modelo, fipe_ano, placa), orcamentos(*, itens:orcamento_itens(*), disponibilidade:orcamento_disponibilidade!orcamento_disponibilidade_orcamento_id_fkey(*))').eq('id', id).maybeSingle(),
       supabase.from('oficinas').select('horario_funcionamento, recepcao_inicio, recepcao_fim, almoco_inicio, almoco_fim').eq('id', oficina.id).maybeSingle(),
@@ -252,6 +256,7 @@ function OrcamentoScreen() {
     setTimeout(() => irParaCaixa('respondidos'), 1800);
   };
 
+  if (semAcesso) return <SemPermissaoEquipe testID="orcamento-sem-permissao" />;
   if (sol === undefined && semRede) return <SemRede aoTentar={carregar} />;
   if (sol === undefined) return <View className="flex-1 items-center justify-center bg-white"><ActivityIndicator color="#2563eb" /></View>;
   if (sol === null) return <View className="flex-1 items-center justify-center bg-gray-50 p-6"><Text className="text-gray-700 text-center">{t('oficina.pedidoNaoEncontrado')}</Text></View>;
@@ -273,6 +278,9 @@ function OrcamentoScreen() {
   // pedido aceito por OUTRA oficina (a minha perdeu) ou em andamento com outra: fechado para mim, como cancelado/concluido (M13)
   const perdido = ['aceita', 'em_andamento'].includes(sol.status) && meu?.status !== 'aceito';
   const bloqueado = ['concluida', 'cancelada', 'expirada'].includes(sol.status) || perdido ? 'fechado' : meu?.status === 'aceito' ? 'aceito' : funcionario ? 'equipe' : null;
+  // orcamento ACEITO, dona/admin: a revisao, a mudanca de data e o cancelamento agora sao no app (P2) - vai direto ao
+  // pedido com o cartao do servico e as acoes (reteste 28/11, B5: antes "use o site bipfix.com" + "Ava veebis")
+  if (bloqueado === 'aceito' && !funcionario) return <Redirect href={`/pedido-oficina/${sol.id}`} />;
   if (bloqueado) {
     return (
       <View className="flex-1 items-center justify-center bg-gray-50 p-6">
@@ -411,5 +419,5 @@ function OrcamentoScreen() {
 
 // I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
 export default function OrcamentoScreenRota() {
-  return <SoOficina cargos={['dona', 'admin']}><OrcamentoScreen /></SoOficina>;
+  return <SoOficina><OrcamentoScreen /></SoOficina>;
 }

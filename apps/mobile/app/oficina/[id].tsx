@@ -110,9 +110,11 @@ export default function OficinaScreen() {
         </View>
       ) : null}
 
+      {/* com 1 ou 2 avaliacoes a secao some (nem "sem avaliacoes", que seria falso) */}
+      {total === 0 || total >= 3 ? (
       <View className="bg-white rounded-2xl border border-gray-200 p-4">
         <Text className="text-sm font-semibold text-gray-900 mb-2">{t('oficinaPerfil.avaliacoes')}</Text>
-        {avaliacoes.length === 0 ? <Text className="text-gray-500">{t('oficinaPerfil.semAvaliacoes')}</Text> : avaliacoes.map((a) => (
+        {total === 0 || !avaliacoes.length ? <Text className="text-gray-500">{t('oficinaPerfil.semAvaliacoes')}</Text> : avaliacoes.map((a) => (
           <View key={a.id} className="py-2 border-b border-gray-100">
             <View className="flex-row items-center gap-1">
               {[1, 2, 3, 4, 5].map((n) => <Ionicons key={n} name={n <= a.nota ? 'star' : 'star-outline'} size={14} color="#f59e0b" />)}
@@ -122,6 +124,7 @@ export default function OficinaScreen() {
           </View>
         ))}
       </View>
+      ) : null}
     </ScrollView>
   );
 }

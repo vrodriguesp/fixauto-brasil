@@ -5,7 +5,7 @@ import { ehUuid } from '@/lib/validacao';
 import { formatCurrency } from '@/lib/utils';
 import { currencyForCountry } from '@/lib/currency';
 import { notifRevisaoDecidida } from '@/lib/notif-revisao';
-import { horaLocalEmUtc, fusoDoPais, moverFimPrevisto } from '@/lib/fuso';
+import { horaLocalEmUtc, fusoDoPais, moverFimPrevisto, diaNaOficina } from '@/lib/fuso';
 import { avisarClienteAgendamento } from '@/lib/email-agendamento';
 import { decidirMudanca } from '@/lib/mudanca-data';
 import { emTodasAsLinguas } from '@/lib/notif-textos';
@@ -21,8 +21,9 @@ const STATUS: Record<string, 'aprovada' | 'retirada'> = { aprovar: 'aprovada', r
 // "manter o preco original" nao e uma opcao real.
 //  aprovar -> o orcamento aceito passa a ter os novos itens/valor
 //             (valor_original guarda o primeiro preco; revisao_numero +1)
-//  recusar -> encerra o servico: agenda cancelada, pedido cancelado, sem
-//             comissao; o cliente combina a retirada pela conversa
+//  recusar -> encerra o servico com esta oficina: agenda cancelada, orcamento
+//             dela recusado, pedido aberto de novo (457, 28/11 - antes o pedido
+//             ficava cancelado), sem comissao; a retirada e pela conversa
 //             (status 'retirada', contado no monitoramento do admin)
 export async function POST(req: NextRequest) {
   const userId = await getSessionUserId(req);
@@ -46,6 +47,16 @@ export async function POST(req: NextRequest) {
   }
   if (!STATUS[decisao as Decisao | 'retirar']) return NextResponse.json({ error: 'Dados inválidos', codigo: 'DADOS_INVALIDOS' }, { status: 400 });
 
+  // 457 (reteste 28/11): revisao de valor so vale com o servico desta oficina de pe (agendado ou na oficina). Depois do
+  // "nao veio" (no_show) ou de um cancelamento, a revisao que sobrou pendente e fechada aqui e nada muda no pedido -
+  // antes "Keeldu" cancelava o pedido inteiro, que ja tinha voltado a aberto. Mesmo padrao da mudanca de data.
+  const { data: agsAtivas } = await supabaseAdmin.from('agenda').select('id')
+    .eq('solicitacao_id', rev.solicitacao_id).eq('oficina_id', rev.oficina_id).in('status', ['agendado', 'em_andamento']);
+  if (!agsAtivas?.length) {
+    await supabaseAdmin.from('orcamento_revisoes').update({ status: 'cancelada' }).eq('id', rev.id).eq('status', 'pendente');
+    return NextResponse.json({ error: 'Agendamento não está ativo', codigo: 'NAO_AGENDADO' }, { status: 409 });
+  }
+
   // trava atomica: so decide uma vez
   const { data: trava } = await supabaseAdmin.from('orcamento_revisoes')
     .update({ status: STATUS[decisao], decidido_em: new Date().toISOString(), decidido_por: userId })
@@ -65,13 +76,18 @@ export async function POST(req: NextRequest) {
     const itens = Array.isArray(rev.itens) ? rev.itens : [];
     if (itens.length) await supabaseAdmin.from('orcamento_itens').insert(itens.map((i: any) => ({ ...i, orcamento_id: rev.orcamento_id })));
   } else {
-    const { data: ags } = await supabaseAdmin.from('agenda').select('id')
-      .eq('solicitacao_id', rev.solicitacao_id).eq('oficina_id', rev.oficina_id).in('status', ['agendado', 'em_andamento']);
-    for (const a of ags || []) {
+    for (const a of agsAtivas) {
       await supabaseAdmin.from('agenda').update({ status: 'cancelado' }).eq('id', a.id);
       await supabaseAdmin.from('agenda_historico').insert({ agenda_id: a.id, acao: 'retirado_revisao_recusada', por_profile_id: userId, detalhe: { revisao_id: rev.id } });
     }
-    await supabaseAdmin.from('solicitacoes').update({ status: 'cancelada' }).eq('id', rev.solicitacao_id);
+    // 457 (28/11): recusar encerra o servico COM ESTA OFICINA, nao o pedido. O orcamento dela fica recusado e o pedido
+    // abre de novo; orcamentos de outras oficinas recusados no aceite (e ainda validos) voltam - a mesma regra de
+    // cancelarAgendamento (lib/mudanca-data.ts). Antes o pedido inteiro ficava 'cancelada'.
+    await supabaseAdmin.from('orcamentos').update({ status: 'recusado' }).eq('id', rev.orcamento_id).eq('status', 'aceito');
+    const hoje = diaNaOficina(new Date(), (rev as any).oficina?.pais);
+    const { data: voltam } = await supabaseAdmin.from('orcamentos').update({ status: 'enviado', recusado_no_aceite: false })
+      .eq('solicitacao_id', rev.solicitacao_id).neq('oficina_id', rev.oficina_id).eq('status', 'recusado').eq('recusado_no_aceite', true).gte('validade', hoje).select('id');
+    await supabaseAdmin.from('solicitacoes').update({ status: voltam?.length ? 'em_orcamento' : 'aberta', reaberta_em: new Date().toISOString() }).eq('id', rev.solicitacao_id);
   }
 
   const of = (rev as any).oficina;

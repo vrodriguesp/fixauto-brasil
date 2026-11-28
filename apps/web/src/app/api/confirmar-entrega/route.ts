@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUserId } from '@/lib/api-auth';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { entregarServico } from '@/lib/entrega';
+import { cargoNaOficina, cargoPodeEntregarERevisar } from '@/lib/acesso-servico';
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,14 +24,11 @@ export async function POST(req: NextRequest) {
       .select('oficina_id, solicitacao_id, oficina:oficinas(profile_id, nome_fantasia)')
       .eq('id', eventoId)
       .single();
-    // dono da oficina ou funcionario ativo dela (antes so o dono: o
-    // funcionario via 403 e a tela marcava a agenda direto - A-07)
-    const ehDono = !!evento && (evento as any).oficina?.profile_id === callerId;
-    const { data: func } = evento && !ehDono
-      ? await supabaseAdmin.from('funcionarios').select('id').eq('oficina_id', (evento as any).oficina_id).eq('profile_id', callerId).eq('ativo', true).maybeSingle()
-      : { data: null };
-    if (!evento || (!ehDono && !func)) {
-      return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+    // dona da oficina ou funcionario ATIVO que nao e mecanico (admin; A-07). O mecanico nao entrega carro: a
+    // tela esconde o botao (podeEntregar) e o servidor agora tambem recusa (reteste 28/11, S-03)
+    const cargo = evento ? await cargoNaOficina(callerId, (evento as any).oficina_id, (evento as any).oficina?.profile_id ?? null) : null;
+    if (!evento || !cargoPodeEntregarERevisar(cargo?.cargo)) {
+      return NextResponse.json({ error: 'Acesso negado', codigo: 'SEM_PERMISSAO' }, { status: 403 });
     }
     const oficinaNome = (evento as any).oficina?.nome_fantasia || 'a oficina';
     // O pedido vem do PROPRIO evento, nunca do corpo da requisicao: senao uma

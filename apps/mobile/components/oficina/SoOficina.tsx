@@ -7,6 +7,7 @@ import { guardarDestino } from '../../lib/destino-pendente';
 import { rotaParaVoltar } from '../../lib/rota-guardada';
 import LoginScreen from '../../app/(auth)/login';
 import { cargoDaConta, type CargoOficina } from '../../lib/permissoes-oficina';
+import SemPermissaoEquipe from './SemPermissaoEquipe';
 
 // Telas so da oficina abertas por link/aviso (I-11/I-12, reteste 28/11): /servico, /revisao, /pecas/<id>,
 // /oficina-mais/*... Sem login giravam para sempre (a tela esperava a oficina que nunca vinha); como motorista
@@ -14,8 +15,8 @@ import { cargoDaConta, type CargoOficina } from '../../lib/permissoes-oficina';
 //  - carregando a conta: roda (no maximo o limite de 8 s do AuthProvider);
 //  - sem login: a tela de login aparece AQUI e, ao entrar, volta a esta mesma tela (destino-pendente, como /r/<n>);
 //  - conta de motorista: tela clara "esta tela e da oficina" com o botao para o inicio.
-//  - cargo sem acesso (B6/B12/PB13: o mecanico chegava por link/aviso ao pedido com precos, ao orcamento e as pecas):
-//    "esta tela e da dona" com o botao para o Hoje. As rotas do servidor continuam conferindo (nada muda la).
+//  - cargo sem acesso (so nas telas sem trava propria: revisao e nova cotacao): a tela SemPermissaoEquipe.
+//    Pedido, orcamento e pecas tem a trava dentro da tela (fix-ciclo-seg). As rotas do servidor continuam conferindo.
 export default function SoOficina({ children, cargos }: { children: ReactNode; /** cargos que podem abrir (padrao: todos) */ cargos?: CargoOficina[] }) {
   const { t } = useTranslation();
   const { user, papel, oficina, funcionario, loading } = useAuth();
@@ -37,16 +38,7 @@ export default function SoOficina({ children, cargos }: { children: ReactNode; /
       </View>
     );
   }
-  if (cargos && !cargos.includes(cargoDaConta(funcionario))) {
-    return (
-      <View className="flex-1 items-center justify-center bg-gray-50 p-6" testID="so-cargo">
-        <Text className="text-lg font-semibold text-gray-900 text-center">{t('fixApp.soDonaTitulo')}</Text>
-        <Text className="text-gray-600 text-center mt-2">{t('fixApp.soDonaTexto')}</Text>
-        <Pressable onPress={() => router.replace('/(oficina)/hoje')} accessibilityRole="button" className="mt-5 bg-primary-600 rounded-xl px-6 min-h-[48px] items-center justify-center" testID="so-cargo-hoje">
-          <Text className="text-white font-semibold">{t('fixApp.irHoje')}</Text>
-        </Pressable>
-      </View>
-    );
-  }
+  // a mesma tela da trava de cargo das outras telas (SemPermissaoEquipe, reteste 28/11) - uma trava por tela
+  if (cargos && !cargos.includes(cargoDaConta(funcionario))) return <SemPermissaoEquipe testID="so-cargo" />;
   return <>{children}</>;
 }

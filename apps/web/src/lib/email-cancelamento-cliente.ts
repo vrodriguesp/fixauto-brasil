@@ -1,7 +1,7 @@
 import { supabaseAdmin } from './supabase-admin';
 import { enviarEmail } from './email';
 import { escapeHtml } from './email-i18n';
-import { SITE_URL, idiomaDoSite } from './site-url';
+import { SITE_URL, idiomaDoSite, linkNeutroPecas } from './site-url';
 import { linkPedido } from './link-acesso';
 import { fusoDoPais } from './fuso';
 import { montarIcs } from './email-agendamento';
@@ -77,7 +77,7 @@ export async function avisarCancelamentoPeloCliente(agendaId: string, motivo: st
     const l = idiomaDoSite(pOf.idioma); const x = TXT[l] || TXT.en; const quando = quandoEm(l);
     const html = caixa(`<p>${escapeHtml(preencher(x.ola, { n: pOf.nome || nomeOf }))}</p>
       <p style="font-size:16px;"><strong>${escapeHtml(preencher(x.of, { numero, carro, quando }))}</strong></p>
-      ${linhaMotivo(x, l)}<p>${escapeHtml(x.livre)}</p>${botao(`${site}/oficina/agenda`, x.verAgenda)}`);
+      ${linhaMotivo(x, l)}<p>${escapeHtml(x.livre)}</p>${botao(linkNeutroPecas(l, '/oficina/agenda'), x.verAgenda)}`);
     await enviarEmail({ para: pOf.email, assunto: preencher(x.assOf, { numero, quando }), html }).catch(() => false);
   }
 }

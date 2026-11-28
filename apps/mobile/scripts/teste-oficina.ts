@@ -133,7 +133,7 @@ ok('link puro -> app', destinoDoLinkCurto({ numero: '111595' }).tipo === 'app');
 ok('link ?o=et (e-mail da oficina) -> app', destinoDoLinkCurto({ numero: '111595', o: 'et' }).tipo === 'app');
 const variantes: [string, Record<string, string>][] = [
   ['?s= parar lembretes', { s: 'abc123', l: 'et' }], ['?k= acesso sem senha', { k: 'tok', o: 'et' }], ['?k=&d=1 nao tenho interesse', { k: 'tok', o: 'et', d: '1' }],
-  ['?c=1 chat', { c: '1' }], ['?c=1&g=1&of= chat do pagador', { c: '1', g: '1', of: '22222222-2222-2222-2222-222222222222' }], ['?o=&p=1 novas datas', { o: 'et', p: '1' }],
+  ['?c=1 chat', { c: '1' }], ['?c=1&g=1&of= chat do pagador', { c: '1', g: '1', of: '22222222-2222-2222-2222-222222222222' }],
   ['?l= outro motorista', { l: 'ru' }], ['?k= com c', { k: 'tok', c: '1' }],
 ];
 for (const [nome, p] of variantes) {
@@ -141,6 +141,9 @@ for (const [nome, p] of variantes) {
   const q = r.tipo === 'navegador' ? new URLSearchParams(r.query) : null;
   ok(nome + ' -> navegador com a mesma query', !!q && !q.has('numero') && Object.keys(p).every((k) => q.get(k) === p[k]), r);
 }
+ok('?o=&p=1 (novas datas / aceite) -> app, pedido da oficina', ((r) => r.tipo === 'app' && r.rota === 'pedido')(destinoDoLinkCurto({ numero: '1', o: 'et', p: '1' })));
+ok('?o=&m=1 (mensagem sem ler) -> app, conversa', ((r) => r.tipo === 'app' && r.rota === 'conversa' && !r.pagador)(destinoDoLinkCurto({ numero: '1', o: 'et', m: '1' })));
+ok('?o=&m=1&pg=<uuid> -> conversa do pagador', ((r) => r.tipo === 'app' && r.rota === 'conversa' && r.pagador === '22222222-2222-2222-2222-222222222222')(destinoDoLinkCurto({ numero: '1', o: 'et', m: '1', pg: '22222222-2222-2222-2222-222222222222' })));
 ok('parametro vazio nao conta', destinoDoLinkCurto({ numero: '1', s: '' }).tipo === 'app');
 ok('params nulos -> app', destinoDoLinkCurto(null).tipo === 'app');
 
@@ -215,7 +218,7 @@ ok('motorista: aviso de peca nao abre nada', destinoDoAviso({ tipo: 'cotacao_pec
 // 14. permissoes por cargo (espelho do Navbar e das rotas do site)
 ok('cargo: sem funcionario = dona; admin; mecanico', cargoDaConta(null) === 'dona' && cargoDaConta({ cargo: 'admin' }) === 'admin' && cargoDaConta({ cargo: 'mecanico' }) === 'mecanico');
 ok('abas da dona', abasDoCargo('dona').join(',') === 'hoje,pedidos,mensagens,pecas,perfil');
-ok('abas do admin: sem Pecas', abasDoCargo('admin').join(',') === 'hoje,pedidos,mensagens,perfil');
+ok('abas do admin: com Pecas (dono 29/11, como o site)', abasDoCargo('admin').join(',') === 'hoje,pedidos,mensagens,pecas,perfil');
 ok('abas do mecanico: Hoje, Mensagens, Perfil', abasDoCargo('mecanico').join(',') === 'hoje,mensagens,perfil');
 ok('aba inicial: dona e admin Pedidos (P-2), mecanico Hoje', abaInicial('dona') === 'pedidos' && abaInicial('admin') === 'pedidos' && abaInicial('mecanico') === 'hoje');
 ok('aba inicial sempre e uma aba do cargo', (['dona', 'admin', 'mecanico'] as const).every((c) => abasDoCargo(c).includes(abaInicial(c))));

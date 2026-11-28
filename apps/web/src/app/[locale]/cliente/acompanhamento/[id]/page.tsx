@@ -9,6 +9,8 @@ import { useAuth } from '@/lib/auth-context';
 import { chaveDesc, rotuloTipoMotorista } from '@/lib/utils';
 import { formatarJanela, janelaDaAgenda } from '@/lib/turnos';
 import { STATUS_MANUTENCAO } from '@fixauto/shared';
+import CartaoRetirada from '@/components/cliente/CartaoRetirada';
+import { carroPronto, horaCheckin, horaEntrega, previsaoDaOficina, type OficinaRetirada } from '@/lib/andamento-motorista';
 import type { StatusManutencao, ManutencaoEtapa } from '@fixauto/shared';
 
 interface AgendaData {
@@ -16,8 +18,11 @@ interface AgendaData {
   oficina_id?: string;
   data_inicio: string;
   checkin_ate?: string | null;
-  oficina?: { pais: string | null; nome_fantasia?: string | null } | null;
+  oficina?: ({ pais: string | null; nome_fantasia?: string | null } & OficinaRetirada) | null;
   data_fim: string;
+  data_fim_prevista?: string | null;
+  checkin_em?: string | null;
+  entregue_em?: string | null;
   status: string;
   solicitacao: {
     id: string;
@@ -114,7 +119,8 @@ export default function AcompanhamentoPage() {
       const { data: agendaData } = await supabase
         .from('agenda')
         .select(`
-          id, oficina_id, data_inicio, checkin_ate, data_fim, status, oficina:oficinas(pais, nome_fantasia),
+          id, oficina_id, data_inicio, checkin_ate, data_fim, data_fim_prevista, checkin_em, entregue_em, status,
+          oficina:oficinas(id, pais, nome_fantasia, endereco, complemento, cep, cidade, latitude, longitude, profile:profiles!oficinas_profile_id_fkey(telefone)),
           solicitacao:solicitacoes(id, status, tipo, descricao, veiculo:veiculos(fipe_marca, fipe_modelo, placa))
         `)
         .eq('solicitacao_id', id)
@@ -227,6 +233,12 @@ export default function AcompanhamentoPage() {
   }
 
   const veiculo = agenda.solicitacao?.veiculo;
+  // reteste 28/11: mesmas regras do app (lib/andamento-motorista.ts) - hora real do check-in, previsao DA OFICINA
+  // (data_fim_prevista) so ate ficar pronto, hora da entrega, cartao de retirada com o carro pronto (B04/B13/H7/H8)
+  const checkinReal = horaCheckin(agenda, etapas);
+  const previsao = previsaoDaOficina(agenda, etapas);
+  const entregue = horaEntrega(agenda, etapas);
+  const pronto = carroPronto(agenda, etapas);
   const latestInfo = latestStatus ? STATUS_MANUTENCAO[latestStatus] : null;
 
   return (
@@ -311,17 +323,28 @@ export default function AcompanhamentoPage() {
         )}
       </div>
 
+      {pronto && agenda.oficina && agenda.solicitacao?.id ? <CartaoRetirada solicitacaoId={agenda.solicitacao.id} oficina={agenda.oficina} /> : null}
+
       {/* Info card */}
       <div className="card mb-6">
         <div className="grid grid-cols-2 gap-4">
+          {/* antes do check-in: o dia + a janela combinados; depois: a hora REAL em que o carro chegou (= app) */}
           <div>
-            <p className="text-xs text-gray-500">{t('checkin')}</p>
-            <p className="text-sm font-medium text-gray-900" data-testid="acompanhamento-chegada">{formatDate(agenda.data_inicio)}{agenda.status === 'agendado' ? <> · <span className="whitespace-nowrap">{formatarJanela(janelaDaAgenda(agenda.data_inicio, agenda.checkin_ate, agenda.oficina?.pais ?? null))}</span></> : ''}</p>
+            <p className="text-xs text-gray-500">{checkinReal ? t('chegouEm') : t('chegadaMarcada')}</p>
+            <p className="text-sm font-medium text-gray-900" data-testid="acompanhamento-chegada">{checkinReal ? formatDateTime(checkinReal) : <>{formatDate(agenda.data_inicio)}{agenda.status === 'agendado' ? <> · <span className="whitespace-nowrap">{formatarJanela(janelaDaAgenda(agenda.data_inicio, agenda.checkin_ate, agenda.oficina?.pais ?? null))}</span></> : ''}</>}</p>
           </div>
-          <div>
-            <p className="text-xs text-gray-500">{t('deliveryForecast')}</p>
-            <p className="text-sm font-medium text-gray-900">{formatDate(agenda.data_fim)}</p>
-          </div>
+          {previsao ? (
+            <div data-testid="acompanhamento-previsao">
+              <p className="text-xs text-gray-500">{t('previsaoOficina')}</p>
+              <p className="text-sm font-medium text-gray-900">{formatDate(previsao)}</p>
+              <p className="text-xs text-gray-500 mt-0.5">{t('previsaoNota')}</p>
+            </div>
+          ) : entregue ? (
+            <div data-testid="acompanhamento-entrega">
+              <p className="text-xs text-gray-500">{t('entregueEm')}</p>
+              <p className="text-sm font-medium text-gray-900">{formatDateTime(entregue)}</p>
+            </div>
+          ) : null}
           {/* so a oficina, nunca o nome do mecanico (decisao C do dono 28/11) */}
           {agenda.oficina?.nome_fantasia && (
             <div>

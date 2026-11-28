@@ -7,7 +7,8 @@ import { SITE_URL, urlNoIdioma } from '@/lib/site-url';
 // das pecas; ?o=<idioma> de quem recebe. Fica fora do middleware (matcher).
 // So redireciona: a pagina de destino exige o login de quem e parte do pedido.
 // 20/11: + caixa de pedidos da oficina (e-mail "oficina aprovada")
-const PERMITIDOS = [/^\/loja\/(cotacoes|pedidos|conversa\/[\w-]+)(\?[\w=&%.\-~+!*'()]*)?$/, /^\/oficina\/pecas(\/conversa\/[\w-]+)?(\?[\w=&%.\-~+!*'()]*)?$/, /^\/oficina\/pedidos$/];
+// 28/11: + agenda da oficina (e-mail "o cliente cancelou"; antes /oficina/agenda sem idioma caia em /br/pt - B9)
+const PERMITIDOS = [/^\/oficina\/agenda$/, /^\/loja\/(cotacoes|pedidos|conversa\/[\w-]+)(\?[\w=&%.\-~+!*'()]*)?$/, /^\/oficina\/pecas(\/conversa\/[\w-]+)?(\?[\w=&%.\-~+!*'()]*)?$/, /^\/oficina\/pedidos$/];
 
 export function GET(req: NextRequest, { params }: { params: { c: string } }) {
   let interno = '';

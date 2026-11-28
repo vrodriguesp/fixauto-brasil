@@ -27,6 +27,8 @@ import BotaoPedirPeca from '../../components/pecas/BotaoPedirPeca';
 import AnaliseIA from '../../components/oficina/AnaliseIA';
 import { intlLocale } from '../../lib/intl';
 import SoOficina from '../../components/oficina/SoOficina';
+import SemPermissaoEquipe from '../../components/oficina/SemPermissaoEquipe';
+import { cargoDaConta, podeVerPedidos } from '../../lib/permissoes-oficina';
 
 // motivos de "nao tenho interesse" (migracao 070; mesmos do site, components/oficina/DispensarPedido.tsx)
 const MOTIVOS_DISPENSA = ['nao_faz', 'faz_parte', 'sem_agenda', 'longe', 'outro'] as const;
@@ -52,8 +54,10 @@ function PedidoOficinaScreen() {
   const [puxando, setPuxando] = useState(false);
   const [semRede, setSemRede] = useState(false);
 
+  // pedido, precos e itens nao sao do mecanico (B12 28/11: o aviso/link abria esta tela para ele)
+  const semAcesso = !!oficina && !podeVerPedidos(cargoDaConta(funcionario));
   const carregar = useCallback(async () => {
-    if (!id || !oficina) return;
+    if (!id || !oficina || semAcesso) return;
     const { data, error } = await supabase.from('solicitacoes')
       .select('*, veiculo:veiculos(*), fotos:solicitacao_fotos(id, foto_url, origem, created_at), convites:pedido_convites(oficina_id, origem), privado:solicitacoes_privado(endereco), orcamentos(*, itens:orcamento_itens(*), disponibilidade:orcamento_disponibilidade!orcamento_disponibilidade_orcamento_id_fkey(*))')
       .eq('id', id).maybeSingle();
@@ -104,6 +108,7 @@ function PedidoOficinaScreen() {
   const fmtDiaAg = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fuso }), [i18n.language, fuso]);
   const fmtDia = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
 
+  if (semAcesso) return <SemPermissaoEquipe testID="pedido-oficina-sem-permissao" />;
   if (sol === undefined && semRede) return <SemRede aoTentar={carregar} />;
   if (sol === undefined) return <View className="flex-1 items-center justify-center bg-white"><ActivityIndicator color="#2563eb" /></View>;
   if (sol === null) {
@@ -356,5 +361,5 @@ function Dispensar({ solicitacaoId, oficinaId, dispensa, aoMudar }: { solicitaca
 
 // I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
 export default function PedidoOficinaScreenRota() {
-  return <SoOficina cargos={['dona', 'admin']}><PedidoOficinaScreen /></SoOficina>;
+  return <SoOficina><PedidoOficinaScreen /></SoOficina>;
 }

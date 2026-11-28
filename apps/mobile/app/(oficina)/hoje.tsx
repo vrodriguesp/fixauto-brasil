@@ -23,6 +23,7 @@ import FolhaNaoVeio from '../../components/oficina/FolhaNaoVeio';
 import SemRede, { FaixaSemRede } from '../../components/SemRede';
 import { intlLocale } from '../../lib/intl';
 import { comLimite } from '../../lib/rede';
+import AvisosInicio from '../../components/AvisosInicio';
 
 const ICONE: Record<string, string> = { atrasados: '⚠', prontos: '✔', chegam: '📥', chegaram: '✔', naOficina: '🔧', saem: '📤', proximos: '📅', entregues: '✔', naoVieram: '🚫' };
 
@@ -141,6 +142,9 @@ export default function HojeScreen() {
             <Text className="text-sm text-gray-800">{t('servico.voltarHoje')}</Text>
           </Pressable>
         ) : null}
+        {/* quem nao tem a aba Pedidos (mecanico) nao tinha onde ver os avisos (nota interna): os nao lidos aparecem aqui,
+            com X e "Limpar todos", como no inicio da dona (reteste 28/11, B2 das mensagens) */}
+        {!podeVerPedidos(cargo) ? <AvisosInicio max={3} /> : null}
         {/* "+ Carro sem pedido" (dona): P6 liga quando app/checkin-balcao.tsx existir */}
 
         {/* resumo do dia em pilulas: tocar filtra e desce ate a lista */}

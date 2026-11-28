@@ -100,7 +100,8 @@ export default function Navbar() {
       // uma leitura antiga que chega depois (marcou lidas no meio) nao sobrescreve a nova
       const vez = ++ultima;
       let q = supabase.from('mensagens').select('solicitacao_id, oficina_id').eq('lida', false).neq('remetente_id', user.id).limit(300);
-      q = isOficina && oficina ? q.eq('oficina_id', oficina.id) : q.is('pagador_id', null);
+      // oficina: so as do lado do motorista (a de um colega e para o motorista ler - B4 28/11, coluna da 121)
+      q = isOficina && oficina ? q.eq('oficina_id', oficina.id).eq('da_oficina', false) : q.is('pagador_id', null);
       const { data } = await q;
       const msgs = (data || []) as { solicitacao_id: string; oficina_id: string | null }[];
       const pares = Array.from(new Set(msgs.map((m) => `${m.solicitacao_id}|${m.oficina_id || ''}`)));

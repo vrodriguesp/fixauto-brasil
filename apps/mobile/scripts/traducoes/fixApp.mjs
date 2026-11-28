@@ -93,14 +93,15 @@ export const NOVAS = {
   dur_hm: { pt: '{h} h {m} min', 'pt-PT': '{h} h {m} min', en: '{h} h {m} min', et: '{h} t {m} min', it: '{h} h {m} min', ru: '{h} ч {m} мин' },
   dur_d: { pt: '{d} d', 'pt-PT': '{d} d', en: '{d} d', et: '{d} p', it: '{d} g', ru: '{d} дн.' },
   dur_dh: { pt: '{d} d {h} h', 'pt-PT': '{d} d {h} h', en: '{d} d {h} h', et: '{d} p {h} t', it: '{d} g {h} h', ru: '{d} дн. {h} ч' },
-  // B07/H19: o texto da revisao prometia 3 saidas e "salvo no seu perfil"; o motorista so tem confirmar ou recusar e levar o carro
+  // B07/H19: o texto da revisao prometia 3 saidas e "salvo no seu perfil"; o motorista so tem confirmar ou recusar e levar o
+  // carro. Recusar = fim do servico com ESTA oficina e o pedido reabre (decisao do dono 29/11, igual ao 457 do site)
   revisaoTexto: {
-    pt: 'O orçamento já foi aceito. Mude as linhas e explique o motivo. O cliente confirma o novo valor, ou recusa e leva o carro embora (o serviço termina). O valor só muda quando o cliente confirma. Tudo fica no histórico deste pedido.',
-    'pt-PT': 'O orçamento já foi aceite. Altere as linhas e explique o motivo. O cliente confirma o novo valor, ou recusa e leva o carro (o serviço termina). O valor só muda quando o cliente confirma. Tudo fica no histórico deste pedido.',
-    en: 'The quote is already accepted. Change the lines and explain why. The customer either confirms the new amount, or refuses and takes the car away (the job ends). The amount only changes when the customer confirms. Everything stays in this request’s history.',
-    et: 'Hinnapakkumine on juba kinnitatud. Muuda ridu ja selgita põhjust. Klient kas kinnitab uue summa või keeldub ja viib auto ära (töö lõpeb). Summa muutub ainult kliendi kinnitusel. Kõik muudatused jäävad selle päringu ajalukku.',
-    it: "Il preventivo è già stato accettato. Modifica le righe e spiega il motivo. Il cliente conferma il nuovo importo oppure rifiuta e ritira l'auto (il lavoro si chiude). L'importo cambia solo con la conferma del cliente. Tutto resta nella cronologia di questa richiesta.",
-    ru: 'Предложение уже принято. Измените строки и объясните причину. Клиент либо подтверждает новую сумму, либо отказывается и забирает машину (работа завершается). Сумма меняется только после подтверждения клиента. Все изменения сохраняются в истории заявки.',
+    pt: 'O orçamento já foi aceito. Mude as linhas e explique o motivo. O cliente confirma o novo valor, ou recusa e leva o carro embora (o serviço com a sua oficina termina e o pedido volta a ficar aberto para outras oficinas). O valor só muda quando o cliente confirma. Tudo fica no histórico deste pedido.',
+    'pt-PT': 'O orçamento já foi aceite. Altere as linhas e explique o motivo. O cliente confirma o novo valor, ou recusa e leva o carro (o serviço com a sua oficina termina e o pedido volta a ficar aberto para outras oficinas). O valor só muda quando o cliente confirma. Tudo fica no histórico deste pedido.',
+    en: 'The quote is already accepted. Change the lines and explain why. The customer either confirms the new amount, or refuses and takes the car away (the job with your workshop ends and the request reopens for other workshops). The amount only changes when the customer confirms. Everything stays in this request’s history.',
+    et: 'Hinnapakkumine on juba kinnitatud. Muuda ridu ja selgita põhjust. Klient kas kinnitab uue summa või keeldub ja viib auto ära (töö sinu töökojaga lõpeb ja päring avatakse uuesti teistele töökodadele). Summa muutub ainult kliendi kinnitusel. Kõik muudatused jäävad selle päringu ajalukku.',
+    it: "Il preventivo è già stato accettato. Modifica le righe e spiega il motivo. Il cliente conferma il nuovo importo oppure rifiuta e ritira l'auto (il lavoro con la tua officina si chiude e la richiesta torna aperta per altre officine). L'importo cambia solo con la conferma del cliente. Tutto resta nella cronologia di questa richiesta.",
+    ru: 'Предложение уже принято. Измените строки и объясните причину. Клиент либо подтверждает новую сумму, либо отказывается и забирает машину (работа с вашим автосервисом завершается, и заявка снова открывается для других автосервисов). Сумма меняется только после подтверждения клиента. Все изменения сохраняются в истории заявки.',
   },
   // H18: revisao de valor pendente na tela do pedido
   revisaoAguardando: {
@@ -117,14 +118,6 @@ export const NOVAS = {
   avisarFornecedores: { pt: 'Avisar as lojas agora', 'pt-PT': 'Avisar as lojas agora', en: 'Notify the shops now', et: 'Teavita poode kohe', it: 'Avvisa i negozi ora', ru: 'Оповестить магазины сейчас' },
   // PB11: linha do P-7 de pedido cancelado
   p7LinhaCancelado: { pt: '{peca} - {fornecedor} (cancelado em {data})', 'pt-PT': '{peca} - {fornecedor} (cancelado em {data})', en: '{peca} - {fornecedor} (cancelled on {data})', et: '{peca} - {fornecedor} (tühistatud {data})', it: '{peca} - {fornecedor} (annullato il {data})', ru: '{peca} - {fornecedor} (отменён {data})' },
-  // B6/B12/PB13: tela que o cargo nao usa (mecanico no pedido com precos, equipe nas pecas)
-  soDonaTitulo: { pt: 'Esta tela não é do seu cargo', 'pt-PT': 'Este ecrã não é do seu cargo', en: 'This screen is not for your role', et: 'See vaade pole sinu rollile', it: 'Questa schermata non è per il tuo ruolo', ru: 'Этот экран не для вашей роли' },
-  soDonaTexto: {
-    pt: 'Quem cuida de pedidos, preços e peças é o dono da oficina. Os seus carros estão em Hoje.', 'pt-PT': 'Quem trata de pedidos, preços e peças é o dono da oficina. Os seus carros estão em Hoje.',
-    en: 'Requests, prices and parts are handled by the workshop owner. Your cars are in Today.', et: 'Päringute, hindade ja varuosadega tegeleb töökoja omanik. Sinu autod on vaates Täna.',
-    it: "Richieste, prezzi e ricambi li gestisce il titolare dell'officina. Le tue auto sono in Oggi.", ru: 'Заявками, ценами и запчастями занимается владелец автосервиса. Ваши машины — в разделе «Сегодня».',
-  },
-  irHoje: { pt: 'Ir para Hoje', 'pt-PT': 'Ir para Hoje', en: 'Go to Today', et: 'Mine vaatesse Täna', it: 'Vai a Oggi', ru: 'К разделу «Сегодня»' },
   // B5: orcamento aceito - a mudanca e pela revisao no app
   aceitoRevisaoNoApp: {
     pt: 'O cliente já aceitou este orçamento. Para mudar valor ou itens, proponha uma mudança: o cliente decide.', 'pt-PT': 'O cliente já aceitou este orçamento. Para alterar valor ou itens, proponha uma alteração: o cliente decide.',

@@ -190,5 +190,5 @@ function NovaCotacaoScreen() {
 
 // I-11/I-12 (reteste 28/11): sem login -> login aqui e volta; motorista -> "esta tela e da oficina" (nunca gira para sempre)
 export default function NovaCotacaoScreenRota() {
-  return <SoOficina cargos={['dona']}><NovaCotacaoScreen /></SoOficina>;
+  return <SoOficina cargos={['dona', 'admin']}><NovaCotacaoScreen /></SoOficina>;
 }

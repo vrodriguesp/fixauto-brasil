@@ -96,15 +96,6 @@ export type ConversaOficina = {
   novas: number; carro: string; placa: string; cliente: string; numero: number | null;
 };
 
-/** perfis do lado da oficina (dona + equipe): mensagem deles nao e "nova" para a oficina nem e marcada lida por ela */
-export async function equipeDaOficina(oficina: { id: string; profile_id?: string | null }): Promise<Set<string>> {
-  const ids = new Set<string>();
-  if (oficina.profile_id) ids.add(oficina.profile_id);
-  const { data } = await supabase.from('funcionarios').select('profile_id').eq('oficina_id', oficina.id);
-  for (const f of (data as any[]) || []) if (f.profile_id) ids.add(f.profile_id);
-  return ids;
-}
-
 /** I-13/B4 (reteste 28/11): o mecanico ve so as conversas dos carros dele (como o Hoje); dona e admin veem todas */
 export async function pedidosDoMecanico(oficinaId: string, funcionarioId: string): Promise<Set<string>> {
   const { data } = await supabase.from('agenda').select('solicitacao_id').eq('oficina_id', oficinaId).eq('funcionario_id', funcionarioId);
@@ -115,24 +106,24 @@ export async function listarConversasOficina(p: {
   oficina: { id: string; profile_id?: string | null }; userId: string; funcionarioId?: string | null; cargo: CargoOficina; rotuloCodigo: (codigo: string) => string;
 }): Promise<ConversaOficina[]> {
   const { oficina, userId } = p;
-  const [{ data: msgs }, equipe, doMecanico] = await Promise.all([
-    supabase.from('mensagens').select('solicitacao_id, pagador_id, remetente_id, texto, tipo, lida, created_at')
+  // da_oficina (migracao 121): quem escreveu e a dona ou alguem da equipe - so mensagem do lado do motorista e "nova"
+  const [{ data: msgs }, doMecanico] = await Promise.all([
+    supabase.from('mensagens').select('solicitacao_id, pagador_id, remetente_id, texto, tipo, lida, da_oficina, created_at')
       .eq('oficina_id', oficina.id).order('created_at', { ascending: false }).limit(1000),
-    equipeDaOficina(oficina),
     veSoOsProprios(p.cargo) && p.funcionarioId ? pedidosDoMecanico(oficina.id, p.funcionarioId) : Promise.resolve(null),
   ]);
-  equipe.add(userId);
+  const daOficina = (m: any) => !!m.da_oficina || m.remetente_id === userId;
   const porConversa = new Map<string, ConversaOficina>();
   for (const m of (msgs || []) as any[]) {
     if (doMecanico && !doMecanico.has(m.solicitacao_id)) continue;
     const chave = `${m.solicitacao_id}|${m.pagador_id || ''}`;
     let c = porConversa.get(chave);
     if (!c) {
-      c = { solicitacaoId: m.solicitacao_id, pagadorId: m.pagador_id, ultima: { texto: m.texto, tipo: m.tipo, created_at: m.created_at, minha: equipe.has(m.remetente_id) }, novas: 0, carro: '', placa: '', cliente: '', numero: null };
+      c = { solicitacaoId: m.solicitacao_id, pagadorId: m.pagador_id, ultima: { texto: m.texto, tipo: m.tipo, created_at: m.created_at, minha: daOficina(m) }, novas: 0, carro: '', placa: '', cliente: '', numero: null };
       porConversa.set(chave, c);
     }
     // so mensagem do lado do cliente conta como nova (a de um colega nao - B4)
-    if (!m.lida && !equipe.has(m.remetente_id)) c.novas++;
+    if (!m.lida && !daOficina(m)) c.novas++;
   }
   const ids = Array.from(new Set(Array.from(porConversa.values()).map((c) => c.solicitacaoId)));
   const fora = new Set<string>();
