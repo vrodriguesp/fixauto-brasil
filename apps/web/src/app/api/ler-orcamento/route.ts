@@ -3,6 +3,7 @@ import { getSessionUserId } from '@/lib/api-auth';
 import { oficinasDoUsuario } from '@/lib/acesso-servico';
 import { dentroDoLimite } from '@/lib/rate-limit';
 import { chamarGemini } from '@/lib/gemini';
+import { TIPO_OK, tipoPeloConteudo } from '@/lib/tipo-arquivo';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,13 +25,15 @@ export async function POST(req: NextRequest) {
   const arquivo = form?.get('arquivo');
   const idioma = String(form?.get('idioma') || 'pt').slice(0, 10);
   if (!(arquivo instanceof File)) return NextResponse.json({ error: 'Arquivo obrigatório', codigo: 'DADOS_INVALIDOS' }, { status: 400 });
-  const tipo = arquivo.type || '';
-  if (!/^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(tipo)) return NextResponse.json({ error: 'Tipo de arquivo', codigo: 'TIPO_ARQUIVO' }, { status: 400 });
   if (arquivo.size > 10 * 1024 * 1024) return NextResponse.json({ error: 'Arquivo grande', codigo: 'ARQUIVO_GRANDE' }, { status: 400 });
+  const bytes = Buffer.from(await arquivo.arrayBuffer());
+  // app (28/11): a foto do celular as vezes chega sem tipo ou como octet-stream - o tipo sai do conteudo do arquivo
+  const tipo = TIPO_OK.test(arquivo.type || '') ? arquivo.type : tipoPeloConteudo(bytes);
+  if (!tipo || !TIPO_OK.test(tipo)) return NextResponse.json({ error: 'Tipo de arquivo', codigo: 'TIPO_ARQUIVO' }, { status: 400 });
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: 'IA indisponível', codigo: 'IA_OCUPADA' }, { status: 503 });
-  const dados = Buffer.from(await arquivo.arrayBuffer()).toString('base64');
+  const dados = bytes.toString('base64');
   const corpo = {
     contents: [{ parts: [
       { inline_data: { mime_type: tipo, data: dados } },
