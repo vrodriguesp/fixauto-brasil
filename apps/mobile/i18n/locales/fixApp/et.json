@@ -1,4 +1,10 @@
 {
+  "sup_titulo": "Kirjuta BipFixile",
+  "sup_vazio": "Kirjuta oma küsimus. Vastame siinsamas.",
+  "sup_placeholder": "Kirjuta sõnum…",
+  "sup_enviar": "Saada",
+  "sup_erro": "Saatmine ebaõnnestus. Proovi uuesti.",
+  "sup_traduzida": "Automaatselt tõlgitud",
   "pref_titulo": "Millal sobib sul auto tuua?",
   "pref_opcional": "(valikuline)",
   "pref_texto": "Aitab töökodadel pakkuda sobivaid aegu. Saad hiljem muuta.",
@@ -48,5 +54,12 @@
   "naoEncontradaTitulo": "Lehte ei leitud",
   "naoEncontradaTexto": "Seda linki pole või see on muutunud. Jätka rakenduse avalehelt.",
   "estrelas": "{n} tärni 5-st",
-  "faltaPreencher": "Puudu: {campos}"
+  "faltaPreencher": "Puudu: {campos}",
+  "enderecoIndisponivel": "Aadressi ei saa praegu muuta. Proovi hiljem uuesti.",
+  "valmis": "Valmis",
+  "fecharTeclado": "Sulge klaviatuur",
+  "avisoAceitaNaHora": "Kui töökoda kinnitab ühe sinu pakutud aegadest, võetakse hinnapakkumine kohe vastu.",
+  "senhaJaEnviada": "Saatsime sellele aadressile lingi just äsja. Vaata postkasti ja ka rämpsposti kausta. Uue lingi saad küsida veidi hiljem.",
+  "senhaLimite": "Liiga palju katseid. Proovi hiljem uuesti.",
+  "senhaSpam": "Kui e-kirja ei ole, vaata rämpsposti kausta."
 }

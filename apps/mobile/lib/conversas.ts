@@ -8,12 +8,14 @@ import { veSoOsProprios, type CargoOficina } from './permissoes-oficina';
 export type ConversaMotorista = {
   solicitacaoId: string; oficinaId: string; pagador?: boolean; oficinaNome: string; veiculoDesc: string;
   ultimaMensagem: string; ultimaMensagemAt: string; naoLidas: number;
+  /** referencia do trabalho na lista (ponto 8 do dono): numero, tipo e descricao do pedido */
+  numero?: number | null; tipo?: string | null; descricao?: string | null;
 };
 
 export async function listarConversasMotorista(userId: string, rotuloPagamento: string): Promise<ConversaMotorista[]> {
   const { data: solicitacoes } = await supabase
     .from('solicitacoes')
-    .select('id, status, veiculo:veiculos(fipe_marca, fipe_modelo)')
+    .select('id, status, numero, tipo, descricao, veiculo:veiculos(fipe_marca, fipe_modelo)')
     .eq('cliente_id', userId)
     .order('created_at', { ascending: false });
 
@@ -61,6 +63,7 @@ export async function listarConversasMotorista(userId: string, rotuloPagamento: 
         veiculoDesc: sol.veiculo ? `${sol.veiculo.fipe_marca} ${sol.veiculo.fipe_modelo}` : '',
         ultimaMensagem: last.tipo === 'audio' ? '🎤' : last.texto, ultimaMensagemAt: last.created_at,
         naoLidas: daOficina.filter((m: any) => !m.lida && m.remetente_id !== userId).length,
+        numero: sol.numero ?? null, tipo: sol.tipo ?? null, descricao: sol.descricao ?? null,
       });
     }
   }
@@ -91,7 +94,7 @@ export async function listarConversasMotorista(userId: string, rotuloPagamento: 
 }
 
 export type ConversaOficina = {
-  solicitacaoId: string; pagadorId: string | null;
+  solicitacaoId: string; pagadorId: string | null; tipo?: string | null; descricao?: string | null;
   ultima: { texto: string | null; tipo: string | null; created_at: string; minha: boolean };
   novas: number; carro: string; placa: string; cliente: string; numero: number | null;
 };
@@ -129,7 +132,7 @@ export async function listarConversasOficina(p: {
   const fora = new Set<string>();
   if (ids.length) {
     const { data: sols } = await supabase.from('solicitacoes')
-      .select('id, numero, status, cliente_id, veiculo:veiculos!solicitacoes_veiculo_id_fkey(fipe_marca, fipe_modelo, placa)').in('id', ids);
+      .select('id, numero, status, cliente_id, tipo, descricao, veiculo:veiculos!solicitacoes_veiculo_id_fkey(fipe_marca, fipe_modelo, placa)').in('id', ids);
     // nome do cliente so depois do aceite (102): resumo por pedido, como no site (completarClientes)
     const { data: resumo } = await supabase.rpc('resumo_clientes_pedidos', { p_sols: ids });
     const nomes = new Map(((resumo as any[]) || []).map((c) => [c.solicitacao_id, c.nome ? c.nome : (c.codigo ? p.rotuloCodigo(String(c.codigo)) : '')]));
@@ -142,6 +145,7 @@ export async function listarConversasOficina(p: {
       c.placa = s?.veiculo?.placa || '';
       c.cliente = nomes.get(c.solicitacaoId) || '';
       c.numero = s?.numero ?? null;
+      c.tipo = s?.tipo ?? null; c.descricao = s?.descricao ?? null;
     }
     (sols || []).filter((s: any) => ['cancelada', 'no_show'].includes(s.status)).forEach((s: any) => fora.add(s.id));
     const entregues = (sols || []).filter((s: any) => s.status === 'concluida').map((s: any) => s.id);

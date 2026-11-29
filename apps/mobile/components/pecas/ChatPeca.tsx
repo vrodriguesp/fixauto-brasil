@@ -15,6 +15,7 @@ import { avisar } from '../../lib/confirmar';
 import { TextoTraduzido } from '../../lib/traducao';
 import { chaveErroFoto, intlDe, nomeCanal } from '../../lib/pecas';
 import { chamar, enviarFotoPeca } from './api';
+import TextoLongo from '../TextoLongo';
 
 type Msg = { id: string; remetente_id: string; texto: string | null; imagem_url: string | null; lida: boolean; created_at: string; remetente?: { nome: string | null } | null };
 const SELECT = '*, remetente:profiles!cotacoes_pecas_mensagens_remetente_id_fkey(nome, tipo)';
@@ -155,7 +156,7 @@ export default function ChatPeca({ cotacaoId, fornecedorTipo, fornecedorId, user
             <Pressable onPress={escolherFoto} accessibilityRole="button" accessibilityLabel={t('pecasApp.chatEnviarFoto')} testID="chat-peca-foto" className="w-11 h-11 rounded-full bg-gray-100 items-center justify-center">
               <Ionicons name="image-outline" size={20} color="#4b5563" />
             </Pressable>
-            <TextInput value={texto} onChangeText={setTexto} placeholder={t('pecasApp.chatPlaceholder')} accessibilityLabel={t('pecasApp.chatPlaceholder')} testID="chat-peca-texto"
+            <TextoLongo value={texto} onChangeText={setTexto} placeholder={t('pecasApp.chatPlaceholder')} accessibilityLabel={t('pecasApp.chatPlaceholder')} testID="chat-peca-texto"
               className="flex-1 border border-gray-300 rounded-3xl px-4 py-2 text-[16px]" style={{ minHeight: 44, maxHeight: 120 }} multiline />
             <Pressable onPress={enviar} disabled={enviando || !texto.trim()} accessibilityRole="button" accessibilityLabel={t('mensagens.enviar')} testID="chat-peca-enviar"
               className="w-11 h-11 rounded-full bg-primary-600 items-center justify-center" style={{ opacity: enviando || !texto.trim() ? 0.5 : 1 }}>

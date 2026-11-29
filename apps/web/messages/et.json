@@ -718,7 +718,9 @@
     "oficinaTitulo": "Logi sisse töökoja kontole, et näha päringut {n} ja saata hinnapakkumine",
     "oficinaTituloSemNumero": "Logi sisse töökoja kontole, et näha päringut ja saata hinnapakkumine",
     "oficinaTexto": "Kasuta oma töökoja BipFixi konto e-posti ja parooli.",
-    "oficinaCodigo": "Unustasid parooli? Saa kood e-postiga ja logi sisse ilma paroolita."
+    "oficinaCodigo": "Unustasid parooli? Saa kood e-postiga ja logi sisse ilma paroolita.",
+    "esqueciJaEnviado": "Saatsime sellele aadressile lingi just äsja. Vaata postkasti ja ka rämpsposti kausta. Uue lingi saad küsida veidi hiljem.",
+    "esqueciLimite": "Liiga palju katseid. Proovi hiljem uuesti."
   },
   "naoEncontrado": {
     "titulo": "Lehte ei leitud",

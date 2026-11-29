@@ -6,6 +6,7 @@ import { apiFetch } from '../lib/api';
 import { mensagemErro } from '../lib/erro';
 import { hojeLocal, faixasDoDia, turnoDaJanela, janelaDaSugestao, formatarJanela, LEGADO, semQuebra, type Turno, type ContextoOficina } from '../lib/turnos';
 import { intlLocale } from '../lib/intl';
+import TextoLongo from './TextoLongo';
 
 // "Tenho interesse, peca novas datas" (migracao 079, igual ao site components/cliente/PedirNovasDatas):
 // todas as datas do orcamento ja passaram. Ate 3 sugestoes (dia + manha/tarde) dos proximos 14 dias a partir
@@ -131,10 +132,13 @@ export default function PedirNovasDatas({ orcamentoId, pais, horario, ctx: ctxPr
             </View>
           ))}
           <Text className="text-sm font-medium text-gray-800 mt-3 mb-1">{t('novasDatas.mensagemLabel')}</Text>
-          <TextInput value={mensagem} onChangeText={(v) => setMensagem(v.slice(0, MSG_MAX))} maxLength={MSG_MAX} multiline placeholder={t('novasDatas.mensagemPlaceholder')}
+          <TextoLongo value={mensagem} onChangeText={(v) => setMensagem(v.slice(0, MSG_MAX))} maxLength={MSG_MAX} multiline placeholder={t('novasDatas.mensagemPlaceholder')}
             className="bg-white border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-900 min-h-[64px]" testID="mensagem-datas" />
           <Text className="text-xs text-gray-500 text-right mt-0.5">{t('novasDatas.caracteres', { n: mensagem.length })}</Text>
-          <Text className="text-xs text-gray-700 mt-2">{sempre ? t('appCiclo.enquantoResponde') : t('novasDatas.avisoConfirmar')}</Text>
+          {/* ponto 7 do dono (29/11): nos dois casos (datas vencidas e "preciso de outra data") a confirmacao da oficina ja
+              aceita o orcamento - aviso claro, nao letra miuda */}
+          {sempre ? <Text className="text-xs text-gray-700 mt-2">{t('appCiclo.enquantoResponde')}</Text> : null}
+          <Text accessibilityRole="text" className="mt-2 rounded-lg border border-sky-200 bg-sky-50 p-2 text-sm font-medium text-sky-900" testID="aviso-aceita-na-hora">ℹ️ {t('fixApp.avisoAceitaNaHora')}</Text>
           {erro ? <Text className="text-sm text-red-700 bg-red-50 rounded-lg p-2 mt-2" accessibilityRole="alert">{erro}</Text> : null}
           <View className="flex-row gap-2 mt-3">
             <Pressable onPress={() => { setAberto(false); setErro(''); }} accessibilityRole="button" className="flex-1 bg-white border border-gray-300 rounded-lg py-3 items-center">

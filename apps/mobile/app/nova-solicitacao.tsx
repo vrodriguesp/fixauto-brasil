@@ -25,6 +25,7 @@ import OpcaoCartao from '../components/OpcaoCartao';
 import { obterPosicao, permissaoLocal, useLocalizacaoAoVoltar } from '../lib/posicao';
 import { arquivoDaFoto } from '../lib/anexo';
 import { useAvaliacaoPendente } from '../components/AvaliacaoPendente';
+import TextoLongo from '../components/TextoLongo';
 
 
 export default function NovaSolicitacaoScreen() {
@@ -234,7 +235,7 @@ export default function NovaSolicitacaoScreen() {
       </View>
 
       <Text className="text-sm font-medium text-gray-700 mb-1">{t('novaSolicitacao.passoSintomas')}</Text>
-      <TextInput accessibilityLabel={t('novaSolicitacao.passoSintomas')}
+      <TextoLongo accessibilityLabel={t('novaSolicitacao.passoSintomas')}
         value={descricao}
         onChangeText={setDescricao}
         multiline

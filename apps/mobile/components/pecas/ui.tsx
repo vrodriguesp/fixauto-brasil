@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import TextoLongo from '../TextoLongo';
 
 type TipoBotao = 'primario' | 'secundario' | 'perigo' | 'perigoClaro' | 'aviso';
 const FUNDO: Record<TipoBotao, string> = {
@@ -70,7 +71,7 @@ export function Campo({ rotulo, ajuda, testID, multiline, ...props }: { rotulo?:
   return (
     <View className="mb-3">
       {rotulo ? <Text className="text-sm font-medium text-gray-700 mb-1">{rotulo}</Text> : null}
-      <TextInput testID={testID} accessibilityLabel={rotulo} placeholderTextColor="#9ca3af" multiline={multiline}
+      <TextoLongo testID={testID} accessibilityLabel={rotulo} placeholderTextColor="#9ca3af" multiline={multiline}
         className="border border-gray-300 rounded-xl px-3 py-2.5 text-[16px] text-gray-900 bg-white"
         style={multiline ? { minHeight: 80, textAlignVertical: 'top' } : { minHeight: 44 }} {...props} />
       {ajuda ? <Text className="text-xs text-gray-500 mt-1">{ajuda}</Text> : null}

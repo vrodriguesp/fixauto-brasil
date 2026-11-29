@@ -5,12 +5,16 @@ import { avisar } from '../../lib/confirmar';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../../lib/api';
 import { mensagemErro } from '../../lib/erro';
+import { router } from 'expo-router';
 
 export default function EsqueciSenhaScreen() {
   const { t, i18n } = useTranslation();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [enviado, setEnviado] = useState(false);
+  // ponto 9 do dono (29/11): o servidor diz quando nao mandou (mesmo e-mail ha pouco / tentativas demais)
+  const [jaEnviado, setJaEnviado] = useState(false);
+  const [limite, setLimite] = useState(false);
 
   const handleEnviar = async () => {
     setLoading(true);
@@ -20,11 +24,12 @@ export default function EsqueciSenhaScreen() {
     // configurado. A rota e "anti-enumeracao" (responde sucesso exista ou
     // nao a conta) - um erro aqui e sempre falha de verdade (rede, envio).
     try {
-      await apiFetch('/api/esqueci-senha', {
+      const d = await apiFetch('/api/esqueci-senha', {
         method: 'POST',
         body: JSON.stringify({ email: email.trim(), locale: i18n.language }),
       });
-      setEnviado(true);
+      setLimite(!!d?.limite);
+      if (!d?.limite) { setJaEnviado(!!d?.jaEnviado); setEnviado(true); }
     } catch (err) {
       avisar(t('common.erroGenerico'), mensagemErro(err));
     } finally {
@@ -39,8 +44,8 @@ export default function EsqueciSenhaScreen() {
       <Text className="text-gray-600 mb-6">{t('auth.recuperarTexto')}</Text>
 
       {enviado ? (
-        <View className="bg-green-50 border border-green-200 rounded-lg px-4 py-3">
-          <Text className="text-green-700 text-sm">{t('auth.linkEnviado')}</Text>
+        <View className="bg-green-50 border border-green-200 rounded-lg px-4 py-3" testID="esqueci-enviado">
+          <Text className="text-green-700 text-sm">{jaEnviado ? t('fixApp.senhaJaEnviada') : `${t('auth.linkEnviado')} ${t('fixApp.senhaSpam')}`}</Text>
         </View>
       ) : (
         <>
@@ -59,8 +64,13 @@ export default function EsqueciSenhaScreen() {
           style={{ opacity: (loading || !email) ? 0.5 : 1 }}>
             {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('common.enviar')}</Text>}
           </Pressable>
+          {limite ? <Text accessibilityRole="alert" className="text-sm text-red-700 mt-3" testID="esqueci-limite">{t('fixApp.senhaLimite')}</Text> : null}
         </>
       )}
+      {/* cabecalho escondido no grupo (auth): sem este botao so o gesto de voltar levava de volta ao login */}
+      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/(auth)/login'))} accessibilityRole="button" className="self-center py-3 mt-4" testID="esqueci-voltar">
+        <Text className="text-primary-700 font-medium">{t('auth.irLogin')}</Text>
+      </Pressable>
     </RolagemTeclado>
   );
 }

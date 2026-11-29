@@ -9,6 +9,7 @@ import { useAvisos } from '../../lib/avisos';
 import { intlLocale } from '../../lib/intl';
 import { listarConversasOficina, type ConversaOficina } from '../../lib/conversas';
 import { cargoDaConta } from '../../lib/permissoes-oficina';
+import { rotuloTipoOficina } from '../../lib/rotulo-pedido';
 import { TextoTraduzido } from '../../lib/traducao';
 
 type Conversa = ConversaOficina;
@@ -56,7 +57,7 @@ export default function MensagensOficinaScreen() {
             className={`rounded-xl p-4 mb-3 border flex-row justify-between items-center ${c.novas ? 'bg-primary-50 border-primary-200' : 'bg-white border-gray-200'}`}>
             <View className="flex-1 mr-2">
               <Text className={`text-gray-900 ${c.novas ? 'font-bold' : 'font-semibold'}`} numberOfLines={1}>{[c.carro, c.placa].filter(Boolean).join(' · ') || t('oficina.semCarro')}</Text>
-              <Text className="text-gray-500 text-xs" numberOfLines={1}>{[c.cliente, c.numero ? t('constants.numeroPedido', { n: c.numero }) : '', c.pagadorId ? t('oficina.pagador') : ''].filter(Boolean).join(' · ')}</Text>
+              <Text className="text-gray-500 text-xs" numberOfLines={1}>{[c.cliente, c.numero ? t('constants.numeroPedido', { n: c.numero }) : '', rotuloTipoOficina(t as any, c.tipo, c.descricao), c.pagadorId ? t('oficina.pagador') : ''].filter(Boolean).join(' · ')}</Text>
               <Text className={`text-sm mt-0.5 ${c.novas ? 'text-gray-900' : 'text-gray-600'}`} numberOfLines={1}>{c.ultima.minha ? `${t('oficina.voce')}: ` : ''}{c.ultima.tipo === 'audio' ? '🎤' : <TextoTraduzido texto={c.ultima.texto} />}</Text>
             </View>
             <View className="items-end gap-1">

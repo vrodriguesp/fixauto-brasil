@@ -8,6 +8,7 @@ import { validarMudancaData, mesmoDiaDaAgenda, diasDePrevisao } from '../../lib/
 import SeletorDatas, { type LinhaSeletor } from './SeletorDatas';
 import OpcoesMudancaData from './OpcoesMudancaData';
 import { intlLocale } from '../../lib/intl';
+import TextoLongo from '../TextoLongo';
 
 // "Mudar data" do orcamento aceito, antes do check-in (P2, 28/11) - mesma tela do site (ProporNovaData) e mesma
 // rota: POST /api/orcamento-revisao/data (lib/mudanca-data.ts, migracao 077):
@@ -94,7 +95,7 @@ export default function FolhaMudarData({ orcamentoId, agenda, ctx, pais, prefere
       ) : null}
 
       <Text className="text-sm font-medium text-gray-700 mt-3 mb-1">{t('posAceite.md_motivo')}</Text>
-      <TextInput value={motivo} onChangeText={setMotivo} placeholder={t('posAceite.md_motivoPlaceholder')} multiline maxLength={1000} testID="md-motivo"
+      <TextoLongo value={motivo} onChangeText={setMotivo} placeholder={t('posAceite.md_motivoPlaceholder')} multiline maxLength={1000} testID="md-motivo"
         className="border border-gray-300 rounded-lg px-3 py-2 text-[16px] bg-white min-h-[64px]" textAlignVertical="top" />
 
       <View className="mt-3"><OpcoesMudancaData serve={serve} setServe={setServe} combinado={combinado} setCombinado={setCombinado} mesmoDia={mesmoDia} /></View>

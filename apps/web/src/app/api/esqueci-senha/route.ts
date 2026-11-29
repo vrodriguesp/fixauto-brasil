@@ -32,10 +32,13 @@ export async function POST(req: NextRequest) {
     }
 
     // por IP: quem alterna e-mails nao manda recuperacao sem fim (auditoria B-01)
-    if (!dentroDoLimite(`esqueci-senha:${ipDe(req)}`, 10, 60 * 60 * 1000)) return NextResponse.json({ success: true });
+    // ponto 9 do dono (29/11): antes os dois limites respondiam "enviado" sem enviar nada e a pessoa ficava esperando um
+    // e-mail que nao vinha. Agora a tela diz o que houve. Nao revela se a conta existe: depende so do e-mail DIGITADO
+    // (pedido repetido em 2 min) ou do IP (10 por hora), exista a conta ou nao.
+    if (!dentroDoLimite(`esqueci-senha:${ipDe(req)}`, 10, 60 * 60 * 1000)) return NextResponse.json({ success: true, limite: true });
     const agora = Date.now();
     if (agora - (ultimoPedido.get(email) || 0) < INTERVALO_MS) {
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ success: true, jaEnviado: true });
     }
     ultimoPedido.set(email, agora);
     if (ultimoPedido.size > 5000) ultimoPedido.clear();

@@ -8,6 +8,8 @@ import { supabase } from '../../lib/supabase';
 import { useAvisos } from '../../lib/avisos';
 import { listarConversasMotorista, type ConversaMotorista } from '../../lib/conversas';
 import { TextoTraduzido } from '../../lib/traducao';
+import { textoReferencia } from '../../components/ReferenciaPedido';
+import { rotuloTipoOficina } from '../../lib/rotulo-pedido';
 
 type ConversaItem = ConversaMotorista;
 
@@ -55,7 +57,8 @@ export default function MensagensScreen() {
           >
             <View className="flex-1 mr-2">
               <Text className="font-semibold text-gray-900">{item.oficinaNome}</Text>
-              {!!item.veiculoDesc && <Text className="text-gray-400 text-xs">{item.veiculoDesc}</Text>}
+              {/* ponto 8 do dono (29/11): cada conversa e de um trabalho - numero · servico · carro */}
+              {(() => { const ref = item.pagador ? item.veiculoDesc : textoReferencia({ numero: item.numero, servico: rotuloTipoOficina(t as any, item.tipo, item.descricao), carro: item.veiculoDesc }, (n) => t('constants.numeroPedido', { n })); return ref ? <Text className="text-gray-500 text-xs" testID="conversa-lista-referencia">{ref}</Text> : null; })()}
               {/* H4/B14 (reteste 28/11): a previa na lingua de quem le, como dentro da conversa */}
               <TextoTraduzido texto={item.ultimaMensagem} ativo={item.ultimaMensagem !== '🎤'} className="text-gray-500 text-sm" numberOfLines={1} />
             </View>

@@ -710,7 +710,9 @@
     "oficinaTitulo": "Accedi all'account dell'officina per vedere la richiesta {n} e inviare il preventivo",
     "oficinaTituloSemNumero": "Accedi all'account dell'officina per vedere la richiesta e inviare il preventivo",
     "oficinaTexto": "Usa l'e-mail e la password dell'account BipFix della tua officina.",
-    "oficinaCodigo": "Hai dimenticato la password? Ricevi un codice via e-mail ed entra senza password."
+    "oficinaCodigo": "Hai dimenticato la password? Ricevi un codice via e-mail ed entra senza password.",
+    "esqueciJaEnviado": "Abbiamo appena inviato un link a questo indirizzo. Controlla la posta in arrivo e la cartella spam. Potrai richiedere un nuovo link tra poco.",
+    "esqueciLimite": "Troppi tentativi. Riprova più tardi."
   },
   "naoEncontrado": {
     "titulo": "Pagina non trovata",

@@ -712,7 +712,9 @@
     "oficinaTitulo": "Log in to your shop account to see request {n} and send your quote",
     "oficinaTituloSemNumero": "Log in to your shop account to see the request and send your quote",
     "oficinaTexto": "Use the e-mail and password of your shop's BipFix account.",
-    "oficinaCodigo": "Forgot your password? Get a code by e-mail and log in without it."
+    "oficinaCodigo": "Forgot your password? Get a code by e-mail and log in without it.",
+    "esqueciJaEnviado": "We just sent a link to this address. Check your inbox and spam folder. You can request a new link a little later.",
+    "esqueciLimite": "Too many attempts. Please try again later."
   },
   "naoEncontrado": {
     "titulo": "Page not found",

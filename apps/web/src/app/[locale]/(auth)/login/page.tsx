@@ -34,6 +34,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [resetAviso, setResetAviso] = useState<'' | 'jaEnviado'>('');
   useTopoAoMudar(resetSent); // tela trocada inteira: abre no alto (dono 08/11)
   const [naoConfirmado, setNaoConfirmado] = useState(false);
   const [confirmacaoReenviada, setConfirmacaoReenviada] = useState(false);
@@ -59,6 +60,8 @@ export default function LoginPage() {
     }
     // ?codigo=1: ja abre em "receber um codigo" (link do e-mail vencido, pedido enviado)
     if (params.get('codigo') === '1') setCodigoMode(true);
+    // ?esqueci=1: ja abre em "recuperar a senha" (link de recuperacao vencido ou ja usado - ponto 9 do dono, 29/11)
+    if (params.get('esqueci') === '1') setForgotMode(true);
     setModoOficina(modoOficinaDe(params));
   }, [t]);
   useEffect(() => {
@@ -139,7 +142,8 @@ export default function LoginPage() {
     const res = await fetch('/api/esqueci-senha', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
+      // idioma da pagina: o link do e-mail abre neste idioma (antes so o do perfil; sem ele caia no padrao)
+      body: JSON.stringify({ email: email.trim(), locale }),
     });
     setLoading(false);
 
@@ -147,7 +151,10 @@ export default function LoginPage() {
       setError(t('erroEnviar'));
       return;
     }
-
+    // ponto 9 (29/11): limite por IP e pedido repetido em 2 min agora tem mensagem (antes "enviado" sem enviar)
+    const d = await res.json().catch(() => ({}));
+    if (d?.limite) { setError(t('esqueciLimite')); return; }
+    setResetAviso(d?.jaEnviado ? 'jaEnviado' : '');
     setResetSent(true);
   };
 
@@ -204,12 +211,16 @@ export default function LoginPage() {
             </svg>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('senhaEnviadaTitulo')}</h1>
-          <p className="text-gray-600 mb-6">
-            {t('senhaEnviadaTexto1')} <strong>{email}</strong>.
-            {' '}{t('senhaEnviadaTexto2')}
-          </p>
+          {resetAviso === 'jaEnviado' ? (
+            <p className="text-gray-700 mb-6" role="status" data-testid="esqueci-ja-enviado">{t('esqueciJaEnviado')}</p>
+          ) : (
+            <p className="text-gray-600 mb-6" data-testid="esqueci-enviado">
+              {t('senhaEnviadaTexto1')} <strong>{email}</strong>.
+              {' '}{t('senhaEnviadaTexto2')}
+            </p>
+          )}
           <button
-            onClick={() => { setForgotMode(false); setResetSent(false); }}
+            onClick={() => { setForgotMode(false); setResetSent(false); setResetAviso(''); }}
             className="btn-primary"
           >
             {t('voltarLogin')}

@@ -23,6 +23,7 @@ import VehicleCatalogPicker from '../components/VehicleCatalogPicker';
 import { arquivoDaFoto } from '../lib/anexo';
 import { placaValida } from '../lib/validar-carro';
 import CampoTelefone from '../components/CampoTelefone';
+import TextoLongo from '../components/TextoLongo';
 
 type Tipo = 'eu_causei' | 'outro_causou' | 'sem_outro';
 type Pagamento = 'proprio' | 'seguro_terceiro' | 'seguro_proprio' | 'nao_sei';
@@ -273,7 +274,7 @@ export default function EmergenciaScreen() {
       </View>
 
       <Text className="text-sm font-medium text-gray-700 mb-1">{t('emergencia.descricaoLabel')}</Text>
-      <TextInput accessibilityLabel={t('emergencia.descricaoLabel')}
+      <TextoLongo accessibilityLabel={t('emergencia.descricaoLabel')}
         value={descricao}
         onChangeText={setDescricao}
         placeholder={t('emergencia.descricaoPlaceholder')}

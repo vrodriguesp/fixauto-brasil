@@ -455,7 +455,7 @@
     "mensagemLabel": "Messaggio all’officina (facoltativo)",
     "mensagemPlaceholder": "Es.: preferisco la mattina",
     "caracteres": "{n}/300",
-    "avisoConfirmar": "Se l’officina conferma una delle tue date, la prenotazione è fatta con questo preventivo.",
+    "avisoConfirmar": "Se l’officina conferma una delle date che hai proposto, il preventivo viene accettato subito.",
     "enviar": "Chiedi nuove date",
     "enviando": "Invio…",
     "cancelar": "Annulla",

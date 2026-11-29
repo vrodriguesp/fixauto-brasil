@@ -7,6 +7,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { useAuth } from '@/lib/auth-context';
 import { useOrcamentos } from '@/hooks/use-orcamentos';
 import { supabase } from '@/lib/supabase';
+import { rotuloTipoPedido } from '@/lib/utils';
 import { completarClientes } from '@/lib/resumo-clientes';
 import { INTL_LOCALE } from '@/lib/utils';
 import AudioRecorder from '@/components/ui/AudioRecorder';
@@ -71,6 +72,7 @@ export default function OficinaMensagensPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const listaRef = useRef<HTMLDivElement>(null);
   const tGar = useTranslations('garantia');
+  const tcRef = useTranslations('constants');
   const [conversaFechada, setConversaFechada] = useState(false);
   useEffect(() => {
     const ofId = oficina?.id;
@@ -111,7 +113,7 @@ export default function OficinaMensagensPage() {
     async function fetchSolicitacao() {
       const { data } = await supabase
         .from('solicitacoes')
-        .select('id, descricao, cliente_id, cliente:profiles!solicitacoes_cliente_id_fkey(nome), veiculo:veiculos!solicitacoes_veiculo_id_fkey(fipe_marca, fipe_modelo, fipe_ano, placa)')
+        .select('id, numero, tipo, descricao, cliente_id, cliente:profiles!solicitacoes_cliente_id_fkey(nome), veiculo:veiculos!solicitacoes_veiculo_id_fkey(fipe_marca, fipe_modelo, fipe_ano, placa)')
         .eq('id', id)
         .single();
 
@@ -387,6 +389,12 @@ export default function OficinaMensagensPage() {
                 : ''}
               {solicitacao?.veiculo?.placa ? ` - ${solicitacao.veiculo.placa}` : ''}
             </p>
+            {/* ponto 8 do dono (29/11): numero e servico do trabalho desta conversa, tocar abre o pedido */}
+            {(solicitacao as any)?.numero ? (
+              <Link href={`/oficina/pedidos/${id}`} className="text-xs font-medium text-primary-700 hover:underline" data-testid="conversa-referencia">
+                {[tcRef('numeroPedido', { n: (solicitacao as any).numero }), rotuloTipoPedido(tcRef as any, (solicitacao as any).tipo, (solicitacao as any).descricao)].filter(Boolean).join(' · ')} ›
+              </Link>
+            ) : null}
           </div>
         </div>
         {!encerrado && (

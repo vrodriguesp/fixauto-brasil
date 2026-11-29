@@ -211,7 +211,9 @@ export default function HojePage() {
   const placaDe = (ev: any) => ev.solicitacao?.veiculo?.placa || '';
   const servicoDe = (ev: any) => (ev.solicitacao?.tipo ? rotuloTipoPedido(tc, ev.solicitacao.tipo, ev.solicitacao.descricao) : t('carroSemPedidoRotulo'));
   const etapaTexto = (st?: string) => (st ? t(`etapa_${st}`) : t('etapa_recebido'));
-  const telefoneDe = (ev: any) => ev.solicitacao?.cliente?.telefone || null;
+  // dono 29/11 (ponto 6, "ligar para o cliente"): o telefone do motorista so com o orcamento aceito (086) e, ate o dono
+  // decidir, so para a dona e o admin - o mecanico fala com o cliente pela conversa do carro dele
+  const telefoneDe = (ev: any) => (ehMecanico ? null : ev.solicitacao?.cliente?.telefone || null);
 
   const BLOCOS: { id: Bloco; icone: string; cor: string }[] = [
     { id: 'atrasados', icone: '⚠', cor: 'border-l-red-500' },

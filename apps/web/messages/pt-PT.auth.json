@@ -101,8 +101,8 @@
     "senhaAlteradaTitulo": "Palavra-passe alterada!",
     "redirecionando": "A redirecionar para o início de sessão...",
     "verificandoLink": "A verificar o link...",
-    "linkExpirado": "Se o link tiver expirado,",
-    "solicitarNovo": "peça um novo",
+    "linkExpirado": "Esta ligação expirou ou já foi usada.",
+    "solicitarNovo": "Pedir uma nova ligação",
     "titulo": "Nova palavra-passe",
     "subtitulo": "Escolha a sua nova palavra-passe",
     "labelNovaSenha": "Nova palavra-passe",
@@ -110,7 +110,8 @@
     "labelConfirmarSenha": "Confirmar palavra-passe",
     "placeholderRepitaSenha": "Repita a palavra-passe",
     "salvando": "A guardar...",
-    "salvarNovaSenha": "Guardar nova palavra-passe"
+    "salvarNovaSenha": "Guardar nova palavra-passe",
+    "podeEntrarApp": "Agora também pode entrar na app BipFix com a nova palavra-passe."
   },
   "confirmarEmail": {
     "titulo": "Confirmação de e-mail",

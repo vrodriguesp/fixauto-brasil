@@ -140,6 +140,8 @@ export default function NovasDatasPedidas({ orcamentoId, prazoDias, pais, horari
       )}
 
       {!padrao && <h3 className="mt-4 text-sm font-semibold text-gray-900">{t('sugestoesTitulo')}</h3>}
+      {/* dono 29/11 (ponto 7): ANTES de confirmar, bem visivel - confirmar a data do cliente aceita o orcamento na hora */}
+      {!padrao && sugs.length > 0 && <p role="note" className="mt-2 rounded-lg border border-sky-200 bg-sky-50 p-2 text-sm font-medium text-sky-900" data-testid="aviso-confirmar-aceita">ℹ️ {t('confirmarAviso')}</p>}
       {padrao ? null : sugs.length === 0 ? <p className="text-sm text-gray-600">{t('semSugestoes')}</p> : (
         <ul className="mt-2 space-y-2">
           {sugs.map((s, i) => {
@@ -161,7 +163,6 @@ export default function NovasDatasPedidas({ orcamentoId, prazoDias, pais, horari
           })}
         </ul>
       )}
-      {sugs.length > 0 && <p className="mt-2 text-xs text-gray-600">{t('confirmarAviso')}</p>}
 
       <h3 className="mt-5 text-sm font-semibold text-gray-900">{t('outrasTitulo')}</h3>
       <div className="mt-2 space-y-3" data-testid="editor-novas-datas">

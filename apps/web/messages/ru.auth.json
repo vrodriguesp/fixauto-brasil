@@ -101,8 +101,8 @@
     "senhaAlteradaTitulo": "Пароль изменён!",
     "redirecionando": "Переходим на страницу входа...",
     "verificandoLink": "Проверяем ссылку...",
-    "linkExpirado": "Если срок действия ссылки истёк,",
-    "solicitarNovo": "запросите новую",
+    "linkExpirado": "Срок действия ссылки истёк, или она уже использована.",
+    "solicitarNovo": "Запросить новую ссылку",
     "titulo": "Новый пароль",
     "subtitulo": "Выберите новый пароль",
     "labelNovaSenha": "Новый пароль",
@@ -110,7 +110,8 @@
     "labelConfirmarSenha": "Подтвердите пароль",
     "placeholderRepitaSenha": "Повторите пароль",
     "salvando": "Сохраняем...",
-    "salvarNovaSenha": "Сохранить новый пароль"
+    "salvarNovaSenha": "Сохранить новый пароль",
+    "podeEntrarApp": "Теперь с новым паролем можно войти и в приложение BipFix."
   },
   "confirmarEmail": {
     "titulo": "Подтверждение электронной почты",

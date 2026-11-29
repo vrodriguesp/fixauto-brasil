@@ -25,7 +25,9 @@ export default function CartaoCarro({ bloco, item, agora, pais, fmt, podeEntrega
   const { t } = useTranslation();
   const { ev } = item;
   const sol = ev.solicitacao;
-  const telefone: string | null = sol?.cliente?.telefone || null;
+  // dono 29/11 (ponto 6, "ligar para o cliente"): o telefone do motorista so com o orcamento aceito (086) e, ate o dono
+  // decidir, so para a dona e o admin - o mecanico fala com o cliente pela conversa do carro dele
+  const telefone: string | null = podeVerPedidos ? sol?.cliente?.telefone || null : null;
   const acao = acaoPrincipal(bloco, item, podeEntregar, !!telefone);
   const mec = ev.funcionario ? nomeFuncionario(ev.funcionario) : null;
   const ult = ultimaEtapa(ev);

@@ -21,6 +21,7 @@ import RolagemTeclado from '../../components/RolagemTeclado';
 import FolhaMudarData from '../../components/oficina/FolhaMudarData';
 import { intlLocale } from '../../lib/intl';
 import SoOficina from '../../components/oficina/SoOficina';
+import TextoLongo from '../../components/TextoLongo';
 
 // Revisar o orcamento ACEITO (P2, 28/11; id = orcamento.id) - mesma tela do site (oficina/orcamento/[id] com o
 // orcamento aceito) e mesmas rotas:
@@ -280,7 +281,7 @@ function RevisaoOrcamento() {
             </View>
 
             <Text className="text-sm font-medium text-gray-800 mb-1">{t('posAceite.rv_motivoRevisao')}</Text>
-            <TextInput value={motivo} onChangeText={setMotivo} placeholder={t('posAceite.rv_motivoRevisaoPlaceholder')} multiline maxLength={1000} testID="rv-motivo"
+            <TextoLongo value={motivo} onChangeText={setMotivo} placeholder={t('posAceite.rv_motivoRevisaoPlaceholder')} multiline maxLength={1000} testID="rv-motivo"
               className="border border-gray-300 rounded-lg px-3 py-2 text-[16px] bg-white min-h-[72px] mb-3" textAlignVertical="top" />
 
             {erro ? <Text accessibilityRole="alert" className="text-sm text-red-700 bg-red-50 rounded-lg p-2 mb-3" testID="rv-erro">{erro}</Text> : null}

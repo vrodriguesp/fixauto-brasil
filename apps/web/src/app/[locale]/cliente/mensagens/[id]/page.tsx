@@ -7,6 +7,7 @@ import { Link, rota } from '@/i18n/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
+import { rotuloTipoMotorista } from '@/lib/utils';
 import AudioRecorder from '@/components/ui/AudioRecorder';
 import AudioMessage from '@/components/ui/AudioMessage';
 import { useAudioRecorder } from '@/hooks/use-audio-recorder';
@@ -70,6 +71,7 @@ export default function ClienteMensagensPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const listaRef = useRef<HTMLDivElement>(null);
   const tGar = useTranslations('garantia');
+  const tcRef = useTranslations('constants');
   const [conversaFechada, setConversaFechada] = useState(false);
   useEffect(() => {
     const ofId = oficinaId;
@@ -99,7 +101,7 @@ export default function ClienteMensagensPage() {
       if (params.get('pagador') === '1') setModoPagador(true);
       const { data: sol } = await supabase
         .from('solicitacoes')
-        .select('id, descricao, veiculo:veiculos!solicitacoes_veiculo_id_fkey(fipe_marca, fipe_modelo, fipe_ano, placa)')
+        .select('id, numero, tipo, descricao, veiculo:veiculos!solicitacoes_veiculo_id_fkey(fipe_marca, fipe_modelo, fipe_ano, placa)')
         .eq('id', id)
         .single();
 
@@ -389,6 +391,12 @@ export default function ClienteMensagensPage() {
                 ? `${solicitacao.veiculo.fipe_marca} ${solicitacao.veiculo.fipe_modelo}`
                 : ''}
           </p>
+          {/* ponto 8 do dono (29/11): de qual trabalho e esta conversa - numero e servico, tocar abre o pedido */}
+          {!modoPagador && (solicitacao as any)?.numero ? (
+            <Link href={`/cliente/orcamentos/${id}`} className="text-xs font-medium text-primary-700 hover:underline" data-testid="conversa-referencia">
+              {[tcRef('numeroPedido', { n: (solicitacao as any).numero }), rotuloTipoMotorista(tcRef as any, (solicitacao as any).tipo)].filter(Boolean).join(' · ')} ›
+            </Link>
+          ) : null}
         </div>
         {oficinaId && (
           <Link href={rota('/oficinas/[id]', { id: oficinaId })} className="ml-auto text-xs font-medium text-primary-700 hover:underline whitespace-nowrap">

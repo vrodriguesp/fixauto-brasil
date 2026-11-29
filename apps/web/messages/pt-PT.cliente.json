@@ -455,7 +455,7 @@
     "mensagemLabel": "Mensagem para a oficina (opcional)",
     "mensagemPlaceholder": "Ex.: prefiro de manhã",
     "caracteres": "{n}/300",
-    "avisoConfirmar": "Se a oficina confirmar uma das suas datas, a marcação fica feita com este orçamento.",
+    "avisoConfirmar": "Se a oficina confirmar uma das datas que sugeriu, o orçamento fica aceite de imediato.",
     "enviar": "Pedir novas datas",
     "enviando": "A enviar…",
     "cancelar": "Cancelar",

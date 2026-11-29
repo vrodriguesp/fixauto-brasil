@@ -5,6 +5,7 @@ import { apiFetch } from '../../lib/api';
 import { mensagemErroPosAceite } from '../../lib/erro-pos-aceite';
 import { confirmar } from '../../lib/confirmar';
 import { MOTIVO_MIN } from '../../lib/pos-aceite';
+import TextoLongo from '../TextoLongo';
 
 // "Cancelar agendamento" pela oficina, antes do check-in (P2, 28/11) - mesma rota do site (AcoesAgendamento):
 // POST /api/agenda/[id]/cancelar com a justificativa (>= MOTIVO_MIN). O servidor (lib/mudanca-data.ts
@@ -49,7 +50,7 @@ export default function FolhaCancelarAgendamento({ agendaId, aoFechar, aoFeito }
       <Text className="text-base font-semibold text-gray-900">{t('posAceite.md_cancelarAgendamento')}</Text>
       <Text className="text-sm text-gray-700 mt-1">{t('posAceite.md_cancelarTexto')}</Text>
       <Text className="text-sm font-medium text-gray-700 mt-3 mb-1">{t('posAceite.md_motivo')}</Text>
-      <TextInput value={motivo} onChangeText={setMotivo} placeholder={t('posAceite.md_motivoPlaceholder')} multiline maxLength={500} testID="cancelar-motivo"
+      <TextoLongo value={motivo} onChangeText={setMotivo} placeholder={t('posAceite.md_motivoPlaceholder')} multiline maxLength={500} testID="cancelar-motivo"
         className="border border-gray-300 rounded-lg px-3 py-2 text-[16px] bg-white min-h-[64px]" textAlignVertical="top" />
       {erro ? <Text accessibilityRole="alert" className="text-sm text-red-700 mt-2" testID="cancelar-erro">{erro}</Text> : null}
       <View className="flex-row flex-wrap gap-2 mt-3">

@@ -455,7 +455,7 @@
     "mensagemLabel": "Message to the repair shop (optional)",
     "mensagemPlaceholder": "E.g. I prefer mornings",
     "caracteres": "{n}/300",
-    "avisoConfirmar": "If the repair shop confirms one of your dates, the booking is made with this quote.",
+    "avisoConfirmar": "If the repair shop confirms one of your suggested dates, the quote is accepted immediately.",
     "enviar": "Ask for new dates",
     "enviando": "Sending…",
     "cancelar": "Cancel",

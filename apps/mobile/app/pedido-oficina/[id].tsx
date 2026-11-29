@@ -29,6 +29,7 @@ import { intlLocale } from '../../lib/intl';
 import SoOficina from '../../components/oficina/SoOficina';
 import SemPermissaoEquipe from '../../components/oficina/SemPermissaoEquipe';
 import { cargoDaConta, podeVerPedidos } from '../../lib/permissoes-oficina';
+import TextoLongo from '../../components/TextoLongo';
 
 // motivos de "nao tenho interesse" (migracao 070; mesmos do site, components/oficina/DispensarPedido.tsx)
 const MOTIVOS_DISPENSA = ['nao_faz', 'faz_parte', 'sem_agenda', 'longe', 'outro'] as const;
@@ -346,7 +347,7 @@ function Dispensar({ solicitacaoId, oficinaId, dispensa, aoMudar }: { solicitaca
           <Text className="text-gray-800 flex-1">{t(`oficina.motivo_${m}`)}</Text>
         </Pressable>
       ))}
-      <TextInput value={comentario} onChangeText={setComentario} placeholder={t('oficina.comentarioOpcional')} multiline
+      <TextoLongo value={comentario} onChangeText={setComentario} placeholder={t('oficina.comentarioOpcional')} multiline
         className="border border-gray-300 rounded-xl px-3 py-2 text-[16px] mt-2" style={{ minHeight: 60 }} />
       <View className="flex-row gap-2 mt-3">
         <Pressable onPress={() => setAberto(false)} accessibilityRole="button" className="flex-1 border border-gray-300 rounded-xl min-h-[44px] items-center justify-center"><Text className="text-gray-800 font-medium">{t('common.cancelar')}</Text></Pressable>

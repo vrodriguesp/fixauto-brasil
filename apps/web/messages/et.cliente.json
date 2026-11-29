@@ -455,7 +455,7 @@
     "mensagemLabel": "Sõnum töökojale (valikuline)",
     "mensagemPlaceholder": "Nt eelistan hommikut",
     "caracteres": "{n}/300",
-    "avisoConfirmar": "Kui töökoda kinnitab ühe sinu aegadest, on broneering selle hinnapakkumisega tehtud.",
+    "avisoConfirmar": "Kui töökoda kinnitab ühe sinu pakutud aegadest, võetakse hinnapakkumine kohe vastu.",
     "enviar": "Küsi uusi aegu",
     "enviando": "Saadan…",
     "cancelar": "Tühista",

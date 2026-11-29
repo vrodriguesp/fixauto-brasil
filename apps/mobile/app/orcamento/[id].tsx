@@ -27,6 +27,7 @@ import { aplicarDocumento, valorParaCampo, type DocumentoLido } from '../../lib/
 import { validarOrcamento, validadeMinima, itensParaGravar, slotsParaGravar, observacoesComComissao, percentualComissao, totalDosItens, TIPOS_ITEM, type ItemForm, type SlotForm, type ErrosForm } from '../../lib/orcamento-form';
 import { intlLocale } from '../../lib/intl';
 import SoOficina from '../../components/oficina/SoOficina';
+import TextoLongo from '../../components/TextoLongo';
 
 const PRAZO_PADRAO_DIAS = 1;
 const GARANTIAS = [0, 30, 90, 180, 365, 730];
@@ -404,7 +405,7 @@ function OrcamentoScreen() {
 
       {/* observacoes */}
       <Text className="text-base font-semibold text-gray-900 mt-4 mb-2">{t('oficina.observacoesOpcional')}</Text>
-      <TextInput value={observacoes} onChangeText={setObservacoes} placeholder={t('oficina.placeholderObservacoes')} multiline testID="observacoes"
+      <TextoLongo value={observacoes} onChangeText={setObservacoes} placeholder={t('oficina.placeholderObservacoes')} multiline testID="observacoes"
         className="bg-white border border-gray-300 rounded-xl px-3 py-2 text-[16px] mb-6" style={{ minHeight: 80 }} />
 
       {erroEnvio ? <Text accessibilityRole="alert" className="text-sm text-red-700 mb-3" testID="erro-envio">{erroEnvio}</Text> : null}

@@ -5,6 +5,8 @@
 // Regras de texto: motorista sem promessa de tempo, sem "sem conta", nada prometido em nome da oficina; nada de
 // nome do mecanico para o motorista (decisao C).
 export const DO_SITE = {
+  // ponto 5 do dono (29/11): chat de suporte "Kirjuta BipFixile" no app - mesmos textos do site (components/suporte/ChatSuporte.tsx)
+  suporte: [['sup_titulo', 'titulo'], ['sup_vazio', 'vazio'], ['sup_placeholder', 'placeholder'], ['sup_enviar', 'enviar'], ['sup_erro', 'erro'], ['sup_traduzida', 'traduzida']],
   // B09 / ponto 4 do dono: "Quando voce pode levar o carro?" (mesmos textos do site, components/cliente/PreferenciaHorario.tsx)
   preferencia: [
     ['pref_titulo', 'titulo'], ['pref_opcional', 'opcional'], ['pref_texto', 'texto'], ['pref_diasTitulo', 'diasTitulo'], ['pref_partesTitulo', 'partesTitulo'],
@@ -143,4 +145,19 @@ export const NOVAS = {
   estrelas: { pt: '{n} de 5 estrelas', 'pt-PT': '{n} de 5 estrelas', en: '{n} of 5 stars', et: '{n} tärni 5-st', it: '{n} stelle su 5', ru: '{n} из 5 звёзд' },
   // B2 (teste Safari 29/11): o que falta no novo pedido
   faltaPreencher: { pt: 'Falta preencher: {campos}', 'pt-PT': 'Falta preencher: {campos}', en: 'Still missing: {campos}', et: 'Puudu: {campos}', it: 'Manca ancora: {campos}', ru: 'Не заполнено: {campos}' },
+  // ponto 1 do dono (29/11, pedido 100164): servidor sem a rota (404) ou fora do ar
+  enderecoIndisponivel: {
+    pt: 'Não foi possível mudar o endereço agora. Tente novamente mais tarde.', 'pt-PT': 'Não foi possível alterar a morada agora. Tente novamente mais tarde.',
+    en: 'The address cannot be changed right now. Please try again later.', et: 'Aadressi ei saa praegu muuta. Proovi hiljem uuesti.',
+    it: "Al momento non è possibile cambiare l'indirizzo. Riprova più tardi.", ru: 'Сейчас адрес изменить нельзя. Попробуйте позже.',
+  },
+  // ponto 2 do dono (29/11): fechar o teclado nos campos de varias linhas
+  valmis: { pt: 'Pronto', 'pt-PT': 'Concluído', en: 'Done', et: 'Valmis', it: 'Fine', ru: 'Готово' },
+  fecharTeclado: { pt: 'Fechar o teclado', 'pt-PT': 'Fechar o teclado', en: 'Close the keyboard', et: 'Sulge klaviatuur', it: 'Chiudi la tastiera', ru: 'Закрыть клавиатуру' },
+  // ponto 7 do dono (29/11, os dois lados): o motorista, ao sugerir datas, sabe que a confirmacao da oficina ja aceita o orcamento
+  avisoAceitaNaHora: {"pt":"Se a oficina confirmar uma das datas que você sugeriu, o orçamento é aceito na hora.","pt-PT":"Se a oficina confirmar uma das datas que sugeriu, o orçamento fica aceite de imediato.","en":"If the repair shop confirms one of your suggested dates, the quote is accepted immediately.","et":"Kui töökoda kinnitab ühe sinu pakutud aegadest, võetakse hinnapakkumine kohe vastu.","it":"Se l’officina conferma una delle date che hai proposto, il preventivo viene accettato subito.","ru":"Если автосервис подтвердит одну из предложенных вами дат, смета будет сразу принята."},
+  // ponto 9 do dono (29/11): "esqueci a senha" - mesmo pedido repetido, limite e pasta de spam
+  senhaJaEnviada: {"pt":"Acabamos de enviar um link para este endereço. Veja a caixa de entrada e a pasta de spam. Você pode pedir um novo link daqui a pouco.","pt-PT":"Acabámos de enviar uma ligação para este endereço. Veja a caixa de entrada e a pasta de spam. Pode pedir uma nova ligação daqui a pouco.","en":"We just sent a link to this address. Check your inbox and spam folder. You can request a new link a little later.","et":"Saatsime sellele aadressile lingi just äsja. Vaata postkasti ja ka rämpsposti kausta. Uue lingi saad küsida veidi hiljem.","it":"Abbiamo appena inviato un link a questo indirizzo. Controlla la posta in arrivo e la cartella spam. Potrai richiedere un nuovo link tra poco.","ru":"Мы только что отправили ссылку на этот адрес. Проверьте входящие и папку «Спам». Новую ссылку можно запросить чуть позже."},
+  senhaLimite: {"pt":"Muitas tentativas. Tente novamente mais tarde.","pt-PT":"Demasiadas tentativas. Tente novamente mais tarde.","en":"Too many attempts. Please try again later.","et":"Liiga palju katseid. Proovi hiljem uuesti.","it":"Troppi tentativi. Riprova più tardi.","ru":"Слишком много попыток. Попробуйте позже."},
+  senhaSpam: {"pt":"Se o e-mail não chegar, veja a pasta de spam.","pt-PT":"Se o e-mail não chegar, veja a pasta de spam.","en":"If you don't see the e-mail, check your spam folder.","et":"Kui e-kirja ei ole, vaata rämpsposti kausta.","it":"Se non vedi l'e-mail, controlla la cartella spam.","ru":"Если письма нет, проверьте папку «Спам»."},
 };

@@ -261,7 +261,9 @@ export default function PedirNovasDatas({ orcamentoId, pais, horario, ctx: ctxPr
             placeholder={t('mensagemPlaceholder')} className="input-field mt-1 w-full" data-testid="mensagem-datas" />
           <span className="block text-right text-xs text-gray-500">{t('caracteres', { n: mensagem.length })}</span>
         </label>
-        <p className="mt-2 text-xs text-gray-700">{sempre ? t('enquantoResponde') : t('avisoConfirmar')}</p>
+        {/* ponto 7 do dono (29/11): nos dois casos (datas vencidas e "preciso de outra data") a confirmacao da oficina ja aceita o orcamento */}
+        {sempre ? <p className="mt-2 text-xs text-gray-700">{t('enquantoResponde')}</p> : null}
+        <p role="note" className="mt-2 rounded-lg border border-sky-200 bg-sky-50 p-2 text-sm font-medium text-sky-900" data-testid="aviso-aceita-na-hora">ℹ️ {t('avisoConfirmar')}</p>
         {falta && <p role="alert" className="mt-2 text-sm font-medium text-red-700" data-testid="outra-data-falta">⛔ {modo === 'dias' ? t('faltaDia') : t('faltaJanela')}</p>}
         {erro && <p role="alert" className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">{erro}</p>}
         <div className="mt-4 flex flex-col gap-2">

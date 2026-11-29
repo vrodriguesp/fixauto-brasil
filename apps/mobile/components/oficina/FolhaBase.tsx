@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import type { Resultado } from '../../lib/hoje-blocos';
 import { useAlturaTecladoNaModal } from '../../lib/teclado-modal';
+import TextoLongo from '../TextoLongo';
 
 // Folha de baixo das acoes do carro (Chegou, Etapa, Entregar, Nao veio) - P1, 28/11. Mesmo desenho da folha do
 // Hoje do site (titulo + carro + fechar; tocar fora fecha). Nunca fecha sozinha no meio de uma gravacao.
@@ -93,7 +94,7 @@ export function CampoObservacao({ valor, aoMudar }: { valor: string; aoMudar: (v
   return (
     <View>
       <Text className="text-sm text-gray-700 mb-1">{t('servico.observacaoOpcional')}</Text>
-      <TextInput value={valor} onChangeText={aoMudar} maxLength={500} multiline testID="folha-observacao"
+      <TextoLongo value={valor} onChangeText={aoMudar} maxLength={500} multiline testID="folha-observacao"
         className="border border-gray-300 rounded-xl px-3 py-2 text-[16px]" style={{ minHeight: 48 }} />
     </View>
   );

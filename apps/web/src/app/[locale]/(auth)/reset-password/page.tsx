@@ -106,7 +106,7 @@ export default function ResetPasswordPage() {
     // ja entrou com a senha nova: vai para o painel (antes ia ao login e o
     // middleware devolvia para a home)
     // registro de acidente guardado antes de pedir a senha nova: volta para ele
-    setTimeout(() => router.push(temRascunhoEmergencia() ? '/emergencia' : '/'), 3000);
+    setTimeout(() => router.push(temRascunhoEmergencia() ? '/emergencia' : '/'), 5000); // 5 s: da para ler "entre tambem no app"
   };
 
   if (success) {
@@ -119,6 +119,7 @@ export default function ResetPasswordPage() {
             </svg>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('senhaAlteradaTitulo')}</h1>
+          <p className="text-gray-700 mb-2" data-testid="reset-pode-app">{t('podeEntrarApp')}</p>
           <p className="text-gray-600">{t('redirecionando')}</p>
         </div>
       </div>
@@ -129,13 +130,17 @@ export default function ResetPasswordPage() {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4">
         <div className="w-full max-w-md text-center">
-          {!linkInvalido && <div className="animate-pulse text-gray-400 mb-4">{t('verificandoLink')}</div>}
-          <p className="text-sm text-gray-500">
-            {t('linkExpirado')}{' '}
-            <Link href="/login" className="text-primary-600 hover:text-primary-700">
-              {t('solicitarNovo')}
-            </Link>
-          </p>
+          {/* ponto 9 do dono (29/11): antes "se o link expirou, peca outro" aparecia JA durante a verificacao e levava ao
+              login comum. Agora: verificando -> so isso; vencido/usado -> mensagem clara + botao que abre direto o
+              "recuperar a senha" (/login?esqueci=1) */}
+          {!linkInvalido ? <div className="animate-pulse text-gray-400 mb-4">{t('verificandoLink')}</div> : (
+            <div role="alert" data-testid="reset-link-invalido">
+              <p className="text-base text-gray-800 mb-4">{t('linkExpirado')}</p>
+              <Link href={{ pathname: '/login', query: { esqueci: '1' } }} className="btn-primary inline-block" data-testid="reset-pedir-novo">
+                {t('solicitarNovo')}
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     );

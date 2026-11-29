@@ -25,6 +25,7 @@ import { placaValida, anoValido } from '../lib/validar-carro';
 import { lerRascunho, gravarRascunho, apagarRascunho } from '../lib/rascunho-pedido';
 import CampoTelefone from '../components/CampoTelefone';
 import IconeServico from '../components/IconeServico';
+import TextoLongo from '../components/TextoLongo';
 
 // Pedido de orcamento SEM cadastro e SEM senha - o mesmo fluxo do site
 // (apps/web/src/components/pedido/PedidoSemConta.tsx; regras em
@@ -514,7 +515,7 @@ export default function PedidoScreen() {
           <Text role="heading" className="text-lg font-semibold text-gray-900 mb-2">{tituloDetalhe}</Text>
           {/* com lista a regra e "texto OU um chip" (explicada embaixo da caixa quando falta); sem lista o texto e obrigatorio */}
           <Text className="text-sm font-medium text-gray-700 mb-1">{temLista ? t('pedidoSemConta.detalheRotulo') : obrig(t('pedidoSemConta.detalheRotulo'))}</Text>
-          <TextInput ref={caixaDescricao} accessibilityLabel={t('pedidoSemConta.detalheRotulo')} accessibilityHint={ehDano ? t('pedidoSemConta.detalheRotuloFoto') : t('pedidoSemConta.detalheRotuloTexto')}
+          <TextoLongo ref={caixaDescricao} accessibilityLabel={t('pedidoSemConta.detalheRotulo')} accessibilityHint={ehDano ? t('pedidoSemConta.detalheRotuloFoto') : t('pedidoSemConta.detalheRotuloTexto')}
             value={descricao} onChangeText={(v) => { setDescricao(v); if (v.trim()) contarUmaVez('detalhe_escreveu'); }} multiline numberOfLines={temLista ? 3 : 5} maxLength={1800}
             placeholder={exemplo} placeholderTextColor="#9ca3af" aria-invalid={!!erroDe('descricao')} testID="caixa-descricao"
             className={`${CAMPO} ${temLista ? (baixa ? 'min-h-[76px]' : 'min-h-[96px]') : 'min-h-[140px]'} ${erroDe('descricao') ? 'border-red-500' : ''}`} style={{ textAlignVertical: 'top' }} />

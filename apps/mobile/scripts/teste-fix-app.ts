@@ -15,6 +15,7 @@ import { centroPara } from '../lib/centro-regiao';
 import { rotaParaVoltar } from '../lib/rota-guardada';
 import { comLimite } from '../lib/rede';
 import { PACOTES, IDIOMAS_APP } from '../i18n/pacotes';
+import { gradeDoMes, somarMes, mesDe } from '../lib/calendario';
 
 let total = 0, falhas = 0;
 function ok(nome: string, cond: unknown, extra?: unknown) {
@@ -135,6 +136,21 @@ function ok(nome: string, cond: unknown, extra?: unknown) {
   ok('H7: andamento sem "Check-in" em ingles no et/ru/pt/it', ['et', 'ru', 'pt', 'pt-PT', 'it'].every((l) => !/check-in/i.test((PACOTES as any).andamento[l].checkin)));
   ok('H15: "aguardando pecas" e "pausa pecas" com nomes diferentes nos 6 idiomas', IDIOMAS_APP.every((l) => (PACOTES as any).servico[l].etapa_aguardando_pecas !== (PACOTES as any).servico[l].etapa_pausa_pecas));
   ok('B07/H19: texto da revisao sem "3 saidas" nem "perfil"', !/kehtib algne summa|profiilile/.test(textos('et').revisaoTexto) && !/профил/.test(textos('ru').revisaoTexto));
+
+  // ---------- pedidos do dono 29/11 ----------
+  // ponto 3: calendario (segunda a domingo)
+  const nov = gradeDoMes('2026-11');
+  ok('calendario nov/2026: comeca no domingo dia 1 (6 casas vazias antes), 30 dias, semanas inteiras', nov.slice(0, 6).every((x) => x === null) && nov[6] === '2026-11-01' && nov.filter(Boolean).length === 30 && nov.length % 7 === 0);
+  const fev = gradeDoMes('2027-02');
+  ok('calendario fev/2027 (comeca segunda): 28 dias, sem casa vazia antes', fev[0] === '2027-02-01' && fev.filter(Boolean).length === 28);
+  ok('troca de mes passa o ano', somarMes('2026-12', 1) === '2027-01' && somarMes('2027-01', -1) === '2026-12' && mesDe('2026-11-29') === '2026-11');
+  // pontos 1, 2, 5, 7: textos nos 6 idiomas
+  ok('ponto 2: "Valmis/Готово/Done" nos 6 idiomas', textos('et').valmis === 'Valmis' && textos('ru').valmis === 'Готово' && textos('en').valmis === 'Done' && IDIOMAS_APP.every((l) => !!textos(l).valmis && !!textos(l).fecharTeclado));
+  ok('ponto 5: textos do chat de suporte iguais aos do site (Kirjuta BipFixile)', textos('et').sup_titulo === 'Kirjuta BipFixile' && IDIOMAS_APP.every((l) => !!textos(l).sup_placeholder && !!textos(l).sup_enviar));
+  ok('ponto 1: aviso amigavel quando a mudanca de endereco nao esta disponivel', IDIOMAS_APP.every((l) => !!textos(l).enderecoIndisponivel));
+  ok('ponto 7: "confirmar a data do cliente aceita o orcamento" nos 6 idiomas', IDIOMAS_APP.every((l) => !!(PACOTES as any).posAceite[l].nd_confirmarAviso));
+  ok('ponto 7 (lado do motorista): "a confirmacao da oficina aceita o orcamento" nos 6 idiomas', IDIOMAS_APP.every((l) => /\S/.test(textos(l).avisoAceitaNaHora || '')) && /kohe vastu/.test(textos('et').avisoAceitaNaHora));
+  ok('ponto 9: esqueci a senha - "ja enviamos", "tentativas demais" e "pasta de spam" nos 6 idiomas, sem promessa de tempo', IDIOMAS_APP.every((l) => !!textos(l).senhaJaEnviada && !!textos(l).senhaLimite && !!textos(l).senhaSpam && !/\d+\s*(min|минут|minut)/i.test(textos(l).senhaJaEnviada)));
 
   console.log(`\n${total - falhas}/${total} ${falhas ? `FALHAS: ${falhas}` : 'TUDO OK'}`);
   process.exit(falhas ? 1 : 0);

@@ -101,8 +101,8 @@
     "senhaAlteradaTitulo": "Parool muudetud!",
     "redirecionando": "Suunan sisselogimislehele...",
     "verificandoLink": "Lingi kontrollimine...",
-    "linkExpirado": "Kui link on aegunud,",
-    "solicitarNovo": "küsi uus",
+    "linkExpirado": "See link on aegunud või juba kasutatud.",
+    "solicitarNovo": "Küsi uus link",
     "titulo": "Uus parool",
     "subtitulo": "Vali oma uus parool",
     "labelNovaSenha": "Uus parool",
@@ -110,7 +110,8 @@
     "labelConfirmarSenha": "Kinnita parool",
     "placeholderRepitaSenha": "Korda parooli",
     "salvando": "Salvestamine...",
-    "salvarNovaSenha": "Salvesta uus parool"
+    "salvarNovaSenha": "Salvesta uus parool",
+    "podeEntrarApp": "Nüüd saad uue parooliga sisse logida ka BipFixi äpis."
   },
   "confirmarEmail": {
     "titulo": "E-posti kinnitamine",

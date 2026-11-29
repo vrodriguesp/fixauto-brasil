@@ -101,8 +101,8 @@
     "senhaAlteradaTitulo": "Password modificata!",
     "redirecionando": "Reindirizzamento al login in corso...",
     "verificandoLink": "Verifica del link in corso...",
-    "linkExpirado": "Se il link è scaduto,",
-    "solicitarNovo": "richiedine uno nuovo",
+    "linkExpirado": "Questo link è scaduto o è già stato usato.",
+    "solicitarNovo": "Richiedi un nuovo link",
     "titulo": "Nuova password",
     "subtitulo": "Scegli la tua nuova password",
     "labelNovaSenha": "Nuova password",
@@ -110,7 +110,8 @@
     "labelConfirmarSenha": "Conferma password",
     "placeholderRepitaSenha": "Ripeti la password",
     "salvando": "Salvataggio in corso...",
-    "salvarNovaSenha": "Salva nuova password"
+    "salvarNovaSenha": "Salva nuova password",
+    "podeEntrarApp": "Ora puoi accedere anche all'app BipFix con la nuova password."
   },
   "confirmarEmail": {
     "titulo": "Conferma email",

@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { hojeLocal, somarDias, faixasDoDia, formatarJanela, turnoDaJanela, janelaAindaVale, expedienteDoDia, conflitoHorario, type ContextoOficina, type Janela } from '../../lib/turnos';
 import { ehPreferencia, diaPreferido, partePreferida } from '../../lib/preferencia-horario';
 import { intlLocale } from '../../lib/intl';
+import { gradeDoMes, mesDe, somarMes } from '../../lib/calendario';
 
 // Seletor das datas de chegada (dia + faixa) da oficina no app (P2, 28/11). Extraido do formulario do orcamento
 // (app/orcamento/[id].tsx, que passa a usar este componente depois) e usado na mudanca de data do orcamento aceito
@@ -16,6 +17,56 @@ import { intlLocale } from '../../lib/intl';
 //    azul (sky-500) + legenda, e a faixa do turno marcado (so manha ou so tarde) realcada - igual ao MiniCalendario
 //    do site (diasPreferidos) e ao destaque do formulario do orcamento no app.
 // testID com prefixo opcional (`testid`): sem prefixo, os mesmos do formulario do orcamento (dia-*, faixa-*, slot-*).
+function CalendarioMes({ mes, aoMudarMes, minMes, maxMes, tocaveis, escolhidos, preferido, hoje, rotuloDia, rotuloPreferido, locale, aoEscolher, p }: {
+  mes: string; aoMudarMes: (m: string) => void; minMes: string; maxMes: string; tocaveis: Set<string>; escolhidos: Set<string>;
+  preferido: (d: string) => boolean; hoje: string; rotuloDia: (d: string) => string; rotuloPreferido: string; locale: string; aoEscolher: (d: string) => void; p: string;
+}) {
+  const nomeMes = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-15T12:00:00Z`));
+  const sem = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 2 + i, 12))).replace(/\.$/, ''));
+  const podeVoltar = mes > minMes, podeAvancar = mes < maxMes;
+  return (
+    <View testID={`${p}calendario`}>
+      <View className="flex-row items-center justify-between mb-1">
+        <Pressable onPress={() => podeVoltar && aoMudarMes(somarMes(mes, -1))} disabled={!podeVoltar} accessibilityRole="button" accessibilityLabel="‹" testID={`${p}mes-anterior`}
+          className="min-w-[44px] min-h-[44px] items-center justify-center" style={{ opacity: podeVoltar ? 1 : 0.3 }}><Ionicons name="chevron-back" size={20} color="#374151" /></Pressable>
+        <Text className="text-sm font-semibold text-gray-900 capitalize" testID={`${p}mes-nome`}>{nomeMes}</Text>
+        <Pressable onPress={() => podeAvancar && aoMudarMes(somarMes(mes, 1))} disabled={!podeAvancar} accessibilityRole="button" accessibilityLabel="›" testID={`${p}mes-seguinte`}
+          className="min-w-[44px] min-h-[44px] items-center justify-center" style={{ opacity: podeAvancar ? 1 : 0.3 }}><Ionicons name="chevron-forward" size={20} color="#374151" /></Pressable>
+      </View>
+      <View className="flex-row">
+        {sem.map((s, i) => <Text key={i} className="flex-1 text-center text-[11px] font-medium text-gray-500 capitalize">{s}</Text>)}
+      </View>
+      <View className="flex-row flex-wrap">
+        {gradeDoMes(mes).map((d, i) => {
+          if (!d) return <View key={`v${i}`} style={{ width: `${100 / 7}%`, height: 46 }} />;
+          const ok = tocaveis.has(d);
+          const escolhido = escolhidos.has(d);
+          const serve = preferido(d);
+          const n = Number(d.slice(8));
+          const cor = escolhido ? 'bg-primary-600' : ok ? (serve ? 'bg-sky-50 border border-sky-300' : 'bg-white border border-gray-300') : '';
+          return (
+            <View key={d} style={{ width: `${100 / 7}%`, height: 46, padding: 2 }}>
+              {ok ? (
+                <Pressable onPress={() => aoEscolher(d)} accessibilityRole="button" testID={`${p}dia-${d}`} accessibilityState={{ selected: escolhido }}
+                  accessibilityLabel={`${rotuloDia(d)}${serve ? ` – ${rotuloPreferido}` : ''}`}
+                  className={`flex-1 rounded-lg items-center justify-center ${cor}`}>
+                  <Text className={`text-sm ${escolhido ? 'text-white font-semibold' : 'text-gray-900'} ${d === hoje ? 'underline' : ''}`}>{n}</Text>
+                  {serve ? <View className="absolute right-1 top-1 w-2 h-2 rounded-full bg-sky-500" testID={`${p}dia-preferido-${d}`} /> : null}
+                </Pressable>
+              ) : (
+                <View className="flex-1 items-center justify-center" testID={`${p}fora-${d}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <Text className="text-sm text-gray-300">{n}</Text>
+                  {serve && d > hoje ? <View className="absolute right-1 top-1 w-1.5 h-1.5 rounded-full bg-sky-200" /> : null}
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export type LinhaSeletor = { data: string; hora_inicio: string; hora_fim: string; previsao?: string };
 const chave = (l: { data: string; hora_inicio: string; hora_fim: string }) => `${l.data}|${l.hora_inicio}|${l.hora_fim}`;
 
@@ -41,6 +92,8 @@ export default function SeletorDatas({
 }) {
   const { t, i18n } = useTranslation();
   const [diaEscolhendo, setDiaEscolhendo] = useState<string | null>(null);
+  // mes mostrado no calendario: o do primeiro dia escolhido ou o de hoje
+  const [mesVisto, setMesVisto] = useState<string>(() => mesDe(linhas[0]?.data || hojeLocal(new Date(), pais)));
   const p = testid ? `${testid}-` : '';
   const hoje = hojeLocal(new Date(), pais);
   const dias = useMemo(() => Array.from({ length: diasNoSeletor }, (_, i) => somarDias(hoje, i))
@@ -50,6 +103,9 @@ export default function SeletorDatas({
   const parteP = partePreferida(pref);
   const diasComFaixa = dias.filter((d) => faixasDe(d).length);
   const temDiasPref = diasComFaixa.some((d) => diaPreferido(d, pref));
+  // o mes mostrado sem nenhum dia livre (fim do mes): abre no mes do primeiro dia que da para escolher
+  const primeiroLivre = diasComFaixa[0];
+  useEffect(() => { if (primeiroLivre && !diasComFaixa.some((d) => mesDe(d) === mesVisto) && mesVisto < mesDe(primeiroLivre)) setMesVisto(mesDe(primeiroLivre)); }, [primeiroLivre]); // eslint-disable-line react-hooks/exhaustive-deps
   const fmtDia = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [i18n.language]);
   const fmtLonga = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }), [i18n.language]);
   const dataUtc = (ymd: string) => new Date(`${ymd}T12:00:00Z`);
@@ -87,21 +143,13 @@ export default function SeletorDatas({
         diaEscolhendo === null ? (
           <View className={erro ? 'rounded-xl border border-red-400 bg-red-50 p-2' : ''}>
             <Text className="text-sm font-medium text-gray-700 mb-1">{t('oficina.escolhaDia')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              <View className="flex-row gap-2 pr-4">
-                {diasComFaixa.map((d) => {
-                  const serve = diaPreferido(d, pref);
-                  return (
-                    <Pressable key={d} onPress={() => setDiaEscolhendo(d)} accessibilityRole="button" testID={`${p}dia-${d}`}
-                      accessibilityLabel={`${fmtLonga.format(dataUtc(d))}${serve ? ` – ${t('posAceite.ck_diaPreferido')}` : ''}`}
-                      className={`px-3 py-2 rounded-xl border ${linhas.some((s) => s.data === d) ? 'border-primary-600 bg-primary-50' : serve ? 'border-sky-300 bg-sky-50' : 'border-gray-300 bg-white'}`}>
-                      <Text className="text-sm text-gray-900 text-center">{fmtDia.format(dataUtc(d))}</Text>
-                      {serve ? <View className="absolute right-1 top-1 w-2 h-2 rounded-full bg-sky-500" testID={`${p}dia-preferido-${d}`} /> : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </ScrollView>
+            {/* CALENDARIO do mes (dono 29/11, ponto 3: "prefiro um calendario com os pontos azuis nos dias do motorista"):
+                semana de segunda a domingo; so os dias com faixa livre sao tocaveis (dia-<data>, como antes); passado,
+                dia fechado e fora do alcance ficam apagados; ponto azul = dia que o motorista marcou. ‹ › trocam o mes. */}
+            <CalendarioMes mes={mesVisto} aoMudarMes={setMesVisto} minMes={mesDe(hoje)} maxMes={mesDe(somarDias(hoje, diasNoSeletor - 1))}
+              tocaveis={new Set(diasComFaixa)} escolhidos={new Set(linhas.map((l) => l.data))} preferido={(d) => diaPreferido(d, pref)} hoje={hoje}
+              rotuloDia={(d) => fmtLonga.format(dataUtc(d))} rotuloPreferido={t('posAceite.ck_diaPreferido')} locale={intlLocale(i18n.language)}
+              aoEscolher={setDiaEscolhendo} p={p} />
             {temDiasPref || parteP ? (
               <View className="flex-row items-center gap-1.5 mt-2" testID={`${p}legenda-preferido`}>
                 <View className="w-2 h-2 rounded-full bg-sky-500" />

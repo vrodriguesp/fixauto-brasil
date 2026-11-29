@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth-context';
 import { intlLocale } from '../../lib/intl';
 import { fusoDoPais } from '../../lib/fuso';
+import TextoLongo from '../TextoLongo';
 
 // Notas internas da equipe sobre um carro (nao vao para o cliente) - espelho de
 // apps/web/src/components/veiculo/NotasInternas.tsx: mesma tabela (veiculo_notas_internas), mesmo aviso
@@ -92,7 +93,7 @@ export default function NotasInternas({ agendaId, oficinaId, donaProfileId, resp
         </View>
       )}
       <View className="flex-row items-center gap-2">
-        <TextInput value={texto} onChangeText={setTexto} placeholder={t('servico.notasPlaceholder')} multiline maxLength={2000} testID="nota-texto"
+        <TextoLongo value={texto} onChangeText={setTexto} placeholder={t('servico.notasPlaceholder')} multiline maxLength={2000} testID="nota-texto"
           className="flex-1 border border-amber-200 bg-white rounded-lg px-3 py-2 text-[16px]" style={{ minHeight: 44 }} />
         <Pressable onPress={enviar} disabled={enviando || !texto.trim()} accessibilityRole="button" testID="nota-enviar" className="px-3 min-h-[44px] justify-center" style={{ opacity: enviando || !texto.trim() ? 0.4 : 1 }}>
           <Text className="font-semibold text-amber-800">{t('servico.notasEnviar')}</Text>

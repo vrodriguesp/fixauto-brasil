@@ -11,6 +11,7 @@ import { estadoSugestao, janelaDaSugestaoMotorista, linhasNovasDatasOk, MAX_NOVA
 import SeletorDatas, { type LinhaSeletor } from './SeletorDatas';
 import { intlLocale } from '../../lib/intl';
 import { fusoDoPais } from '../../lib/fuso';
+import TextoLongo from '../TextoLongo';
 
 // O motorista pediu novas datas (079) - porte de components/oficina/NovasDatasPedidas.tsx do site (P2, 28/11):
 // a oficina confirma uma sugestao dele (o orcamento fica aceito e o carro agendado) ou manda de 1 a 3 datas novas
@@ -109,6 +110,8 @@ export default function ResponderNovasDatas({ orcamentoId, solicitacaoId, prazoD
       {!padrao ? (
         <>
           <Text className="mt-4 text-sm font-semibold text-gray-900">{t('posAceite.nd_sugestoesTitulo')}</Text>
+          {/* dono 29/11 (ponto 7): ANTES de confirmar, bem visivel - confirmar a data do cliente aceita o orcamento na hora */}
+          {sugs.length > 0 ? <Text accessibilityRole="text" className="mt-2 rounded-lg border border-sky-200 bg-sky-50 p-2 text-sm font-medium text-sky-900" testID="aviso-confirmar-aceita">ℹ️ {t('posAceite.nd_confirmarAviso')}</Text> : null}
           {sugs.length === 0 ? <Text className="text-sm text-gray-600">{t('posAceite.nd_semSugestoes')}</Text> : sugs.map((s, i) => {
             const estado = estadoSugestao(s, ctx, pais);
             return (
@@ -123,7 +126,6 @@ export default function ResponderNovasDatas({ orcamentoId, solicitacaoId, prazoD
               </View>
             );
           })}
-          {sugs.length > 0 ? <Text className="mt-2 text-xs text-gray-600">{t('posAceite.nd_confirmarAviso')}</Text> : null}
         </>
       ) : null}
 
@@ -154,7 +156,7 @@ export default function ResponderNovasDatas({ orcamentoId, solicitacaoId, prazoD
           <View>
             <Text className="text-sm text-gray-700">{outraData ? t('posAceite.nd_naoPossoTexto') : t('posAceite.nd_naoPossoTextoPassou')}</Text>
             <Text className="text-sm font-medium text-gray-800 mt-2 mb-1">{t('posAceite.nd_naoPossoRecado')}</Text>
-            <TextInput value={naoPodeTexto} onChangeText={(x) => setNaoPodeTexto(x.slice(0, 300))} maxLength={300} multiline placeholder={t('posAceite.nd_naoPossoPlaceholder')} testID="nao-posso-texto"
+            <TextoLongo value={naoPodeTexto} onChangeText={(x) => setNaoPodeTexto(x.slice(0, 300))} maxLength={300} multiline placeholder={t('posAceite.nd_naoPossoPlaceholder')} testID="nao-posso-texto"
               className="border border-gray-300 rounded-lg px-3 py-2 text-[16px] bg-white min-h-[56px]" textAlignVertical="top" />
             <View className="flex-row gap-2 mt-2">
               <Pressable onPress={() => enviar({ naoPode: true, texto: naoPodeTexto.trim() || undefined }, 'np', t('posAceite.nd_feitoNaoPosso'))} disabled={!!enviando} accessibilityRole="button" testID="nao-posso-enviar"

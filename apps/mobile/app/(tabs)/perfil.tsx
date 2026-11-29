@@ -156,6 +156,13 @@ ${t('perfil.excluirContaConfirmar')}`, [
       </View>
       )}
 
+      {/* "Kirjuta BipFixile" (dono 29/11, ponto 5): o chat de suporte, como o botao "Küsi meilt" do site */}
+      <Pressable onPress={() => router.push('/suporte')} accessibilityRole="button" testID="perfil-link-suporte" className="flex-row items-center gap-3 bg-white border border-gray-200 rounded-xl px-4 py-4 mb-6">
+        <Ionicons name="help-buoy-outline" size={20} color="#1d4ed8" />
+        <Text className="flex-1 text-gray-900 font-medium">{t('fixApp.sup_titulo')}</Text>
+        <Ionicons name="chevron-forward" size={18} color="#9ca3af" />
+      </Pressable>
+
       <Pressable onPress={handleSair} className="border border-red-300 rounded-lg py-4 items-center">
         <Text className="text-red-600 font-semibold">{t('perfil.sair')}</Text>
       </Pressable>

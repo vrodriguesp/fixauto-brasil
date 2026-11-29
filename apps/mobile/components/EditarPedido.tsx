@@ -9,6 +9,7 @@ import EnderecoAutocomplete from './EnderecoAutocomplete';
 import { limparDescricao, marcasDaDescricao } from '../lib/texto';
 import { placaValida, anoValido } from '../lib/validar-carro';
 import VehicleCatalogPicker from './VehicleCatalogPicker';
+import TextoLongo from './TextoLongo';
 
 interface Veiculo { id: string; fipe_marca: string; fipe_modelo: string; fipe_ano: string; placa: string | null }
 
@@ -76,7 +77,9 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
       try {
         await apiFetch(`/api/solicitacoes/${solicitacaoId}/endereco`, { method: 'POST', body: JSON.stringify({ endereco: txtEnd, latitude: c.lat, longitude: c.lon }) });
       } catch (e) {
-        setErroEndereco(e instanceof ErroApi ? msgEndereco(e.codigo) : t('common.semConexao'));
+        // dono 29/11 (pedido 100164): com o servidor sem a rota (404) ou fora do ar (5xx) aparecia um erro cru;
+        // agora "nao da agora, tente mais tarde" - o resto do pedido nao e gravado
+        setErroEndereco(e instanceof ErroApi ? (!e.codigo && (e.status === 404 || e.status === 405 || e.status >= 500) ? t('fixApp.enderecoIndisponivel') : msgEndereco(e.codigo)) : t('common.semConexao'));
         setSalvando(false);
         return;
       }
@@ -173,7 +176,7 @@ export default function EditarPedido({ solicitacaoId, descricao, veiculo, aoSalv
         <Text className="text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 mb-4" testID="endereco-so-antes">{t('fixApp.enderecoSoAntes')}</Text>
       ) : null}
       <Text className="text-sm font-medium text-gray-700 mb-1">{t('acompanhamento.descricaoPedido')}</Text>
-      <TextInput accessibilityLabel={t('acompanhamento.descricaoPedido')} value={texto} onChangeText={setTexto} multiline numberOfLines={4} maxLength={2000}
+      <TextoLongo accessibilityLabel={t('acompanhamento.descricaoPedido')} value={texto} onChangeText={setTexto} multiline numberOfLines={4} maxLength={2000}
         className="border border-gray-300 rounded-lg px-4 py-3 mb-4 text-[16px]" style={{ textAlignVertical: 'top', minHeight: 90 }} />
       <View className="flex-row gap-2">
         <Pressable onPress={() => setAberto(false)} className="flex-1 border border-gray-300 rounded-lg py-3 items-center">

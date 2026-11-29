@@ -1,4 +1,10 @@
 {
+  "sup_titulo": "Chat with BipFix",
+  "sup_vazio": "Write your question. We reply right here.",
+  "sup_placeholder": "Write a message…",
+  "sup_enviar": "Send",
+  "sup_erro": "Could not send. Please try again.",
+  "sup_traduzida": "Automatically translated",
   "pref_titulo": "When can you bring the car?",
   "pref_opcional": "(optional)",
   "pref_texto": "Helps repair shops offer dates that suit you. You can change it later.",
@@ -48,5 +54,12 @@
   "naoEncontradaTitulo": "Page not found",
   "naoEncontradaTexto": "This link does not exist or has changed. Continue from the app home screen.",
   "estrelas": "{n} of 5 stars",
-  "faltaPreencher": "Still missing: {campos}"
+  "faltaPreencher": "Still missing: {campos}",
+  "enderecoIndisponivel": "The address cannot be changed right now. Please try again later.",
+  "valmis": "Done",
+  "fecharTeclado": "Close the keyboard",
+  "avisoAceitaNaHora": "If the repair shop confirms one of your suggested dates, the quote is accepted immediately.",
+  "senhaJaEnviada": "We just sent a link to this address. Check your inbox and spam folder. You can request a new link a little later.",
+  "senhaLimite": "Too many attempts. Please try again later.",
+  "senhaSpam": "If you don't see the e-mail, check your spam folder."
 }

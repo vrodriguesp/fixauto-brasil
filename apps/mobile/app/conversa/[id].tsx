@@ -18,6 +18,8 @@ import AudioMensagem from '../../components/AudioMensagem';
 import { useAvisos } from '../../lib/avisos';
 import { useTraducoes, AvisoTraducao } from '../../lib/traducao';
 import { perguntasParaChat } from '../../lib/ia';
+import ReferenciaPedido from '../../components/ReferenciaPedido';
+import TextoLongo from '../../components/TextoLongo';
 
 // mensagem da outra pessoa na lingua de quem le (a propria fica como escrita)
 function TextoMensagem({ texto, minha }: { texto: string; minha: boolean }) {
@@ -364,6 +366,8 @@ export default function ConversaScreen() {
           ) : null}
         </View>
       )}
+      {/* ponto 8 do dono (29/11): de qual trabalho e esta conversa (numero · servico · carro), tocar abre o pedido */}
+      {id ? <ReferenciaPedido solicitacaoId={id} papel={souOficina ? 'oficina' : 'cliente'} podeAbrir={!(souOficina && funcionario?.cargo === 'mecanico')} /> : null}
       <FlatList keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} keyboardShouldPersistTaps="handled"
         ref={listRef}
         data={mensagens}
@@ -420,7 +424,7 @@ export default function ConversaScreen() {
         </View>
       ) : (
         <View className="flex-row items-center gap-2 px-4 pt-3 bg-white border-t border-gray-200" style={fundoBarra}>
-          <TextInput ref={caixaRef} accessibilityLabel={t('mensagens.digiteMensagem')}
+          <TextoLongo ref={caixaRef} accessibilityLabel={t('mensagens.digiteMensagem')}
             value={texto}
             onChangeText={setTexto}
             placeholder={t('mensagens.digiteMensagem')}

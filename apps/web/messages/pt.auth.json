@@ -101,8 +101,8 @@
     "senhaAlteradaTitulo": "Senha alterada!",
     "redirecionando": "Redirecionando para o login...",
     "verificandoLink": "Verificando link...",
-    "linkExpirado": "Se o link expirou,",
-    "solicitarNovo": "solicite um novo",
+    "linkExpirado": "Este link expirou ou já foi usado.",
+    "solicitarNovo": "Pedir um novo link",
     "titulo": "Nova senha",
     "subtitulo": "Escolha sua nova senha",
     "labelNovaSenha": "Nova senha",
@@ -110,7 +110,8 @@
     "labelConfirmarSenha": "Confirmar senha",
     "placeholderRepitaSenha": "Repita a senha",
     "salvando": "Salvando...",
-    "salvarNovaSenha": "Salvar nova senha"
+    "salvarNovaSenha": "Salvar nova senha",
+    "podeEntrarApp": "Agora você também pode entrar no app BipFix com a nova senha."
   },
   "confirmarEmail": {
     "titulo": "Confirmação de e-mail",

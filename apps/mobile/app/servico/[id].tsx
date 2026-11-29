@@ -98,7 +98,9 @@ function ServicoScreen() {
   const acao = proximaAcao(ev, podeEntregar(cargo));
   const sol = ev.solicitacao;
   const cli = clienteDe(ev);
-  const telefone: string | null = sol?.cliente?.telefone || null;
+  // dono 29/11 (ponto 6, "ligar para o cliente"): o telefone do motorista so com o orcamento aceito (086) e, ate o dono
+  // decidir, so para a dona e o admin - o mecanico fala com o cliente pela conversa do carro dele
+  const telefone: string | null = podeVerPedidos(cargo) ? sol?.cliente?.telefone || null : null;
   const etapas = etapasOrdenadas(ev);
   const naOficinaMin = minutosNaOficina(ev, agora);
   const box = equipe.boxes.find((b) => b.id === ev.box_id);

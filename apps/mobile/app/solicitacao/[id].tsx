@@ -34,6 +34,7 @@ import { situacaoDoPedido } from '../../lib/situacao';
 import { intlLocale } from '../../lib/intl';
 import { useTraducoes, AvisoTraducao } from '../../lib/traducao';
 import { TelefoneDepoisDoAceite, CompartilharTelefone } from '../../components/TelefoneOficina';
+import TextoLongo from '../../components/TextoLongo';
 
 type Ordem = 'preco' | 'nota' | 'cedo';
 const ATIVO = ['enviado', 'visualizado'];
@@ -596,7 +597,7 @@ export default function SolicitacaoDetailScreen() {
                     </Pressable>
                   ))}
                 </View>
-                <TextInput accessibilityLabel={t('avaliacao.comentarioPlaceholder')}
+                <TextoLongo accessibilityLabel={t('avaliacao.comentarioPlaceholder')}
                   value={comentario}
                   onChangeText={setComentario}
                   placeholder={t('avaliacao.comentarioPlaceholder')}

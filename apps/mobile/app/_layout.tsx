@@ -77,6 +77,8 @@ export default function RootLayout() {
           <Stack.Screen name="oficina-mais/garantias" options={{ headerShown: true, title: t('oficinaApp.tituloGarantias') }} />
           <Stack.Screen name="oficina-mais/avaliacoes" options={{ headerShown: true, title: t('oficinaApp.tituloAvaliacoes') }} />
           <Stack.Screen name="oficina-mais/equipe" options={{ headerShown: true, title: t('oficinaApp.tituloEquipe') }} />
+          {/* "Kirjuta BipFixile": chat de suporte com o admin (dono 29/11, ponto 5) - motorista e oficina */}
+          <Stack.Screen name="suporte" options={{ headerShown: true, title: t('fixApp.sup_titulo') }} />
           {/* Modais com o cabecalho fixo desde a abertura: no iPhone, ligar o
               cabecalho de dentro da tela (Stack.Screen) recria a tela e ela
               recomeca sem parar (novo pedido carregando sem fim, teste 09/10) */}

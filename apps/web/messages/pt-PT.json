@@ -709,7 +709,9 @@
     "oficinaTitulo": "Entre na conta da oficina para ver o pedido {n} e enviar o orçamento",
     "oficinaTituloSemNumero": "Entre na conta da oficina para ver o pedido e enviar o orçamento",
     "oficinaTexto": "Use o e-mail e a palavra-passe da conta da sua oficina na BipFix.",
-    "oficinaCodigo": "Esqueceu-se da palavra-passe? Receba um código por e-mail e entre sem palavra-passe."
+    "oficinaCodigo": "Esqueceu-se da palavra-passe? Receba um código por e-mail e entre sem palavra-passe.",
+    "esqueciJaEnviado": "Acabámos de enviar uma ligação para este endereço. Veja a caixa de entrada e a pasta de spam. Pode pedir uma nova ligação daqui a pouco.",
+    "esqueciLimite": "Demasiadas tentativas. Tente novamente mais tarde."
   },
   "naoEncontrado": {
     "titulo": "Página não encontrada",

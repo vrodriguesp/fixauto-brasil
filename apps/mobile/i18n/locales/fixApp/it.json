@@ -1,4 +1,10 @@
 {
+  "sup_titulo": "Scrivi a BipFix",
+  "sup_vazio": "Scrivi la tua domanda. Rispondiamo qui.",
+  "sup_placeholder": "Scrivi un messaggio…",
+  "sup_enviar": "Invia",
+  "sup_erro": "Invio non riuscito. Riprova.",
+  "sup_traduzida": "Tradotto automaticamente",
   "pref_titulo": "Quando puoi portare l’auto?",
   "pref_opcional": "(facoltativo)",
   "pref_texto": "Aiuta le officine a proporre date che ti vanno bene. Puoi cambiarlo dopo.",
@@ -48,5 +54,12 @@
   "naoEncontradaTitulo": "Pagina non trovata",
   "naoEncontradaTexto": "Questo link non esiste o è cambiato. Continua dalla schermata iniziale dell'app.",
   "estrelas": "{n} stelle su 5",
-  "faltaPreencher": "Manca ancora: {campos}"
+  "faltaPreencher": "Manca ancora: {campos}",
+  "enderecoIndisponivel": "Al momento non è possibile cambiare l'indirizzo. Riprova più tardi.",
+  "valmis": "Fine",
+  "fecharTeclado": "Chiudi la tastiera",
+  "avisoAceitaNaHora": "Se l’officina conferma una delle date che hai proposto, il preventivo viene accettato subito.",
+  "senhaJaEnviada": "Abbiamo appena inviato un link a questo indirizzo. Controlla la posta in arrivo e la cartella spam. Potrai richiedere un nuovo link tra poco.",
+  "senhaLimite": "Troppi tentativi. Riprova più tardi.",
+  "senhaSpam": "Se non vedi l'e-mail, controlla la cartella spam."
 }
