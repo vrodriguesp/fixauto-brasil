@@ -8,7 +8,7 @@ import { useAvisos } from '../../lib/avisos';
 import { supabase } from '../../lib/supabase';
 import { fusoDoPais } from '../../lib/fuso';
 import { propostaDataVencida } from '../../lib/turnos';
-import { abrirNoSite, urlDoSite } from '../../lib/links-site';
+import { abrirPainelLogado } from '../../lib/links-site';
 import { cargoDaConta, podeEntregar, podeRegistrarNaoVeio, podeVerPedidos, veSoOsProprios } from '../../lib/permissoes-oficina';
 import { carregarAgenda, carregarEquipe, type Equipe } from '../../lib/servico-api';
 import {
@@ -201,7 +201,7 @@ export default function HojeScreen() {
         ))}
 
         {/* Quadro (mecanicos x postos x 14 dias), Mes e reservas de posto ficam no site */}
-        <Pressable onPress={() => abrirNoSite(urlDoSite(i18n.language, '/oficina/agenda?vista=quadro'))} accessibilityRole="link" testID="ver-no-quadro" className="mt-2 self-start py-2">
+        <Pressable onPress={() => abrirPainelLogado(i18n.language, '/oficina/agenda?vista=quadro')} accessibilityRole="link" testID="ver-no-quadro" className="mt-2 self-start py-2">
           <Text className="text-primary-700">{t('servico.verNoQuadro')} ›</Text>
         </Pressable>
       </ScrollView>

@@ -11,7 +11,7 @@ import { formatarJanela, janelaDaAgenda, semQuebra } from '../../lib/turnos';
 import { rotuloTipoOficina } from '../../lib/rotulo-pedido';
 import { TextoTraduzido } from '../../lib/traducao';
 import { limparDescricao } from '../../lib/texto';
-import { abrirNoSite, urlDoSite } from '../../lib/links-site';
+import { abrirPainelLogado } from '../../lib/links-site';
 import { cargoDaConta, podeAtribuir, podeEntregar, podeRegistrarNaoVeio, podeVerPedidos, veSoOsProprios } from '../../lib/permissoes-oficina';
 import { carregarEquipe, carregarEvento, nomeFuncionario, type Equipe } from '../../lib/servico-api';
 import { cabeNaoVeio, carroDe, clienteDe, duracao, estadoDoServico, etapasOrdenadas, hojeNaOficina, minutosNaOficina, placaDe, proximaAcao, type EventoHoje } from '../../lib/hoje-blocos';
@@ -200,7 +200,7 @@ function ServicoScreen() {
             <NotasInternas agendaId={ev.id} oficinaId={oficina.id} donaProfileId={(oficina as any).profile_id} responsavelProfileId={ev.funcionario?.profile_id} veiculoLabel={carroDe(ev)} />
           ) : null}
 
-          <Pressable onPress={() => abrirNoSite(urlDoSite(i18n.language, `/oficina/agenda?vista=quadro&ev=${ev.id}`))} accessibilityRole="link" testID="servico-ver-no-quadro" className="mt-4 self-start py-2">
+          <Pressable onPress={() => abrirPainelLogado(i18n.language, `/oficina/agenda?vista=quadro&ev=${ev.id}`)} accessibilityRole="link" testID="servico-ver-no-quadro" className="mt-4 self-start py-2">
             <Text className="text-primary-700">{t('servico.verNoQuadro')} ›</Text>
           </Pressable>
         </ScrollViewComRefresh>

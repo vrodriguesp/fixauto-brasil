@@ -4,6 +4,7 @@ import { limparPendentes, enviarLembretes } from '@/lib/pedido-sem-conta';
 import { lembretesMudanca } from '@/lib/mudanca-data';
 import { tarefasPedidoDatas } from '@/lib/pedido-datas';
 import { limparLinksAcesso } from '@/lib/link-acesso';
+import { limparSessoesSite } from '@/lib/sessao-site';
 import { limparCodigosLogin } from '@/lib/codigo-login';
 import { lembrarClientes } from '@/lib/lembrar-clientes';
 
@@ -36,6 +37,7 @@ export async function POST(req: NextRequest) {
     const clientes = await lembrarClientes(agora).catch((e) => { console.error('[limpar-pendentes] lembretes clientes', (e as Error).message); return { erro: true }; });
     // links de acesso dos e-mails e codigos de login vencidos (080)
     await limparLinksAcesso();
+    await limparSessoesSite();
     await limparCodigosLogin();
     return NextResponse.json({ ok: true, apagados, lembretes, mudancas, novasDatas, clientes });
   } catch (err) {
