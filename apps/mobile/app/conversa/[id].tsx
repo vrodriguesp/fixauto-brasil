@@ -59,7 +59,7 @@ export default function ConversaScreen() {
   const [oficinaId, setOficinaId] = useState<string | null>(oficinaParam || null);
   const [oficinaNome, setOficinaNome] = useState('');
   const [opcoes, setOpcoes] = useState<{ id: string; nome: string }[] | null>(null);
-  const { user, papel } = useAuth();
+  const { user, papel, funcionario } = useAuth();
   const souOficina = papel === 'oficina';
   // B4 (reteste 28/11): na oficina, a mensagem de um COLEGA (dona/admin/mecanico) fica do lado da oficina (balao da
   // direita), nao do cliente - mensagens.da_oficina (migracao 121)
@@ -129,7 +129,8 @@ export default function ConversaScreen() {
   const [verPerguntas, setVerPerguntas] = useState(true);
   const perguntasTr = useTraducoes(perguntasIA, false, perguntasIA.length > 0).textos;
   useEffect(() => {
-    if (!souOficina || !id || !oficinaId) return;
+    // mecanico: so conversa de carro ja aceito e nao le orcamentos (123) - nada de perguntas "antes do orcamento"
+    if (!souOficina || !id || !oficinaId || funcionario?.cargo === 'mecanico') return;
     let vivo = true;
     (async () => {
       const { data: orc } = await supabase.from('orcamentos').select('id').eq('solicitacao_id', id).eq('oficina_id', oficinaId).limit(1);

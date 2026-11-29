@@ -63,6 +63,19 @@ try {
   await abrir(m, `/pedido-oficina/${novo.id}`);
   await m.getByTestId('pedido-oficina-sem-permissao-hoje').locator('visible=true').first().click(); await m.waitForTimeout(2500);
   confere('botao da tela bloqueada leva a Hoje', /\/hoje/.test(m.url()), m.url());
+  // caminhos do mecanico depois da 123 (sem orcamentos, agenda so dos carros dele): Hoje, servico, conversa
+  const agOutro = semMart.agenda[0].id;
+  await abrir(m, '/hoje');
+  const txtHoje = await m.locator('body').innerText();
+  confere('123: Hoje do mecanico abre (tela-hoje) com o carro dele', await tem(m, 'tela-hoje') && !/Unmatched|Application error/.test(txtHoje));
+  await abrir(m, `/servico/${agMart}`);
+  confere('123: servico do carro DELE abre (carro e estado na tela)', (await tem(m, 'servico-carro')) && !(await tem(m, 'servico-nao-encontrado')));
+  confere('123: ... sem "Ver pedido" (precos) para o mecanico', !(await tem(m, 'servico-ver-pedido')));
+  await abrir(m, `/servico/${agOutro}`);
+  confere('123: servico de carro de OUTRO = nao encontrado', await tem(m, 'servico-nao-encontrado'));
+  await abrir(m, `/conversa/${doMart.id}?oficina=${OFICINA}`);
+  const txtConv = await m.locator('body').innerText();
+  confere('123: conversa do carro dele abre sem erro', !/Application error|Unmatched/.test(txtConv) && txtConv.length > 20, txtConv.slice(0, 80));
   await cM.close();
 
   const { c: cD, p: d } = await entrar('meister.teste@bipfix.test', 'MeisterTeste2026');

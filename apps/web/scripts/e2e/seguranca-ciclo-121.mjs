@@ -36,7 +36,7 @@ const OFICINA = '30b657d1-dece-4f0b-b4c4-2df34d1de177'; // Kesklinna (TEST)
 const VIZINHA = 'f181b651-67bd-4cf2-a4eb-54a25d0c2cdf';
 const LOJA = '6aad8512-5abe-4d6a-b226-2be048e87ff1';
 const OUTRO_MEC = 'ea9c3ed8-3976-42b4-aedc-b159f53dd030'; // equipe.mecanico.teste (ativo)
-const criados = { contas: [], sols: [], cots: [], arquivos: [], func: [] };
+const criados = { contas: [], sols: [], cots: [], arquivos: [], func: [], boxes: [] };
 
 try {
   const dona = await login('meister.teste@bipfix.test', 'MeisterTeste2026');
@@ -124,6 +124,7 @@ try {
   confere('S-04 ... nenhuma revisao gravada', nRev === 0, nRev);
   r = await api(adm, '/api/orcamento-revisao', { orcamentoId: D.orc.id, motivo: 'teste SEG121 admin', itens });
   confere('S-04 PODE: admin manda revisao de preco', r.status === 200, `${r.status} ${JSON.stringify(r.corpo)}`);
+  const revAdmD = r.corpo.revisaoId;
 
   r = await api(mec, '/api/confirmar-entrega', { eventoId: D.ag.id });
   confere('S-03 mecanico NAO confirma entrega (carro dele)', r.status === 403, r.status);
@@ -145,6 +146,53 @@ try {
   await adm.c.from('agenda').update({ cor: '#123456' }).eq('id', E.ag.id);
   const { data: agE2 } = await sb.from('agenda').select('cor').eq('id', E.ag.id).single();
   confere('S-02 RLS PODE: admin edita a agenda direto (site, use-agenda)', agE2.cor === '#123456', agE2.cor);
+
+  // ======================= M-1 (Fable 29/11, migracao 123): mecanico sem orcamentos e so com a agenda dele =======================
+  const todos = [A, B, C, D, E].map((x) => x.sol.id);
+  const revDataA = await sb.from('orcamento_revisoes').insert({ orcamento_id: A.orc.id, solicitacao_id: A.sol.id, oficina_id: OFICINA, numero: 1, valor_anterior: 200, valor_novo: 200, itens: [], motivo: 'SEG121 data A', tipo: 'data', nova_data_checkin: dia(3), novo_turno: 'manha' }).select('id').single();
+  let { data: lo } = await mec.c.from('orcamentos').select('id, valor_total').in('solicitacao_id', todos);
+  confere('M-1 mecanico NAO le orcamentos (nem do carro dele)', (lo || []).length === 0, JSON.stringify(lo));
+  ({ data: lo } = await mec.c.from('orcamento_itens').select('id').in('orcamento_id', [A.orc.id, D.orc.id]));
+  const { data: ld } = await mec.c.from('orcamento_disponibilidade').select('id').in('orcamento_id', [A.orc.id, D.orc.id]);
+  confere('M-1 mecanico NAO le itens nem datas oferecidas', (lo || []).length === 0 && (ld || []).length === 0);
+  const { data: emb1 } = await mec.c.from('solicitacoes').select('id, orcamentos(valor_total)').eq('id', D.sol.id);
+  confere('M-1 embed solicitacoes -> orcamentos vem vazio ao mecanico (sem erro)', (emb1 || []).every((s) => !(s.orcamentos || []).length));
+  let { data: rvM } = await mec.c.from('orcamento_revisoes').select('id, tipo').in('solicitacao_id', todos);
+  confere('M-1 mecanico ve so a proposta de DATA (Hoje), nao a revisao de preco', (rvM || []).length === 1 && rvM[0].tipo === 'data', JSON.stringify(rvM));
+  let { data: la } = await mec.c.from('agenda').select('id').in('solicitacao_id', todos);
+  confere('M-1 mecanico le so a agenda dos carros dele (A e D)', (la || []).length === 2 && la.every((x) => [A.ag.id, D.ag.id].includes(x.id)), JSON.stringify(la));
+  const { data: lpo } = await mec.c.from('posto_ocupacoes').select('id').eq('oficina_id', OFICINA).limit(1);
+  confere('M-1 mecanico continua lendo os postos ocupados (FolhaChegou)', Array.isArray(lpo));
+  ({ data: lo } = await adm.c.from('orcamentos').select('id').in('solicitacao_id', todos));
+  confere('M-1 PODE: admin le os orcamentos da oficina', (lo || []).length === 5, (lo || []).length);
+  ({ data: lo } = await dona.c.from('orcamento_itens').select('id').in('orcamento_id', [D.orc.id]));
+  const { data: lo2 } = await dona.c.from('orcamentos').select('id').in('solicitacao_id', todos);
+  confere('M-1 PODE: dona le orcamentos', (lo2 || []).length === 5, (lo2 || []).length);
+  ({ data: rvM } = await adm.c.from('orcamento_revisoes').select('id').in('solicitacao_id', todos));
+  confere('M-1 PODE: admin ve revisao de preco e de data', (rvM || []).length >= 2, (rvM || []).length);
+  ({ data: la } = await adm.c.from('agenda').select('id').in('solicitacao_id', todos));
+  confere('M-1 PODE: admin le a agenda de todos os carros', (la || []).length === 5, (la || []).length);
+  ({ data: lo } = await mot.c.from('orcamentos').select('id').in('solicitacao_id', todos));
+  confere('M-1 PODE: motorista le os orcamentos dele', (lo || []).length === 5, (lo || []).length);
+  const { data: rs } = await mec.c.rpc('conversa_aberta', { p_sol: D.sol.id, p_of: OFICINA });
+  confere('M-1 conversa do mecanico continua aberta no carro dele (funcao do banco)', rs === true, rs);
+
+  // ======================= L-4: admin usa posto em carro de outro =======================
+  // posto temporario so deste teste (os 2 da Kesklinna podem estar com carros semeados)
+  const { data: postoT } = await sb.from('oficina_boxes').insert({ oficina_id: OFICINA, nome: `SEG121 ${tag}`, tipo: 'elevador', ordem: 99 }).select('id').single();
+  criados.boxes.push(postoT.id);
+  const { data: postoT2 } = await sb.from('oficina_boxes').insert({ oficina_id: OFICINA, nome: `SEG121 ${tag} b`, tipo: 'elevador', ordem: 99 }).select('id').single();
+  criados.boxes.push(postoT2.id);
+  r = await api(mec, '/api/servico', { acao: 'posto_entrar', eventoId: E.ag.id, boxId: postoT.id });
+  confere('L-4 mecanico NAO poe no posto o carro de outro', r.status === 403, r.status);
+  r = await api(adm, '/api/servico', { acao: 'posto_entrar', eventoId: E.ag.id, boxId: postoT.id });
+  confere('L-4 PODE: admin poe no posto o carro de outro mecanico (antes 403)', r.status === 200, `${r.status} ${JSON.stringify(r.corpo)}`);
+  r = await api(adm, '/api/servico', { acao: 'posto_sair', eventoId: E.ag.id });
+  confere('L-4 PODE: admin tira do posto', r.status === 200, r.status);
+  r = await api(mec, '/api/servico', { acao: 'posto_entrar', eventoId: D.ag.id, boxId: postoT2.id });
+  confere('L-4 PODE: mecanico poe no posto o carro DELE', r.status === 200, `${r.status} ${JSON.stringify(r.corpo)}`);
+  await api(mec, '/api/servico', { acao: 'posto_sair', eventoId: D.ag.id });
+
 
   // ======================= S-01: perfis da equipe =======================
   const equipeIds = [mec.id, adm.id, fOutro.profile_id, inativo.id];
@@ -277,6 +325,16 @@ try {
   const fd3 = new FormData(); fd3.append('foto', new Blob([comGps], { type: 'image/jpeg' }), 'peca.jpg'); fd3.append('destino', 'mensagem'); fd3.append('cotacaoId', cot.id); fd3.append('fornecedorId', VIZINHA);
   const rv = await fetch(`${SITE}/api/pecas/foto`, { method: 'POST', headers: { Authorization: `Bearer ${viz.token}` }, body: fd3 });
   confere('S-07 pela rota: oficina fora do alvo da cotacao recebe 403', rv.status === 403, rv.status);
+  // (no fim: recusar fecha o servico do D)
+  // ======================= L-3: recusar a revisao de preco fecha a proposta de DATA pendente da mesma oficina =======================
+  // (1 orcamento por oficina e pedido + 1 revisao pendente por orcamento: a proposta de data pendente junto com a de
+  //  preco nao se cria hoje - a correcao e defensiva; aqui: a recusa fecha tudo o que estava pendente da oficina no D)
+  r = await api(mot, '/api/orcamento-revisao/decidir', { revisaoId: revAdmD, decisao: 'recusar' });
+  const { count: pendD } = await sb.from('orcamento_revisoes').select('id', { count: 'exact', head: true }).eq('solicitacao_id', D.sol.id).eq('oficina_id', OFICINA).eq('status', 'pendente');
+  const { data: agDr } = await sb.from('agenda').select('status').eq('id', D.ag.id).single();
+  confere('L-3 motorista recusa a revisao de preco: 200, agenda cancelada, nada pendente da oficina no pedido', r.status === 200 && agDr.status === 'cancelado' && pendD === 0, `${r.status} ${JSON.stringify(r.corpo)} ${agDr.status} ${pendD}`);
+  const { data: dA } = await sb.from('orcamento_revisoes').select('status').eq('id', revDataA.data.id).single();
+  confere('L-3 a proposta de data de OUTRO pedido continua pendente', dA.status === 'pendente', dA.status);
 } catch (e) {
   falhas++; console.log('FALHA (erro no teste)', e.stack || e.message);
 } finally {
@@ -296,6 +354,7 @@ try {
       COMMIT;`);
   }
   for (const id of criados.func) await sb.from('funcionarios').delete().eq('id', id);
+  for (const id of criados.boxes) await sb.from('oficina_boxes').delete().eq('id', id);
   for (const id of criados.contas) { await sb.from('veiculos').delete().eq('profile_id', id); await sb.from('notificacoes').delete().eq('profile_id', id); await sb.from('profiles').delete().eq('id', id); await sb.auth.admin.deleteUser(id); }
   const { count: sobra } = await sb.from('solicitacoes').select('id', { count: 'exact', head: true }).like('descricao', '[SEG121%');
   const { count: sobraAg } = await sb.from('agenda').select('id', { count: 'exact', head: true }).like('titulo', 'SEG121%');

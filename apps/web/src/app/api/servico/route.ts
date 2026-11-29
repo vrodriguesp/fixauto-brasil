@@ -165,7 +165,8 @@ export async function POST(req: NextRequest) {
 
   // Postos (elevador, posto no chao, vaga de espera) por intervalo de horas
   // (migracao 057): o dono mexe em qualquer carro; o mecanico, nos carros dele.
-  const podePosto = ehDono || !!(euFunc && ev.funcionario_id === euFunc.id);
+  // dona e admin em qualquer carro; o mecanico so no dele (Fable L-4: o admin levava 403 no Quadro)
+  const podePosto = papel.cargo !== 'mecanico' || ev.funcionario_id === papel.funcionarioId;
   if (acao.startsWith('posto_') || acao === 'elevador') {
     if (!podePosto) return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     if (['concluido', 'cancelado'].includes(ev.status)) return NextResponse.json({ error: 'Serviço encerrado', codigo: 'NAO_EM_SERVICO' }, { status: 409 });

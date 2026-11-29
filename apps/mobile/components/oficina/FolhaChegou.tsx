@@ -35,8 +35,10 @@ export default function FolhaChegou({ ev, equipe, cargo, pais, aberto, aoFechar,
   const [ocupados, setOcupados] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!aberto || !ev || !oficina?.id || !equipe.boxes.length) return;
-    supabase.from('agenda').select('id, box_id').eq('oficina_id', oficina.id).eq('status', 'em_andamento').not('box_id', 'is', null)
-      .then(({ data }) => setOcupados(new Set(((data as any[]) || []).filter((a) => a.id !== ev.id).map((a) => a.box_id))), () => {});
+    // ocupacao real aberta (posto_ocupacoes, 057): o mecanico le as da oficina toda; a agenda dos carros de outros ele
+    // nao le mais (123, Fable M-1)
+    supabase.from('posto_ocupacoes').select('agenda_id, box_id').eq('oficina_id', oficina.id).eq('real', true).is('fim', null)
+      .then(({ data }) => setOcupados(new Set(((data as any[]) || []).filter((a) => a.agenda_id !== ev.id).map((a) => a.box_id))), () => {});
   }, [aberto, ev?.id, oficina?.id, equipe.boxes.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const fmtDia = useMemo(() => new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: fusoDoPais(pais) }), [i18n.language, pais]);
 

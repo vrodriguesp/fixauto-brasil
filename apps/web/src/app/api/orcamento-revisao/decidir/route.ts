@@ -80,6 +80,11 @@ export async function POST(req: NextRequest) {
       await supabaseAdmin.from('agenda').update({ status: 'cancelado' }).eq('id', a.id);
       await supabaseAdmin.from('agenda_historico').insert({ agenda_id: a.id, acao: 'retirado_revisao_recusada', por_profile_id: userId, detalhe: { revisao_id: rev.id } });
     }
+    // proposta de DATA desta oficina que ainda esperava o cliente perde o sentido sem o agendamento: fecha (Fable L-3,
+    // como registrar-no-show). Antes ficava pendente ate o lembrete de hora em hora.
+    const { error: eData } = await supabaseAdmin.from('orcamento_revisoes').update({ status: 'cancelada' })
+      .eq('solicitacao_id', rev.solicitacao_id).eq('oficina_id', rev.oficina_id).eq('tipo', 'data').eq('status', 'pendente');
+    if (eData) console.error('[revisao-decidir] proposta de data', eData.message);
     // 457 (28/11): recusar encerra o servico COM ESTA OFICINA, nao o pedido. O orcamento dela fica recusado e o pedido
     // abre de novo; orcamentos de outras oficinas recusados no aceite (e ainda validos) voltam - a mesma regra de
     // cancelarAgendamento (lib/mudanca-data.ts). Antes o pedido inteiro ficava 'cancelada'.

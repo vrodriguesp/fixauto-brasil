@@ -27,6 +27,21 @@ async function main() {
   const { avisarCarroProntoPorEmail } = await import('../src/lib/email-carro-pronto');
   const { entregarServico } = await import('../src/lib/entrega');
   const { EMAIL_I18N } = await import('../src/lib/email-i18n');
+  // link do e-mail (Fable L-5): com numero /r/<n>; sem numero /v/<codificado>?o=<idioma>, nunca /cliente/orcamentos no e-mail
+  {
+    const { linkDaEntrega } = await import('../src/lib/notifications');
+    const { GET: rotaV } = await import('../src/app/v/[c]/route');
+    const id = '11111111-2222-3333-4444-555555555555';
+    ok('link: com numero = /r/<n>', /\/r\/123456$/.test(linkDaEntrega({ solicitacaoId: id, numero: 123456, locale: 'et' })));
+    const semNum = linkDaEntrega({ solicitacaoId: id, numero: null, locale: 'ru' });
+    ok('link: sem numero = /v/... sem nome de pagina em portugues', /\/v\/[\w-]+\?o=ru$/.test(semNum) && !semNum.includes('cliente') && !semNum.includes('orcamentos'), semNum);
+    const u = new URL(semNum);
+    const res = rotaV({ nextUrl: u } as any, { params: { c: u.pathname.split('/v/')[1] } });
+    const destino = res.headers.get('location') || '';
+    ok('link: /v/ leva ao pedido do motorista no idioma', destino.includes(`/cliente/orcamentos/${id}`) && /\/ru(\/|$)/.test(new URL(destino).pathname), destino);
+    const ruim = rotaV({ nextUrl: new URL('http://x/v/a?o=et') } as any, { params: { c: Buffer.from('/cliente/orcamentos/../../admin').toString('base64url') } });
+    ok('link: /v/ recusa caminho fora da lista', !(ruim.headers.get('location') || '').includes('admin'));
+  }
   const tag = crypto.randomBytes(3).toString('hex');
   const contas: string[] = []; const sols: string[] = []; let ofId = '';
 

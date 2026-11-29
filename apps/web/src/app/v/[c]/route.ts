@@ -8,7 +8,9 @@ import { SITE_URL, urlNoIdioma } from '@/lib/site-url';
 // So redireciona: a pagina de destino exige o login de quem e parte do pedido.
 // 20/11: + caixa de pedidos da oficina (e-mail "oficina aprovada")
 // 28/11: + agenda da oficina (e-mail "o cliente cancelou"; antes /oficina/agenda sem idioma caia em /br/pt - B9)
-const PERMITIDOS = [/^\/oficina\/agenda$/, /^\/loja\/(cotacoes|pedidos|conversa\/[\w-]+)(\?[\w=&%.\-~+!*'()]*)?$/, /^\/oficina\/pecas(\/conversa\/[\w-]+)?(\?[\w=&%.\-~+!*'()]*)?$/, /^\/oficina\/pedidos$/];
+const PERMITIDOS = [/^\/oficina\/agenda$/, /^\/loja\/(cotacoes|pedidos|conversa\/[\w-]+)(\?[\w=&%.\-~+!*'()]*)?$/, /^\/oficina\/pecas(\/conversa\/[\w-]+)?(\?[\w=&%.\-~+!*'()]*)?$/, /^\/oficina\/pedidos$/,
+  // 29/11 (Fable L-5): pedido do motorista sem numero (dado antigo) nos e-mails de entrega/carro pronto
+  /^\/cliente\/orcamentos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/];
 
 export function GET(req: NextRequest, { params }: { params: { c: string } }) {
   let interno = '';

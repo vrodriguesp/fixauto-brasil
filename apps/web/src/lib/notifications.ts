@@ -235,7 +235,8 @@ export async function sendQuoteNotificationEmail(params: {
 export function linkDaEntrega(p: { solicitacaoId: string; numero?: number | string | null; locale?: string }): string {
   const n = String(p.numero ?? '').replace(/\D/g, '');
   if (n) return `${SITE_URL.replace('://www.', '://')}/r/${n}`;
-  return `${siteNoIdioma(p.locale)}/cliente/orcamentos/${p.solicitacaoId}`;
+  // sem numero: link neutro /v/<caminho codificado>?o=<idioma> (nunca nome de pagina em portugues no e-mail - Fable L-5)
+  return linkNeutroPecas(p.locale, `/cliente/orcamentos/${p.solicitacaoId}`);
 }
 
 /**

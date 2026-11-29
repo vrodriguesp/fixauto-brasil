@@ -96,7 +96,8 @@ try {
   const { data: lDona, error: eL } = await dono.a.from('agenda').select(SELECT_AGENDA).eq('oficina_id', of.id);
   ok('A0 dona le a agenda com o select do app', !eL && (lDona || []).some((e) => e.id === c1.ag), eL?.message);
   const { data: lMec, error: eLm } = await mec.a.from('agenda').select(SELECT_AGENDA).eq('oficina_id', of.id);
-  ok('A0 mecanico le a agenda (RLS 010)', !eLm && (lMec || []).some((e) => e.id === c1.ag), eLm?.message);
+  // 123 (Fable M-1, 29/11): o mecanico so le a agenda dos carros DELE - antes da atribuicao nao ve o c1
+  ok('A0 mecanico NAO le a agenda de carro que nao e dele (123)', !eLm && !(lMec || []).some((e) => e.id === c1.ag), eLm?.message);
   const { data: res } = await dono.a.rpc('resumo_clientes_pedidos', { p_sols: [c1.sol.id] });
   ok('A0 nome do cliente pelo resumo (pedido aceito)', (res || [])[0]?.nome === `TESTE P1 cliente2`, JSON.stringify(res));
 
@@ -106,6 +107,8 @@ try {
   r = await post('/api/servico', dono.token, { acao: 'checkin', eventoId: c1.ag, antecipar: true, funcionarioId: fMec.id, boxId: boxes[0].id, observacao: 'Kriimustus uksel' });
   const { data: ag1 } = await sb.from('agenda').select('status, funcionario_id, box_id').eq('id', c1.ag).single();
   ok('A1 antecipar -> em_andamento com mecanico e posto', r.status === 200 && ag1.status === 'em_andamento' && ag1.funcionario_id === fMec.id && ag1.box_id === boxes[0].id, `${r.status} ${JSON.stringify(ag1)}`);
+  { const { data: lMec2, error: eLm2 } = await mec.a.from('agenda').select(SELECT_AGENDA).eq('oficina_id', of.id);
+    ok('A1 mecanico le a agenda do carro dele com o select do app (123)', !eLm2 && (lMec2 || []).some((e) => e.id === c1.ag), eLm2?.message); }
   const { data: s1 } = await sb.from('solicitacoes').select('status').eq('id', c1.sol.id).single();
   ok('A1 o pedido do motorista passa a em_andamento', s1.status === 'em_andamento', s1.status);
   const { data: n1 } = await sb.from('notificacoes').select('tipo').eq('profile_id', cli.id).eq('tipo', 'servico_atualizado');
