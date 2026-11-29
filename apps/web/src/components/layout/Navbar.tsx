@@ -195,7 +195,9 @@ export default function Navbar() {
 
             {!isLoggedIn && !paginaDeConta && (
               <div className="hidden lg:flex items-center ml-5 gap-0.5">
-                {linksVisitante.map((l) => <NavLink key={l.href} href={l.href}>{l.label}</NavLink>)}
+                {linksVisitante.map((l) => l.href === '/pedido' && pathname === '/pedido'
+                  ? <ItemPaginaAtual key={l.href}>{l.label}</ItemPaginaAtual>
+                  : <NavLink key={l.href} href={l.href}>{l.label}</NavLink>)}
               </div>
             )}
 
@@ -397,6 +399,7 @@ export default function Navbar() {
         <div className="flex flex-wrap justify-center gap-x-1 px-2 py-1">
           {linksVisitante.map((l) => {
             const ativo = pathname === l.href || pathname?.startsWith(l.href + '/');
+            if (l.href === '/pedido' && pathname === '/pedido') return <ItemPaginaAtual key={l.href}>{l.label}</ItemPaginaAtual>;
             return (
               <Link key={l.href} href={l.href as any} aria-current={ativo ? 'page' : undefined}
                 className={`px-2.5 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${ativo ? 'text-primary-700 bg-primary-50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'}`}>
@@ -470,6 +473,20 @@ function ItemBarra({ href, txt, icone, extra, onClick }: { href: string; txt: st
       {/* rotulo longo (RU "Уведомления", 11 letras: 80 px numa coluna de 72 px a 360 px) um pouco menor para caber */}
       <span data-rotulo className={`whitespace-nowrap ${txt.length > 10 ? 'text-[10.5px] tracking-tight' : ''}`}>{txt}</span>
     </Link>
+  );
+}
+
+// "Kusi hinda" na propria pagina do pedido (analise desistencia_ru_2911): o link levava a mesma
+// pagina, perdia utm/gclid e o Voltar (o Next troca a entrada do historico). Ali vira o marcador
+// da pagina atual: sem link, sem hover, cursor normal, cinza com contorno - para ninguem tentar
+// clicar (dono 29/11: "se nao for mais botao, deixar claro que nao e clicavel")
+function ItemPaginaAtual({ children }: { children: React.ReactNode }) {
+  return (
+    <span aria-current="page" data-testid="nav-pagina-atual"
+      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-gray-200 bg-gray-50 text-sm font-medium text-gray-500 whitespace-nowrap cursor-default select-none">
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-gray-400" />
+      {children}
+    </span>
   );
 }
 
