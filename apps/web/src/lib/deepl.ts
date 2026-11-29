@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { jaNaLingua, linguaDoTexto } from '@/lib/lingua-provavel';
+import { jaNaLingua, linguaDoTexto, origemProvavel } from '@/lib/lingua-provavel';
 
 // Traducao automatica com DeepL (dono 03/11). Cada texto e traduzido uma vez so
 // por lingua de destino e fica em `traducoes` (migracao 068). Sem chave, com
@@ -22,6 +22,9 @@ export interface Traducao { texto: string | null; origem: string | null }
 const LINGUAS_PLAUSIVEIS = new Set(['PT', 'ET', 'RU', 'EN', 'IT', 'FI', 'LV', 'LT', 'UK', 'DE', 'PL', 'ES', 'FR', 'SV']);
 // compara sem acentos, maiusculas, espacos e pontuacao
 const SO_LETRAS = new RegExp('[^\\p{L}\\p{N}]+', 'gu');
+// finlandes nao e lingua das conversas: o DeepL o "detecta" em estoniano curto ("Tere", "Auto on valmis") e
+// traduz errado (dono 29/11). FI vale como ET: na origem detectada e no que ja estava guardado.
+const FI_E_ET = (o: string | null | undefined) => String(o || '').toUpperCase().startsWith('FI');
 const normalizar = (t: string) => t.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(SO_LETRAS, '');
 
 const hashDe = (texto: string, alvo: string) => createHash('sha256').update(`${alvo}\n${texto}`).digest('hex');
@@ -47,6 +50,8 @@ export async function traduzirTextos(textos: string[], lingua: string, guardar =
     // ja na lingua de quem le: sem traducao, mas com a origem (o chat de suporte nao confunde com "DeepL falhou")
     if (pular.has(i)) { if (t) resultado[i] = { texto: null, origem: alvo.split('-')[0] }; return; }
     const g = porHash.get(hashes[i]);
+    // guardada "do finlandes" (antes de 29/11): traducao errada, vai ao DeepL de novo com origem ET
+    if (g && FI_E_ET(g.origem)) { faltam.push(i); return; }
     // a mesma regra para o que ja estava guardado (traducoes antigas de lingua improvavel/iguais)
     if (g) { const ok = (!g.origem || LINGUAS_PLAUSIVEIS.has(String(g.origem).split('-')[0])) && !(g.traducao && normalizar(g.traducao) === normalizar(t)); resultado[i] = ok ? { texto: g.traducao, origem: g.origem } : { texto: null, origem: null }; }
     else faltam.push(i);
@@ -59,21 +64,29 @@ export async function traduzirTextos(textos: string[], lingua: string, guardar =
   if (!chave || !novos.length) return resultado;
   const host = chave.endsWith(':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
   const glossario = process.env.DEEPL_GLOSSARIO_ID;
+  const base = alvo.split('-')[0];
+  // grupo = "origem|g": origem fixa (source_lang) quando a lingua e certa ou, no texto curto, provavel entre
+  // et/ru/en/pt/it - nunca finlandes (dono 29/11); glossario (ET<->RU) so com a regra rigida (linguaDoTexto):
+  // origem errada com glossario e pior que sem. Origem = destino: o DeepL detecta (e "mesma" abaixo).
+  const grupoDe = (origem: string | null, rigida: boolean) => {
+    if (!origem || origem.toUpperCase() === base) return '';
+    return `${origem}|${glossario && rigida && PARES_GLOSSARIO.has(`${origem}>${base.toLowerCase()}`) ? 'g' : ''}`;
+  };
   const grupos = new Map<string, number[]>();
   for (const i of novos) {
-    const origem = glossario ? linguaDoTexto(limpos[i]) : null;
-    const g = origem && PARES_GLOSSARIO.has(`${origem}>${alvo.split('-')[0].toLowerCase()}`) ? origem : '';
+    const origem = origemProvavel(limpos[i]);
+    const g = grupoDe(origem, !!origem && linguaDoTexto(limpos[i]) === origem);
     grupos.set(g, [...(grupos.get(g) || []), i]);
   }
   try {
-    // allSettled: se uma chamada cair (tempo, rede), a outra continua valendo e vai para o cache
-    const linhas = (await Promise.allSettled(Array.from(grupos).map(async ([origem, idx]) => {
+    const chamar = async (grupo: string, idx: number[]) => {
+      const [origem, gl] = grupo.split('|');
       const r = await fetch(`${host}/v2/translate`, {
         method: 'POST',
         headers: { Authorization: `DeepL-Auth-Key ${chave}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: idx.map((i) => limpos[i]), target_lang: alvo, context: CONTEXTO,
-          ...(origem ? { source_lang: origem.toUpperCase(), glossary_id: glossario } : {}),
+          ...(origem ? { source_lang: origem.toUpperCase(), ...(gl ? { glossary_id: glossario } : {}) } : {}),
         }),
         signal: AbortSignal.timeout(10000),
       });
@@ -81,7 +94,10 @@ export async function traduzirTextos(textos: string[], lingua: string, guardar =
       const d = await r.json();
       return idx.map((i, k) => {
         const tr = d.translations?.[k];
-        const detectada = String(tr?.detected_source_language || '').toUpperCase() || null;
+        const bruta = String(tr?.detected_source_language || '').toUpperCase() || null;
+        // FI = estoniano aqui: a traducao do DeepL saiu "do finlandes" - refaz com origem ET (abaixo)
+        const refazer = FI_E_ET(bruta) && base !== 'ET';
+        const detectada = FI_E_ET(bruta) ? 'ET' : bruta;
         // ja estava na lingua de quem le: guarda sem traducao
         const mesma = !!detectada && alvo.split('-')[0] === detectada.split('-')[0];
         // texto curto/sem sentido: o DeepL "adivinha" lingua improvavel ("Ola, test" -> noruegues,
@@ -90,9 +106,18 @@ export async function traduzirTextos(textos: string[], lingua: string, guardar =
         const plausivel = !detectada || LINGUAS_PLAUSIVEIS.has(detectada.split('-')[0]);
         const texto = tr?.text ?? null;
         const igual = texto != null && normalizar(texto) === normalizar(limpos[i] ?? '');
-        return { hash: hashes[i], alvo, origem: plausivel ? detectada : null, traducao: mesma || !plausivel || igual ? null : texto };
+        return { i, refazer, linha: { hash: hashes[i], alvo, origem: plausivel ? detectada : null, traducao: mesma || !plausivel || igual || refazer ? null : texto } };
       });
-    }))).flatMap((r) => (r.status === 'fulfilled' ? r.value : (console.error('[deepl]', r.reason), [])));
+    };
+    // allSettled: se uma chamada cair (tempo, rede), a outra continua valendo e vai para o cache
+    const juntar = (rs: PromiseSettledResult<Awaited<ReturnType<typeof chamar>>>[]) =>
+      rs.flatMap((r) => (r.status === 'fulfilled' ? r.value : (console.error('[deepl]', r.reason), [])));
+    const res = juntar(await Promise.allSettled(Array.from(grupos).map(([g, idx]) => chamar(g, idx))));
+    // detectado FI: segunda chamada com source_lang ET (e o glossario se o par tem); sem resposta fica sem
+    // traducao (origem ET), nunca a traducao "do finlandes"
+    const refazer = res.filter((x) => x.refazer).map((x) => x.i);
+    const refeitas = refazer.length ? new Map(juntar(await Promise.allSettled([chamar(grupoDe('et', true), refazer)])).map((x) => [x.i, x.linha])) : new Map();
+    const linhas = res.map((x) => (x.refazer ? refeitas.get(x.i) || x.linha : x.linha));
     if (guardar && linhas.length) await supabaseAdmin.from('traducoes').upsert(linhas, { onConflict: 'hash' });
     const porNovo = new Map(linhas.map((l) => [l.hash, l]));
     for (const i of faltam) { const l = porNovo.get(hashes[i]); if (l) resultado[i] = { texto: l.traducao, origem: l.origem }; }

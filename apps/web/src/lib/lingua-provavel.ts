@@ -12,7 +12,7 @@ type Base = 'et' | 'pt' | 'it' | 'en';
 
 // palavras muito frequentes e (quase) exclusivas de cada lingua do site
 const PALAVRAS: Record<Base, Set<string>> = {
-  et: new Set(('ja on ei see kas mul mis ning aga kui oli vaja palun tere aitäh aitah ka siis veel juba olen oma minu teie sul teil kus mida võib saab tuleb nagu või sõiduk masin töö hind homme täna eile kell pole ole' +
+  et: new Set(('ja jah on ei see kas mul mis ning aga kui oli vaja palun tere aitäh aitah ka siis veel valmis juba olen oma minu teie sul teil kus mida võib saab tuleb nagu või sõiduk masin töö hind homme täna eile kell pole ole' +
     ' saate saan saab sobib hommikul õhtul päeval kuidas miks millal palju väga hea tänan head päeva õhtut kohe kiiresti pärast enne juures katki töötab vajab vahetada vahetus remont remonti töökoda töökotta hinnapakkumine hinnapakkumist ülevaatus õli aku rool rehvid pidurid klotsid kettad mootor käivitu sõita toon tooma').split(' ')),
   pt: new Set('de que não nao com para uma um os do dos das em no na é por mais meu minha obrigado obrigada olá ola bom dia está tem preciso você voce carro tudo isso esse essa amanhã hoje também sim pode'.split(' ')),
   it: new Set('il che non di per una uno gli lo del della sono con ho ciao grazie macchina mi ti anche questo questa quando perché domani oggi buongiorno ancora già può'.split(' ')),
@@ -91,4 +91,29 @@ export function linguaDoTexto(texto: string): string | null {
   const t = (texto || '').trim();
   if (semLetras(t)) return null;
   return ['ru', 'et', 'pt', 'it', 'en'].find((l) => ehLingua(t, l, true)) || null;
+}
+
+/** lingua de origem para o tradutor, so entre as linguas reais do marketplace (et, ru, en, pt, it).
+ *  O DeepL sozinho chuta FINLANDES para estoniano curto ("Tere", "Auto on valmis", "Millal saab?") e a
+ *  "traducao" sai errada (dono 29/11). Aqui o finlandes nao e candidata: as palavras que o estoniano divide
+ *  com ele contam como estoniano. Texto longo so com a regra rigida (linguaDoTexto); curto (ate 6 palavras)
+ *  pela palavra mais frequente sem empate. null = sem sinal (o DeepL detecta; FI vira ET em lib/deepl.ts). */
+export function origemProvavel(texto: string): string | null {
+  const t = (texto || '').trim();
+  if (semLetras(t)) return null;
+  const certa = linguaDoTexto(t);
+  if (certa) return certa;
+  const palavras = t.toLowerCase().match(PALAVRA) || [];
+  if (palavras.length > 6) return null;
+  const letras = (t.match(LETRA) || []).length;
+  const cir = (t.match(CIRILICO) || []).length / letras;
+  // cirilico nas conversas e russo; ucraniano/bulgaro com sinal claro fica para o DeepL
+  if (cir >= 0.85) return UCRANIANO.test(t) || palavras.some((p) => VIZINHAS_CIR.has(p)) ? null : 'ru';
+  if (cir > 0.15) return null; // misto
+  const pontos: Record<Base, number> = { et: 0, pt: 0, it: 0, en: 0 };
+  for (const p of palavras) for (const b of Object.keys(PALAVRAS) as Base[]) if (PALAVRAS[b].has(p)) pontos[b]++;
+  if (/[ãç]/i.test(t)) pontos.pt += 1;
+  else if (/[õäöü]/i.test(t)) pontos.et += 1;
+  const ordem = (Object.keys(pontos) as Base[]).sort((a, b) => pontos[b] - pontos[a]);
+  return pontos[ordem[0]] > 0 && pontos[ordem[0]] > pontos[ordem[1]] ? ordem[0] : null;
 }

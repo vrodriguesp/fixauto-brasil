@@ -2,7 +2,7 @@
 //   node --experimental-strip-types scripts/testes/lingua-provavel.mjs
 // "pula" = o texto ja esta na lingua de quem le e NAO vai ao tradutor.
 // O importante: nunca pular quando a lingua e outra (a pessoa ficaria sem traducao).
-import { jaNaLingua, linguaDoTexto } from '../../src/lib/lingua-provavel.ts';
+import { jaNaLingua, linguaDoTexto, origemProvavel } from '../../src/lib/lingua-provavel.ts';
 
 const casos = [
   // [texto, lingua de quem le, deve pular?]
@@ -74,6 +74,36 @@ for (const [texto, esperado] of origens) {
   const r = linguaDoTexto(texto);
   if (r !== esperado) falhas++;
   console.log(`${r === esperado ? 'ok  ' : 'FALHA'} origem ${String(esperado).padEnd(5)} ${texto.slice(0, 60)}${r !== esperado ? ' (deu ' + r + ')' : ''}`);
+}
+// origem para o tradutor (29/11): estoniano curto nunca e finlandes; so et/ru/en/pt/it
+const provaveis = [
+  ['Tere', 'et'],
+  ['Tere!', 'et'],
+  ['Jah, sobib', 'et'],
+  ['Auto on valmis', 'et'],
+  ['Millal saab?', 'et'],
+  ['Aitäh, homme sobib', 'et'],
+  ['Привет', 'ru'],
+  ['Да, подходит', 'ru'],
+  ['Когда можно забрать?', 'ru'],
+  ['Yes, thanks', 'en'],
+  ['When can I come?', 'en'],
+  ['Ok', null],
+  ['123 ABC', null],
+  ['Добрий день, дякую', null], // ucraniano: o DeepL decide
+  ['Tagumised pidurid. Задние тормоза скрипят сильно, очень.', null], // misto
+  ['Tagumised pidurisadulad kriuksuvad, vaja vahetada klotsid ja kettad.', 'et'], // longo: regra rigida
+];
+for (const [texto, esperado] of provaveis) {
+  const r = origemProvavel(texto);
+  if (r !== esperado) falhas++;
+  console.log(`${r === esperado ? 'ok  ' : 'FALHA'} provavel ${String(esperado).padEnd(5)} ${texto.slice(0, 60)}${r !== esperado ? ' (deu ' + r + ')' : ''}`);
+}
+// quem le em estoniano: a frase curta em estoniano nao vai ao tradutor
+for (const texto of ['Tere', 'Jah, sobib', 'Auto on valmis', 'Millal saab?']) {
+  const r = jaNaLingua(texto, 'et') || origemProvavel(texto) === 'et';
+  if (!r) falhas++;
+  console.log(`${r ? 'ok  ' : 'FALHA'} et le et  ${texto}`);
 }
 console.log(falhas ? `${falhas} FALHA(S)` : 'TUDO OK');
 process.exit(falhas ? 1 : 0);
