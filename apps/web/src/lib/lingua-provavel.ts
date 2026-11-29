@@ -98,6 +98,8 @@ export function linguaDoTexto(texto: string): string | null {
  *  "traducao" sai errada (dono 29/11). Aqui o finlandes nao e candidata: as palavras que o estoniano divide
  *  com ele contam como estoniano. Texto longo so com a regra rigida (linguaDoTexto); curto (ate 6 palavras)
  *  pela palavra mais frequente sem empate. null = sem sinal (o DeepL detecta; FI vira ET em lib/deepl.ts). */
+const AMBIGUAS = new Set(['on', 'see', 'ja', 'no']);
+
 export function origemProvavel(texto: string): string | null {
   const t = (texto || '').trim();
   if (semLetras(t)) return null;
@@ -111,7 +113,8 @@ export function origemProvavel(texto: string): string | null {
   if (cir >= 0.85) return UCRANIANO.test(t) || palavras.some((p) => VIZINHAS_CIR.has(p)) ? null : 'ru';
   if (cir > 0.15) return null; // misto
   const pontos: Record<Base, number> = { et: 0, pt: 0, it: 0, en: 0 };
-  for (const p of palavras) for (const b of Object.keys(PALAVRAS) as Base[]) if (PALAVRAS[b].has(p)) pontos[b]++;
+  // palavras que tambem sao ingles comum ("Hold on", "I see", "No") nao forcam a origem (revisao Fable 29/11)
+  for (const p of palavras) if (!AMBIGUAS.has(p)) for (const b of Object.keys(PALAVRAS) as Base[]) if (PALAVRAS[b].has(p)) pontos[b]++;
   if (/[ãç]/i.test(t)) pontos.pt += 1;
   else if (/[õäöü]/i.test(t)) pontos.et += 1;
   const ordem = (Object.keys(pontos) as Base[]).sort((a, b) => pontos[b] - pontos[a]);

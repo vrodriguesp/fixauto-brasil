@@ -90,6 +90,14 @@ const provaveis = [
   ['When can I come?', 'en'],
   ['Ok', null],
   ['123 ABC', null],
+  // ingles comum com palavras que existem em et/pt: sem origem forcada (revisao Fable 29/11)
+  ['Hold on', null],
+  ['I see', null],
+  ['Come on', null],
+  ['Let me see', null],
+  ['Ja', null],
+  ['No', null],
+  ['Mis on?', 'et'],
   ['Добрий день, дякую', null], // ucraniano: o DeepL decide
   ['Tagumised pidurid. Задние тормоза скрипят сильно, очень.', null], // misto
   ['Tagumised pidurisadulad kriuksuvad, vaja vahetada klotsid ja kettad.', 'et'], // longo: regra rigida

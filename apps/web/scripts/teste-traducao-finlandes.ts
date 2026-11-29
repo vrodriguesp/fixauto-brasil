@@ -47,6 +47,29 @@ async function main() {
   const [semSinalEt] = await traduzirTextos(['Kuidagi nii, okei'], 'et', false);
   ok('quem le em ET e o DeepL diz FI: sem traducao (mesma lingua)', semSinalEt.texto === null && semSinalEt.origem === 'ET', semSinalEt);
 
+  // a segunda chamada (source_lang ET) falha: devolve sem traducao e NAO grava no cache (revisao Fable 29/11)
+  const fetchBom = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: { body: string }) => {
+    if ((JSON.parse(init.body) as Corpo).source_lang) throw new Error('timeout simulado');
+    return fetchBom(url, init as RequestInit);
+  }) as unknown as typeof fetch;
+  // cache falso: cliente admin com URL/chave de mentira e .from('traducoes') trocado (nenhum acesso ao banco)
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||= 'http://127.0.0.1:1';
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'falsa';
+  const upserts: unknown[] = [];
+  const { getSupabaseAdmin } = await import('../src/lib/supabase-admin');
+  const cliente = getSupabaseAdmin() as unknown as { from: (t: string) => unknown };
+  const fromBom = cliente.from;
+  cliente.from = (t: string) =>
+    t === 'traducoes'
+      ? { select: () => ({ in: async () => ({ data: [], error: null }) }), upsert: async (l: unknown[]) => { upserts.push(...l); return { error: null }; } }
+      : fromBom.call(cliente, t);
+  const [falhou] = await traduzirTextos(['Kuidagi nii, okei'], 'en', true);
+  ok('retry ET falhou: sem traducao "do finlandes"', falhou.texto === null, falhou);
+  ok('... e nada gravado no cache para esse texto', upserts.length === 0, upserts);
+  cliente.from = fromBom;
+  globalThis.fetch = fetchBom;
+
   // controles RU/EN
   chamadas.length = 0;
   const [r1, r2] = await traduzirTextos(['Да, подходит', 'When can I come?'], 'et', false);

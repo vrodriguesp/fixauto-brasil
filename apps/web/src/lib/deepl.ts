@@ -113,11 +113,11 @@ export async function traduzirTextos(textos: string[], lingua: string, guardar =
     const juntar = (rs: PromiseSettledResult<Awaited<ReturnType<typeof chamar>>>[]) =>
       rs.flatMap((r) => (r.status === 'fulfilled' ? r.value : (console.error('[deepl]', r.reason), [])));
     const res = juntar(await Promise.allSettled(Array.from(grupos).map(([g, idx]) => chamar(g, idx))));
-    // detectado FI: segunda chamada com source_lang ET (e o glossario se o par tem); sem resposta fica sem
-    // traducao (origem ET), nunca a traducao "do finlandes"
+    // detectado FI: segunda chamada com source_lang ET (e o glossario se o par tem); sem resposta nao vai
+    // para o cache (tenta de novo na proxima leitura), nunca a traducao "do finlandes"
     const refazer = res.filter((x) => x.refazer).map((x) => x.i);
     const refeitas = refazer.length ? new Map(juntar(await Promise.allSettled([chamar(grupoDe('et', true), refazer)])).map((x) => [x.i, x.linha])) : new Map();
-    const linhas = res.map((x) => (x.refazer ? refeitas.get(x.i) || x.linha : x.linha));
+    const linhas = res.flatMap((x) => (x.refazer ? (refeitas.has(x.i) ? [refeitas.get(x.i)] : []) : [x.linha]));
     if (guardar && linhas.length) await supabaseAdmin.from('traducoes').upsert(linhas, { onConflict: 'hash' });
     const porNovo = new Map(linhas.map((l) => [l.hash, l]));
     for (const i of faltam) { const l = porNovo.get(hashes[i]); if (l) resultado[i] = { texto: l.traducao, origem: l.origem }; }
