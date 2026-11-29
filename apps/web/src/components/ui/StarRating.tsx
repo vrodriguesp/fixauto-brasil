@@ -35,7 +35,8 @@ export default function StarRating({
           tabIndex={interactive ? 0 : -1}
           disabled={!interactive}
           onClick={() => interactive && onChange?.(i + 1)}
-          className={interactive ? 'cursor-pointer hover:scale-110 transition-transform' : 'cursor-default'}
+          // B4 (teste Safari 29/11): area de toque de 44 px quando da para escolher; o desenho continua do mesmo tamanho
+          className={interactive ? 'cursor-pointer hover:scale-110 transition-transform min-w-[44px] min-h-[44px] inline-flex items-center justify-center' : 'cursor-default'}
         >
           <svg
             className={`${sizeClasses[size]} ${

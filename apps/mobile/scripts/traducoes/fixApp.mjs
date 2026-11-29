@@ -139,4 +139,8 @@ export const NOVAS = {
     pt: 'Este link não existe ou mudou. Continue pelo início do app.', 'pt-PT': 'Esta ligação não existe ou mudou. Continue pelo início da app.', en: 'This link does not exist or has changed. Continue from the app home screen.',
     et: 'Seda linki pole või see on muutunud. Jätka rakenduse avalehelt.', it: "Questo link non esiste o è cambiato. Continua dalla schermata iniziale dell'app.", ru: 'Этой ссылки нет или она изменилась. Продолжите с главного экрана приложения.',
   },
+  // B5 (teste Safari 29/11): estrelas da avaliacao para o leitor de tela
+  estrelas: { pt: '{n} de 5 estrelas', 'pt-PT': '{n} de 5 estrelas', en: '{n} of 5 stars', et: '{n} tärni 5-st', it: '{n} stelle su 5', ru: '{n} из 5 звёзд' },
+  // B2 (teste Safari 29/11): o que falta no novo pedido
+  faltaPreencher: { pt: 'Falta preencher: {campos}', 'pt-PT': 'Falta preencher: {campos}', en: 'Still missing: {campos}', et: 'Puudu: {campos}', it: 'Manca ancora: {campos}', ru: 'Не заполнено: {campos}' },
 };

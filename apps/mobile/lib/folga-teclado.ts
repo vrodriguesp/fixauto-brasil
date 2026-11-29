@@ -44,3 +44,14 @@ export function folgaNaTela(n: number, teto: number): number {
   if (!m) return FOLGA_TECLADO;
   return Math.min(FOLGA_TECLADO + m * ALTURA_SUGESTAO + 8, Math.max(FOLGA_TECLADO, teto));
 }
+
+/** Keyboard.metrics() do React Native, so no celular: o react-native-web nao tem a funcao e a tela quebrava
+ *  ("Keyboard.metrics is not a function" em /solicitacao e /nova-solicitacao no app web - teste Safari 29/11) */
+export function metricasTeclado(): { height: number } | undefined {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { Keyboard, Platform } = require('react-native');
+    if (Platform.OS === 'web' || typeof Keyboard?.metrics !== 'function') return undefined;
+    return Keyboard.metrics() || undefined;
+  } catch { return undefined; }
+}

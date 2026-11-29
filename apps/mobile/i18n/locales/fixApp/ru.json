@@ -46,5 +46,7 @@
   "codigoCliente": "Код клиента {codigo}",
   "voceCancelouAgendamento": "Вы отменили запись",
   "naoEncontradaTitulo": "Страница не найдена",
-  "naoEncontradaTexto": "Этой ссылки нет или она изменилась. Продолжите с главного экрана приложения."
+  "naoEncontradaTexto": "Этой ссылки нет или она изменилась. Продолжите с главного экрана приложения.",
+  "estrelas": "{n} из 5 звёзд",
+  "faltaPreencher": "Не заполнено: {campos}"
 }

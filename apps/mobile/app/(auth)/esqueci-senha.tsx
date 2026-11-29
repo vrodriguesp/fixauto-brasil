@@ -55,8 +55,8 @@ export default function EsqueciSenhaScreen() {
           <Pressable
             onPress={handleEnviar}
             disabled={loading || !email}
-            className="bg-primary-600 rounded-lg py-4 items-center disabled:opacity-50"
-          >
+            className="bg-primary-600 rounded-lg py-4 items-center"
+          style={{ opacity: (loading || !email) ? 0.5 : 1 }}>
             {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('common.enviar')}</Text>}
           </Pressable>
         </>

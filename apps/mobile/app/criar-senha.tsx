@@ -83,7 +83,8 @@ export default function CriarSenhaScreen() {
           className="border border-gray-300 rounded-xl px-4 py-3 mb-6 text-[16px]" />
 
         <Pressable onPress={salvar} disabled={salvando || !senha || !confirmar} accessibilityRole="button"
-          className="bg-primary-600 rounded-xl py-4 items-center disabled:opacity-50">
+          className="bg-primary-600 rounded-xl py-4 items-center"
+          style={{ opacity: (salvando || !senha || !confirmar) ? 0.5 : 1 }}>
           {salvando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('common.salvar')}</Text>}
         </Pressable>
         <Pressable onPress={() => { adiarSenha(); seguir(); }} disabled={salvando} accessibilityRole="button" className="min-h-[48px] justify-center items-center mt-2">

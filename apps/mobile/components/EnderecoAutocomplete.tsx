@@ -6,6 +6,7 @@ import * as Localization from 'expo-localization';
 import { useTranslation } from 'react-i18next';
 import { API_BASE_URL } from '../lib/api';
 import { centroPara } from '../lib/centro-regiao';
+import { metricasTeclado } from '../lib/folga-teclado';
 
 const centroDaRegiao = (idioma: string) => centroPara(Localization.getLocales()[0]?.regionCode, idioma);
 
@@ -61,7 +62,7 @@ export default function EnderecoAutocomplete({
   const cabecalho = useContext(HeaderHeightContext) ?? 0;
   const conferirVisivel = useCallback(() => {
     // altura do teclado: a do keyboard-controller ou, se ele nao souber (janela principal no Expo Go), a do React Native
-    const m = Keyboard.metrics();
+    const m = metricasTeclado();
     const kb = alturaTeclado || m?.height || 0;
     if (Platform.OS === 'web' || !rolarPor || !kb || !focado.current) return;
     caixa.current?.measureInWindow((_x, y, _w, h) => {

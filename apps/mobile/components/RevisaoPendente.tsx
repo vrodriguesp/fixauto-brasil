@@ -152,7 +152,8 @@ export default function RevisaoPendente({ solicitacaoId, recarregar, aoDecidir }
           ? <Text className="mt-2 text-xs text-gray-600">{t('agendaMudanca.dataExplicacao')}</Text>
           : <Text className="mt-2 rounded-lg bg-amber-50 p-2 text-sm font-medium text-amber-900" testID="nao-serve">{t('agendaMudanca.naoServeAviso')}</Text>}
         <View className="mt-3 gap-2">
-          <Pressable disabled={enviando} onPress={() => decidir('aprovar')} className="bg-primary-600 rounded-lg py-3 items-center disabled:opacity-50" accessibilityRole="button">
+          <Pressable disabled={enviando} onPress={() => decidir('aprovar')} className="bg-primary-600 rounded-lg py-3 items-center" accessibilityRole="button"
+          style={{ opacity: (enviando) ? 0.5 : 1 }}>
             {enviando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold">{t('agendaMudanca.aceitarData')}</Text>}
           </Pressable>
           {podeManter ? (

@@ -1,7 +1,7 @@
 'use client';
 
 import TextoTraduzido from '@/components/ui/TextoTraduzido';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MIN_HISTORICO_SELOS } from '@/lib/oficina-publica';
 import RevisaoPendente from '@/components/cliente/RevisaoPendente';
 import CartaoRetirada, { useCarroPronto } from '@/components/cliente/CartaoRetirada';
@@ -92,6 +92,17 @@ export default function OrcamentoDetalhePage() {
   const [editingReview, setEditingReview] = useState(false);
   // "Preciso de outra data" aberto pela folha da recusa ("a data nao serve" -> pedir outra data) - 114
   const [abrirOutraData, setAbrirOutraData] = useState<Record<string, number>>({});
+  // B3 (teste Safari 29/11): "Hinda kohe" -> ...#avaliar abria no alto: o bloco so existe depois de os dados chegarem,
+  // e o navegador ja tinha tentado rolar. Rola uma vez quando o bloco aparece.
+  const rolouAvaliar = useRef(false);
+  useEffect(() => {
+    if (rolouAvaliar.current || !solicitacao || typeof window === 'undefined' || window.location.hash !== '#avaliar') return;
+    const t = setTimeout(() => {
+      const el = document.getElementById('avaliar');
+      if (el) { rolouAvaliar.current = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    }, 150);
+    return () => clearTimeout(t);
+  }, [solicitacao, avaliacoes]);
 
   // recusa com motivo (114): a API grava status + motivo, cancela o pedido de outra data pendente e, com o carro na
   // oficina, avisa a oficina (check-out). Devolve quantos orcamentos ainda podem ser aceitos: zero -> pergunta se cancela o pedido.

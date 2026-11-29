@@ -279,7 +279,7 @@ export default function AdminShopPaginaPage() {
         </div>
       </div>
 
-      <div className="fixed bottom-0 inset-x-0 z-40 border-t border-gray-200 bg-white/95 px-4 py-3 flex flex-wrap items-center gap-3 justify-end" data-testid="sp-barra">
+      <div className="fixed bottom-0 inset-x-0 z-40 border-t border-gray-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-wrap items-center gap-3 justify-end" data-testid="sp-barra">
         <span className="text-sm text-gray-700 mr-auto" data-testid="sp-situacao">{mudou ? 'Alterações não salvas' : estado === 'publicada' ? 'Igual à versão publicada' : estado === 'rascunho' ? 'Rascunho salvo' : 'Nada salvo ainda'}</span>
         <button type="button" data-testid="sp-descartar" className="btn-secondary min-h-[44px]" disabled={!mudou || ocupado} onClick={() => setConteudo(JSON.parse(salvo || JSON.stringify(VAZIO)))}>Descartar</button>
         <button type="button" data-testid="sp-salvar" className="btn-secondary min-h-[44px]" disabled={ocupado} onClick={() => gravar('rascunho')}>Salvar rascunho</button>

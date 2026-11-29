@@ -119,8 +119,8 @@ export default function CadastroScreen() {
         <Pressable
           onPress={handleCriarConta}
           disabled={loading || !nome || !email || !senha || !aceitou}
-          className="bg-primary-600 rounded-lg py-4 items-center mb-6 disabled:opacity-50"
-        >
+          className="bg-primary-600 rounded-lg py-4 items-center mb-6"
+          style={{ opacity: (loading || !nome || !email || !senha || !aceitou) ? 0.5 : 1 }}>
           {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('auth.criarConta')}</Text>}
         </Pressable>
 

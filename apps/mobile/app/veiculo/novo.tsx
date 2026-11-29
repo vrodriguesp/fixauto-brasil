@@ -74,7 +74,8 @@ export default function NovoVeiculoScreen() {
       </Text>
       <TextInput accessibilityLabel={t('veiculos.apelido')} value={apelido} onChangeText={setApelido} className="border border-gray-300 rounded-lg px-4 py-3 mb-6 text-[16px]" />
 
-      <Pressable onPress={handleSalvar} disabled={!marca || !modelo || salvando || !placaValida(placa) || !anoValido(ano)} className="bg-primary-600 rounded-lg py-4 items-center mb-8 disabled:opacity-50">
+      <Pressable onPress={handleSalvar} disabled={!marca || !modelo || salvando || !placaValida(placa) || !anoValido(ano)} className="bg-primary-600 rounded-lg py-4 items-center mb-8"
+          style={{ opacity: (!marca || !modelo || salvando || !placaValida(placa) || !anoValido(ano)) ? 0.5 : 1 }}>
         {salvando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('common.salvar')}</Text>}
       </Pressable>
     </RolagemTeclado>

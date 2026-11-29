@@ -587,9 +587,11 @@ export default function SolicitacaoDetailScreen() {
               <>
                 <Text className="text-base font-semibold text-gray-900 mb-1">{t('avaliacao.titulo')}</Text>
                 <Text className="text-sm text-gray-500 mb-3">{t('avaliacao.subtitulo')}</Text>
-                <View className="flex-row gap-1 mb-3">
+                {/* B5 (teste Safari 29/11): leitor de tela le "N de 5 estrelas" e qual esta escolhida; toque de 44 px */}
+                <View className="flex-row gap-1 mb-3" accessibilityRole="radiogroup" accessibilityLabel={t('avaliacao.titulo')}>
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Pressable key={n} onPress={() => setNotaSelecionada(n)}>
+                    <Pressable key={n} onPress={() => setNotaSelecionada(n)} accessibilityRole="radio" accessibilityState={{ checked: notaSelecionada === n }}
+                      accessibilityLabel={t('fixApp.estrelas', { n })} testID={`estrela-${n}`} className="min-w-[44px] min-h-[44px] items-center justify-center">
                       <Ionicons name={n <= notaSelecionada ? 'star' : 'star-outline'} size={32} color="#f59e0b" />
                     </Pressable>
                   ))}
@@ -606,8 +608,8 @@ export default function SolicitacaoDetailScreen() {
                 <Pressable
                   onPress={handleEnviarAvaliacao}
                   disabled={!notaSelecionada || enviandoAvaliacao}
-                  className="bg-primary-600 rounded-lg py-3 items-center disabled:opacity-50"
-                >
+                  className="bg-primary-600 rounded-lg py-3 items-center"
+          style={{ opacity: (!notaSelecionada || enviandoAvaliacao) ? 0.5 : 1 }}>
                   {enviandoAvaliacao ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-medium">{t('avaliacao.enviar')}</Text>}
                 </Pressable>
               </>
@@ -635,7 +637,8 @@ export default function SolicitacaoDetailScreen() {
                 </Pressable>
               ))}
             </View>
-            <Pressable onPress={cancelarPedido} disabled={cancelando} accessibilityRole="button" className="bg-red-600 rounded-lg py-3 items-center mb-2 disabled:opacity-50" testID="confirmar-cancelar-pedido">
+            <Pressable onPress={cancelarPedido} disabled={cancelando} accessibilityRole="button" className="bg-red-600 rounded-lg py-3 items-center mb-2" testID="confirmar-cancelar-pedido"
+          style={{ opacity: (cancelando) ? 0.5 : 1 }}>
               {cancelando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold">{t('cancelarPedido.confirmar')}</Text>}
             </Pressable>
             <Pressable onPress={() => { setPainelCancelar(false); setMotivoCancelar(null); }} accessibilityRole="button" className="py-2 items-center">

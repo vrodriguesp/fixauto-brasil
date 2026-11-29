@@ -46,5 +46,7 @@
   "codigoCliente": "Código do cliente {codigo}",
   "voceCancelouAgendamento": "Cancelou a marcação",
   "naoEncontradaTitulo": "Página não encontrada",
-  "naoEncontradaTexto": "Esta ligação não existe ou mudou. Continue pelo início da app."
+  "naoEncontradaTexto": "Esta ligação não existe ou mudou. Continue pelo início da app.",
+  "estrelas": "{n} de 5 estrelas",
+  "faltaPreencher": "Falta preencher: {campos}"
 }

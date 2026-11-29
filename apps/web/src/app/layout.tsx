@@ -15,8 +15,10 @@ import VisitTracker from '@/components/VisitTracker';
 // (Inter + o emoji do pneu 🛞 para aparelho antigo, 15/11).
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
-// Cor da barra do navegador no celular (site so em tema claro, por decisao)
-export const viewport: Viewport = { themeColor: '#2563eb', colorScheme: 'light' };
+// Cor da barra do navegador no celular (site so em tema claro, por decisao). viewport-fit=cover (teste Safari 29/11):
+// sem ele o env(safe-area-inset-bottom) vale 0 no iPhone e os elementos fixos embaixo (barra de abas, botao do chat,
+// CTA fixo, aviso de cookies, caixas de escrever, folhas) ja preparados com o inset ficavam atras da barra de inicio.
+export const viewport: Viewport = { themeColor: '#2563eb', colorScheme: 'light', viewportFit: 'cover' };
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://bipfix.com'),

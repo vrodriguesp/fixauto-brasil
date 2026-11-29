@@ -53,11 +53,18 @@ export default function NovaSolicitacaoScreen() {
   const [enviando, setEnviando] = useState(false);
   // id do pedido enviado (a tela de sucesso pergunta a preferencia de dia/turno - B09)
   const [enviado, setEnviado] = useState<string | null>(null);
+  // B2: o que falta para enviar, dito na tela (como o site), em vez do botao parado sem resposta
+  const [faltando, setFaltando] = useState<string[]>([]);
 
   useFocusEffect(
     useCallback(() => {
       if (!user) return;
-      supabase.from('veiculos').select('*').eq('profile_id', user.id).then(({ data }) => setVeiculos(((data as Veiculo[]) || []).filter((v) => v.fipe_marca)));
+      supabase.from('veiculos').select('*').eq('profile_id', user.id).then(({ data }) => {
+        const lista = ((data as Veiculo[]) || []).filter((v) => v.fipe_marca);
+        setVeiculos(lista);
+        // B2 (teste Safari 29/11): com UM carro so, ele ja vem escolhido (antes "Enviar" nao fazia nada e nao dizia por que)
+        if (lista.length === 1) setVeiculoId((atual) => atual || lista[0].id);
+      });
     }, [user])
   );
 
@@ -299,10 +306,22 @@ export default function NovaSolicitacaoScreen() {
         ))}
       </View>
 
+      {faltando.length ? (
+        <Text accessibilityRole="alert" testID="nova-faltando" className="text-sm text-red-700 bg-red-50 rounded-lg p-3 mb-3">{t('fixApp.faltaPreencher', { campos: faltando.join(', ') })}</Text>
+      ) : null}
       <Pressable
-        onPress={handleEnviar}
-        disabled={enviando || !veiculoId || !tipo || !endereco}
-        className="bg-primary-600 rounded-lg py-4 items-center mb-10 disabled:opacity-50"
+        onPress={() => {
+          const falta = [!tipo && t('novaSolicitacao.passoServico'), !veiculoId && t('novaSolicitacao.passoVeiculo'), !endereco && t('novaSolicitacao.passoLocal')].filter(Boolean) as string[];
+          setFaltando(falta);
+          if (falta.length) return;
+          handleEnviar();
+        }}
+        disabled={enviando}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: enviando }}
+        testID="nova-enviar"
+        className="bg-primary-600 rounded-lg py-4 items-center mb-10"
+        style={{ opacity: enviando || !veiculoId || !tipo || !endereco ? 0.5 : 1 }}
       >
         {enviando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('novaSolicitacao.enviarSolicitacao')}</Text>}
       </Pressable>

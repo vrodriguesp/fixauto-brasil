@@ -46,5 +46,7 @@
   "codigoCliente": "Kliendikood {codigo}",
   "voceCancelouAgendamento": "Sa tühistasid broneeringu",
   "naoEncontradaTitulo": "Lehte ei leitud",
-  "naoEncontradaTexto": "Seda linki pole või see on muutunud. Jätka rakenduse avalehelt."
+  "naoEncontradaTexto": "Seda linki pole või see on muutunud. Jätka rakenduse avalehelt.",
+  "estrelas": "{n} tärni 5-st",
+  "faltaPreencher": "Puudu: {campos}"
 }

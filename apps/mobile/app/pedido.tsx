@@ -454,7 +454,8 @@ export default function PedidoScreen() {
           if (chavesFalta.length > 0) { setMostrarFaltas(true); contarUmaVez(`edasi_bloqueado_${etapa}`); focarPrimeiro(chavesFalta[0]); return; }
           Keyboard.dismiss(); setMostrarFaltas(false); avancar();
         }} disabled={enviando} accessibilityRole="button" accessibilityState={{ disabled: enviando, busy: enviando }}
-          className={`flex-[2] rounded-lg py-4 items-center ${secundario ? 'border border-gray-300 bg-white' : 'bg-primary-600'} disabled:opacity-50`}>
+          className={`flex-[2] rounded-lg py-4 items-center ${secundario ? 'border border-gray-300 bg-white' : 'bg-primary-600'}`}
+          style={{ opacity: (enviando) ? 0.5 : 1 }}>
           {enviando ? <ActivityIndicator color="#fff" /> : <Text className={`font-semibold text-base ${secundario ? 'text-gray-800' : 'text-white'}`}>{rotulo || t('pedidoSemConta.next')}</Text>}
         </Pressable>
       </View>
@@ -713,7 +714,8 @@ export default function PedidoScreen() {
             className="border border-gray-300 rounded-lg px-4 py-3 text-2xl font-semibold text-center" style={{ letterSpacing: 8 }} />
           <Erro />
           {aviso ? <Text accessibilityRole="alert" className="text-sm text-green-700 mt-2">{aviso}</Text> : null}
-          <Pressable onPress={confirmar} disabled={codigo.length !== 6 || enviando} accessibilityRole="button" className="bg-green-600 rounded-lg py-4 items-center mt-4 disabled:opacity-50">
+          <Pressable onPress={confirmar} disabled={codigo.length !== 6 || enviando} accessibilityRole="button" className="bg-green-600 rounded-lg py-4 items-center mt-4"
+          style={{ opacity: (codigo.length !== 6 || enviando) ? 0.5 : 1 }}>
             {enviando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('pedidoSemConta.confirmarEnviar')}</Text>}
           </Pressable>
           <Text className="text-xs text-gray-600 mt-3">{t('pedidoSemConta.codigoBotaoEmail')}</Text>
@@ -737,7 +739,8 @@ export default function PedidoScreen() {
                   <Text className="text-sm text-amber-800 underline">{t('pedidoSemConta.voceQuisDizer', { email: sugestaoEmail(emailNovo) })}</Text>
                 </Pressable>
               )}
-              <Pressable onPress={() => reenviar(emailNovo.trim())} disabled={!EMAIL_OK.test(emailNovo.trim()) || esperaReenvio > 0 || enviando} accessibilityRole="button" className="bg-primary-600 rounded-lg py-3 items-center mt-2 disabled:opacity-50">
+              <Pressable onPress={() => reenviar(emailNovo.trim())} disabled={!EMAIL_OK.test(emailNovo.trim()) || esperaReenvio > 0 || enviando} accessibilityRole="button" className="bg-primary-600 rounded-lg py-3 items-center mt-2"
+          style={{ opacity: (!EMAIL_OK.test(emailNovo.trim()) || esperaReenvio > 0 || enviando) ? 0.5 : 1 }}>
                 <Text className="text-white font-semibold">{t('pedidoSemConta.enviarParaEsteEmail')}</Text>
               </Pressable>
             </View>

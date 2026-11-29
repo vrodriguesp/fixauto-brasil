@@ -46,5 +46,7 @@
   "codigoCliente": "Customer code {codigo}",
   "voceCancelouAgendamento": "You cancelled the booking",
   "naoEncontradaTitulo": "Page not found",
-  "naoEncontradaTexto": "This link does not exist or has changed. Continue from the app home screen."
+  "naoEncontradaTexto": "This link does not exist or has changed. Continue from the app home screen.",
+  "estrelas": "{n} of 5 stars",
+  "faltaPreencher": "Still missing: {campos}"
 }

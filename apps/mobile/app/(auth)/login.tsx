@@ -201,8 +201,8 @@ export default function LoginScreen() {
             <Pressable
               onPress={handleEntrar}
               disabled={loading || !email || !senha}
-              className="bg-primary-600 rounded-xl py-4 items-center disabled:opacity-50"
-            >
+              className="bg-primary-600 rounded-xl py-4 items-center"
+          style={{ opacity: (loading || !email || !senha) ? 0.5 : 1 }}>
               {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('auth.entrar')}</Text>}
             </Pressable>
 

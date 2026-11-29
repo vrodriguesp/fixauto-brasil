@@ -441,8 +441,8 @@ export default function EmergenciaScreen() {
       <Pressable
         onPress={handleEnviar}
         disabled={enviando || (!coords && !endereco) || faltaContato || !placaValida(placa)}
-        className="bg-red-600 rounded-lg py-4 items-center mb-10 disabled:opacity-50"
-      >
+        className="bg-red-600 rounded-lg py-4 items-center mb-10"
+          style={{ opacity: (enviando || (!coords && !endereco) || faltaContato || !placaValida(placa)) ? 0.5 : 1 }}>
         {enviando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('emergencia.enviarRegistro')}</Text>}
       </Pressable>
     </RolagemTeclado>

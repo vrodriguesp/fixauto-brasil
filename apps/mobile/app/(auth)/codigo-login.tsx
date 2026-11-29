@@ -99,7 +99,8 @@ export default function CodigoLoginScreen() {
             <TextInput autoCorrect={false} accessibilityLabel={t('auth.email')} value={email} onChangeText={setEmail}
               autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress"
               returnKeyType="go" onSubmitEditing={enviar} className={`${CAMPO} mb-6`} />
-            <Pressable onPress={enviar} disabled={loading || !email.trim()} accessibilityRole="button" className="bg-primary-600 rounded-xl py-4 items-center disabled:opacity-50">
+            <Pressable onPress={enviar} disabled={loading || !email.trim()} accessibilityRole="button" className="bg-primary-600 rounded-xl py-4 items-center"
+          style={{ opacity: (loading || !email.trim()) ? 0.5 : 1 }}>
               {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('auth.enviarCodigo')}</Text>}
             </Pressable>
           </>
@@ -109,7 +110,8 @@ export default function CodigoLoginScreen() {
             <TextInput accessibilityLabel={t('auth.codigo')} value={codigo} onChangeText={(v) => setCodigo(v.replace(/\D/g, '').slice(0, 6))}
               keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus
               className="border border-gray-300 rounded-xl px-4 py-3 text-2xl font-semibold text-center mb-4" style={{ letterSpacing: 8 }} />
-            <Pressable onPress={entrar} disabled={loading || codigo.length !== 6} accessibilityRole="button" className="bg-primary-600 rounded-xl py-4 items-center disabled:opacity-50">
+            <Pressable onPress={entrar} disabled={loading || codigo.length !== 6} accessibilityRole="button" className="bg-primary-600 rounded-xl py-4 items-center"
+          style={{ opacity: (loading || codigo.length !== 6) ? 0.5 : 1 }}>
               {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{t('auth.entrar')}</Text>}
             </Pressable>
             <Text className="text-xs text-gray-500 mt-3">{t('auth.codigoSpam')}</Text>

@@ -56,7 +56,8 @@ export function TelefoneDepoisDoAceite({ oficinaNome }: { oficinaNome: string })
         <Ionicons name="lock-closed-outline" size={14} color="#15803d" style={{ marginTop: 2 }} />
         <Text className="flex-1 text-xs text-gray-600">{t('telefoneOficina.privacidade')}</Text>
       </View>
-      <Pressable onPress={salvar} disabled={salvando} accessibilityRole="button" className="bg-primary-600 rounded-lg py-3 items-center mt-3 disabled:opacity-50" testID="telefone-aceite-salvar">
+      <Pressable onPress={salvar} disabled={salvando} accessibilityRole="button" className="bg-primary-600 rounded-lg py-3 items-center mt-3" testID="telefone-aceite-salvar"
+          style={{ opacity: (salvando) ? 0.5 : 1 }}>
         {salvando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold">{t('telefoneOficina.salvar')}</Text>}
       </Pressable>
     </View>
@@ -97,7 +98,8 @@ export function CompartilharTelefone({ solicitacaoId, oficinaId, oficinaNome }: 
       <CampoTelefone rotulo={t('pedidoSemConta.telefone')} value={telefone} onChange={(v) => { setTelefone(v); setErro(''); }} />
       {erro ? <Text accessibilityRole="alert" className="text-sm text-red-700 mt-1">{erro}</Text> : null}
       <View className="flex-row gap-2 mt-2">
-        <Pressable onPress={enviar} disabled={enviando} accessibilityRole="button" className="flex-1 bg-primary-600 rounded-lg py-3 items-center disabled:opacity-50" testID="compartilhar-telefone-enviar">
+        <Pressable onPress={enviar} disabled={enviando} accessibilityRole="button" className="flex-1 bg-primary-600 rounded-lg py-3 items-center" testID="compartilhar-telefone-enviar"
+          style={{ opacity: (enviando) ? 0.5 : 1 }}>
           {enviando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold">{t('telefoneOficina.compartilharEnviar')}</Text>}
         </Pressable>
         <Pressable onPress={() => { setAberto(false); setErro(''); }} accessibilityRole="button" className="flex-1 border border-gray-300 rounded-lg py-3 items-center">
