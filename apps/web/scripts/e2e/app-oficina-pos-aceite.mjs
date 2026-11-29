@@ -261,7 +261,8 @@ try {
           await p.getByTestId('opcao-mudar-data').click(); await p.waitForTimeout(500);
           await p.getByTestId('md-enviar').click(); await p.waitForTimeout(400);
           ok('B2 sem dia -> "vali uus paev"', (await p.getByTestId('md-erro-sem-data').count()) === 1);
-          const diaBtn = p.locator('[data-testid^="md-dia-"]').locator('visible=true');
+          // sem os pontos "md-dia-preferido-" e sem o dia ja agendado (mesmo dia + "serve-sim" e recusado de proposito: MESMO_DIA_SO_COMBINADO)
+          const diaBtn = p.locator(`[data-testid^="md-dia-"]:not([data-testid*="preferido"]):not([data-testid="md-dia-${dia(diaUtil(3))}"])`).locator("visible=true");
           const nDias = await diaBtn.count();
           ok('B2 dias oferecidos (sem sabado/domingo) e ponto azul nos dias do motorista (ter/qui)', nDias > 3 && (await p.locator('[data-testid^="md-dia-preferido-"]').count()) > 0);
           await diaBtn.nth(Math.min(3, nDias - 1)).click(); await p.waitForTimeout(300);
