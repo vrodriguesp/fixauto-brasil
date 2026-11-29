@@ -10,7 +10,8 @@
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://bipfix.com",
         "EXPO_PUBLIC_SUPABASE_URL": "https://supabase.bipfix.com",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg4Njk2ODA4LCJleHAiOjE5NDYzNzY4MDh9.VRorXbFakpCWf8Q5ODEtvOVj25XXjqkR4OYkqE6wpuY"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg4Njk2ODA4LCJleHAiOjE5NDYzNzY4MDh9.VRorXbFakpCWf8Q5ODEtvOVj25XXjqkR4OYkqE6wpuY",
+        "SHARP_IGNORE_GLOBAL_LIBVIPS": "1"
       }
     },
     "preview": {
@@ -22,7 +23,8 @@
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://bipfix.com",
         "EXPO_PUBLIC_SUPABASE_URL": "https://supabase.bipfix.com",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg4Njk2ODA4LCJleHAiOjE5NDYzNzY4MDh9.VRorXbFakpCWf8Q5ODEtvOVj25XXjqkR4OYkqE6wpuY"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg4Njk2ODA4LCJleHAiOjE5NDYzNzY4MDh9.VRorXbFakpCWf8Q5ODEtvOVj25XXjqkR4OYkqE6wpuY",
+        "SHARP_IGNORE_GLOBAL_LIBVIPS": "1"
       }
     },
     "production": {
@@ -31,12 +33,16 @@
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://bipfix.com",
         "EXPO_PUBLIC_SUPABASE_URL": "https://supabase.bipfix.com",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg4Njk2ODA4LCJleHAiOjE5NDYzNzY4MDh9.VRorXbFakpCWf8Q5ODEtvOVj25XXjqkR4OYkqE6wpuY"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg4Njk2ODA4LCJleHAiOjE5NDYzNzY4MDh9.VRorXbFakpCWf8Q5ODEtvOVj25XXjqkR4OYkqE6wpuY",
+        "SHARP_IGNORE_GLOBAL_LIBVIPS": "1"
       }
     },
     "production-local": {
       "extends": "production",
-      "credentialsSource": "local"
+      "credentialsSource": "local",
+      "env": {
+        "SHARP_IGNORE_GLOBAL_LIBVIPS": "1"
+      }
     }
   },
   "submit": {
