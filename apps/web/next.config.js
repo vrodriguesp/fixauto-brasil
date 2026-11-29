@@ -57,7 +57,20 @@ const nextConfig = {
       { source: '/:arquivo*.(png|webp|ico|svg|jpg)', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }] },
     ];
   },
-  transpilePackages: ['@fixauto/shared'],
+  // intl-messageformat (usado pelo next-intl/use-intl, vai no chunk do layout =
+  // todas as paginas) e publicado em ES2022 com "static { }" em classe, que o
+  // Safari so entende a partir do 16.4: no iPhone com iOS 15/16.0-16.3 o chunk
+  // inteiro da SyntaxError e a pagina fica sem JS (formulario do pedido nao
+  // funciona, 29/11). O Next nao transpila node_modules; listando aqui o SWC
+  // reescreve para os navegadores padrao do Next 14 (safari 12+). Os @formatjs
+  // sao as dependencias dele, ja no mesmo chunk.
+  transpilePackages: [
+    '@fixauto/shared',
+    'intl-messageformat',
+    '@formatjs/icu-messageformat-parser',
+    '@formatjs/icu-skeleton-parser',
+    '@formatjs/fast-memoize',
+  ],
   experimental: {
     // geoip-lite le a base de IPs do disco via __dirname - empacotado pelo
     // webpack, o caminho quebra (usado em api/visita).
