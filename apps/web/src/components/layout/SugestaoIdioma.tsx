@@ -60,8 +60,9 @@ export default function SugestaoIdioma() {
     try {
       localStorage.setItem(CHAVE_FECHADA, '1');
     } catch {}
-    // Dispensou a sugestao: prefere a versao em que esta
-    lembrarIdioma(locale);
+    // Dispensou a sugestao: prefere a versao em que esta (so o cookie da home; o idioma da conta so muda
+    // quando a pessoa escolhe no seletor/rodape - abrir ou fechar aviso nao conta)
+    lembrarIdioma(locale, false);
     setSugerido(null);
   };
 

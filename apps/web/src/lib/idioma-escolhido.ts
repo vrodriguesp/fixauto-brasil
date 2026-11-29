@@ -14,8 +14,10 @@ export const EVENTO_TROCA_IDIOMA = 'bipfix:antes-trocar-idioma';
 // regra de Airbnb/Booking/Google, decisao do dono 31/10.
 // Devolve a gravacao: quem troca de pagina espera por ela (antes a pagina recarregava antes de
 // gravar e a conta ficava na lingua velha - avisos em italiano numa conta usada em ET, dono 08/11).
-export function lembrarIdioma(locale: string): Promise<void> {
-  const gravar = supabase.auth.getSession().then(async ({ data }) => {
+// conta=false: so o cookie (fechar a sugestao de idioma nao e escolher a lingua da conta - pendencia 29/11:
+// quem abria /ee/et com o navegador em russo e fechava o aviso passava a receber e-mails/SMS em estoniano).
+export function lembrarIdioma(locale: string, conta = true): Promise<void> {
+  const gravar = !conta ? Promise.resolve() : supabase.auth.getSession().then(async ({ data }) => {
     const id = data.session?.user?.id;
     if (id) await supabase.from('profiles').update({ idioma: locale }).eq('id', id);
   }).catch(() => {});
