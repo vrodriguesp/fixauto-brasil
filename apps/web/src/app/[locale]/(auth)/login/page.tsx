@@ -170,7 +170,7 @@ export default function LoginPage() {
     const d = res ? await res.json().catch(() => ({})) : {};
     setLoading(false);
     if (!res || !res.ok) { setError(textoErroApi(te, res?.status || 500, d)); return; }
-    setCodigoId(d.id); setCodigo(''); setEsperaReenvio(30);
+    setCodigoId(d.id); setCodigo(''); setEsperaReenvio(60);
   };
 
   const entrarComCodigo = async (e: React.FormEvent) => {
@@ -304,6 +304,8 @@ export default function LoginPage() {
           ) : codigoMode && codigoId ? (
             <form onSubmit={entrarComCodigo} className="space-y-4" data-testid="login-codigo-digitar">
               <p className="text-sm text-gray-700" role="status">{t('codigoEnviadoTexto', { email: email.trim() })}</p>
+              {/* o e-mail digitado em destaque: quem errou uma letra (GT Performance 30/11: 3 codigos para e-mails sem conta) ve e corrige */}
+              <p className="text-base font-semibold text-gray-900 break-all bg-gray-50 border border-gray-200 rounded-lg px-3 py-2" data-testid="login-codigo-email-digitado">{email.trim()}</p>
               <div>
                 <label htmlFor="login-codigo" className="block text-sm font-medium text-gray-700 mb-1">{t('labelCodigo')}</label>
                 <input id="login-codigo" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} autoFocus
@@ -315,7 +317,8 @@ export default function LoginPage() {
               <button type="button" onClick={() => enviarCodigo()} disabled={esperaReenvio > 0 || loading} className="w-full min-h-[44px] text-sm text-primary-700 underline disabled:text-gray-400 disabled:no-underline">
                 {esperaReenvio > 0 ? t('reenviarEm', { s: esperaReenvio }) : t('reenviarCodigo')}
               </button>
-              <button type="button" onClick={() => { setCodigoId(null); setCodigo(''); setError(''); }} className="w-full min-h-[44px] text-sm text-gray-500 hover:text-gray-700">{t('outroEmail')}</button>
+              <button type="button" onClick={() => { setCodigoId(null); setCodigo(''); setError(''); setEsperaReenvio(0); }} className="w-full min-h-[44px] text-sm text-gray-500 hover:text-gray-700">{t('outroEmail')}</button>
+              <button type="button" onClick={() => { setCodigoMode(false); setCodigoId(null); setCodigo(''); setError(''); setEsperaReenvio(0); }} className="w-full min-h-[44px] text-sm text-gray-500 hover:text-gray-700" data-testid="login-codigo-para-senha">{t('entrarComSenha')}</button>
             </form>
           ) : (
             <>

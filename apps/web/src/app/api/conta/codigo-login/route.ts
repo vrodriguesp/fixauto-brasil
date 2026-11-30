@@ -10,15 +10,17 @@ const HORA = 60 * 60 * 1000;
 
 // Tela de login, "Receber um codigo por e-mail" (lib/codigo-login.ts). Sempre
 // responde { id } - exista ou nao a conta, com ou sem senha - para nao revelar
-// quais e-mails estao cadastrados. Limites iguais ao /api/esqueci-senha: 10/h
-// por IP e 1 por e-mail a cada 2 min (acima disso responde igual, sem enviar).
+// quais e-mails estao cadastrados. Limites: 10/h por IP e 1 por e-mail por minuto,
+// a mesma espera do "reenviar" da tela (site e app; antes 2 min com o botao em 30 s:
+// quem reenviava nesse meio via "enviado" e nada chegava - 30/11). Acima disso
+// responde igual, sem enviar.
 export async function POST(req: NextRequest) {
   try {
     const b = await req.json().catch(() => ({}));
     const email = validarEmail(b?.email, true)!;
     const idiomaTela = typeof b?.idioma === 'string' ? b.idioma : null;
     const chave = email.toLowerCase();
-    if (!dentroDoLimite(`codigo-login:${ipDe(req)}`, 10, HORA) || !dentroDoLimite(`codigo-login-email:${chave}`, 1, 2 * 60 * 1000)) {
+    if (!dentroDoLimite(`codigo-login:${ipDe(req)}`, 10, HORA) || !dentroDoLimite(`codigo-login-email:${chave}`, 1, 60 * 1000)) {
       return NextResponse.json({ id: randomUUID() });
     }
     limparCodigosLogin().catch(() => {});

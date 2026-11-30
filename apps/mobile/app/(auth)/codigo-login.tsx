@@ -42,7 +42,7 @@ export default function CodigoLoginScreen() {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new ErroApi(res.status, d.codigo);
-      setId(d.id); setCodigo(''); setEsperaReenvio(30);
+      setId(d.id); setCodigo(''); setEsperaReenvio(60);
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -85,7 +85,9 @@ export default function CodigoLoginScreen() {
     <SafeAreaView className="flex-1 bg-white" edges={['top', 'bottom']}>
       <RolagemTeclado bottomOffset={24} className="flex-1" keyboardDismissMode="on-drag" contentContainerClassName="flex-grow justify-center px-6 py-8" keyboardShouldPersistTaps="handled">
         <Text className="text-2xl font-bold text-gray-900 mb-2">{t('auth.codigoTitulo')}</Text>
-        <Text className="text-gray-600 mb-6">{id ? t('auth.codigoEnviadoTexto', { email: email.trim() }) : t('auth.codigoTexto')}</Text>
+        <Text className={id ? 'text-gray-600 mb-2' : 'text-gray-600 mb-6'}>{id ? t('auth.codigoEnviadoTexto', { email: email.trim() }) : t('auth.codigoTexto')}</Text>
+        {/* o e-mail digitado em destaque (GT Performance 30/11 errou o dominio e esperou um codigo que nao vinha) */}
+        {id && <Text className="text-base font-semibold text-gray-900 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 mb-6">{email.trim()}</Text>}
 
         {erro && (
           <View className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 mb-4">
@@ -120,7 +122,7 @@ export default function CodigoLoginScreen() {
                 {esperaReenvio > 0 ? t('auth.reenviarEm', { s: esperaReenvio }) : t('auth.reenviarCodigo')}
               </Text>
             </Pressable>
-            <Pressable onPress={() => { setId(null); setCodigo(''); setErro(null); }} accessibilityRole="button" className="min-h-[44px] justify-center">
+            <Pressable onPress={() => { setId(null); setCodigo(''); setErro(null); setEsperaReenvio(0); }} accessibilityRole="button" className="min-h-[44px] justify-center">
               <Text className="text-gray-600 underline">{t('auth.outroEmail')}</Text>
             </Pressable>
           </>
