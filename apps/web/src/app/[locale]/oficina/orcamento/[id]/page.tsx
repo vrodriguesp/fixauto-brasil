@@ -13,7 +13,7 @@ import { useSolicitacoes } from '@/hooks/use-solicitacoes';
 import { useOrcamentos } from '@/hooks/use-orcamentos';
 import { useAuth } from '@/lib/auth-context';
 import type { TipoItemOrcamento, AnaliseDano } from '@fixauto/shared';
-import { acaoEtiquetaIA, etiquetasMarcadas } from '@fixauto/shared';
+import { acaoEtiquetaIA, etiquetasMarcadas, temPreco, linhaIASemPreco, semLinhasIASemPreco, linhaInicialIntocada } from '@fixauto/shared';
 import { formatCurrency, cleanDescricao, rotuloTipoPedido, INTL_LOCALE } from '@/lib/utils';
 import { currencyForCountry } from '@/lib/currency';
 import { supabase } from '@/lib/supabase';
@@ -332,8 +332,9 @@ export default function EnviarOrcamentoPage() {
   const alternarEtiquetaIA = (k: number, texto: string) => {
     const a = acaoEtiquetaIA(itens, k);
     if (a.acao === 'adicionar') {
-      const linha: ItemForm = { ...novoItem(), descricao: texto, ia: k };
-      if (a.substituir != null) setItens([linha]); else addItem(linha);
+      // linha vazia reaproveitada: mantem o tipo/quantidade que a oficina ja escolheu nela (revisao Fable 3)
+      if (a.substituir != null) setItens([{ ...itens[a.substituir], descricao: texto, ia: k }]);
+      else addItem({ ...novoItem(), descricao: texto, ia: k });
     } else if (a.acao === 'remover') {
       if (itens.length > 1) removeItem(a.indice); else setItens([novoItem()]);
     } else {
@@ -344,6 +345,14 @@ export default function EnviarOrcamentoPage() {
     }
   };
   const marcadasIA = etiquetasMarcadas(itens);
+  // campo vazio em vermelho (dono 01/12): preco e quantidade vazios ficam destacados ate serem preenchidos, em todas as
+  // linhas, menos na linha inicial em branco enquanto ninguem mexeu nela (nada vermelho ao abrir). A quantidade so fica
+  // vazia enquanto a oficina apaga o numero (ao sair do campo volta 1 - CampoNumero), por isso o indice do campo vazio.
+  const [qtdVazia, setQtdVazia] = useState<number | null>(null);
+  const faltaPrecoItem = (item: ItemForm, i: number) => !temPreco(item) && (erroItemValor || !linhaInicialIntocada(itens, i));
+  const faltaQtdItem = (item: ItemForm, i: number) => qtdVazia === i || !((Number(item.quantidade) || 0) > 0);
+  // linhas da etiqueta sem preco: nao bloqueiam o envio, ficam fora do orcamento (nota ao lado do botao)
+  const temIASemPreco = itens.some(linhaIASemPreco);
 
   const refCamera = useRef<HTMLInputElement>(null);
   const refArquivo = useRef<HTMLInputElement>(null);
@@ -387,7 +396,7 @@ ${d.observacoes}` : d.observacoes));
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orcamentoId: existingQuote.id, motivo: motivoRevisao, prazoDias,
-          itens: itens.map((i) => ({ descricao: i.descricao, tipo: i.tipo, quantidade: i.quantidade, valor_unitario: i.valor_unitario })),
+          itens: semLinhasIASemPreco(itens).map((i) => ({ descricao: i.descricao, tipo: i.tipo, quantidade: i.quantidade, valor_unitario: i.valor_unitario })),
         }),
       }).catch(() => null);
       const d = res ? await res.json().catch(() => ({})) : {};
@@ -429,7 +438,10 @@ ${d.observacoes}` : d.observacoes));
     // item com valor e sem nome (caso real 19/11: a oficina digitou so o preco): o cliente via uma linha em branco
     // com o valor; vai com o rotulo do tipo do pedido (ex.: "Kere ja värvimine")
     const nomePadrao = rotuloTipoPedido(tc, solicitacao?.tipo || 'outro', solicitacao?.descricao);
-    const itensPayload = itens.map(item => ({
+    // dono 01/12: linha criada pela etiqueta da IA e sem preco (vazio/0) sai do orcamento em vez de ir ao cliente
+    // como "0 €"; linhas feitas a mao continuam como antes. O total nao muda (essas linhas valem 0) e o bloqueio
+    // "falta preco" acima continua igual quando nao sobra nenhuma linha com preco.
+    const itensPayload = semLinhasIASemPreco(itens).map(item => ({
       descricao: item.descricao.trim() || nomePadrao,
       tipo: item.tipo,
       valor_unitario: item.valor_unitario,
@@ -888,12 +900,13 @@ ${d.observacoes}` : d.observacoes));
                     <div className="flex-1">
                       <CampoNumero
                         id={`orc-item-valor-${index}`}
-                        className={`input-field ${erroItemValor ? '!border-red-400 bg-red-50' : ''}`}
+                        className={`input-field ${faltaPrecoItem(item, index) ? '!border-red-400 bg-red-50 ring-1 ring-red-300' : ''}`}
                         placeholder={t('placeholderValor')}
                         aria-label={`${t('placeholderValor')} *`}
                         aria-required="true"
-                        aria-invalid={erroItemValor || undefined}
-                        aria-describedby={erroItemValor ? 'erro-item-valor' : undefined}
+                        aria-invalid={faltaPrecoItem(item, index) || undefined}
+                        aria-describedby={[erroItemValor ? 'erro-item-valor' : '', faltaPrecoItem(item, index) ? `orc-item-falta-${index}` : ''].filter(Boolean).join(' ') || undefined}
+                        data-testid={`orc-item-valor-${index}`}
                         decimal
                         vazioQuandoZero
                         value={item.valor_unitario}
@@ -902,16 +915,26 @@ ${d.observacoes}` : d.observacoes));
                     </div>
                     <div className="w-20">
                       <CampoNumero
-                        className="input-field"
+                        className={`input-field ${faltaQtdItem(item, index) ? '!border-red-400 bg-red-50 ring-1 ring-red-300' : ''}`}
                         placeholder={t('placeholderQtd')}
                         aria-label={t('placeholderQtd')}
+                        aria-invalid={faltaQtdItem(item, index) || undefined}
+                        aria-describedby={faltaQtdItem(item, index) ? `orc-item-falta-${index}` : undefined}
+                        data-testid={`orc-item-qtd-${index}`}
                         min={1}
                         value={item.quantidade}
                         onChange={(n) => updateItem(index, 'quantidade', n)}
+                        aoVazio={(v) => setQtdVazia((q) => (v ? index : q === index ? null : q))}
                       />
                     </div>
                   </div>
                 </div>
+                {(faltaPrecoItem(item, index) || faltaQtdItem(item, index)) && (
+                  // nao so a cor: o texto diz o que falta (o campo aponta para ele com aria-describedby)
+                  <p id={`orc-item-falta-${index}`} className="mt-1 text-xs font-medium text-red-700 break-words" data-testid={`orc-item-falta-${index}`}>
+                    {[faltaPrecoItem(item, index) ? t('faltaPrecoLinha') : '', faltaQtdItem(item, index) ? t('faltaQtdLinha') : ''].filter(Boolean).join(' · ')}
+                  </p>
+                )}
                 {item.valor_unitario > 0 && (
                   <p className="text-sm text-gray-500 mt-2 text-right">
                     {t('subtotal')}: {formatCurrency(item.valor_unitario * item.quantidade, moeda, locale)}
@@ -1162,6 +1185,10 @@ ${d.observacoes}` : d.observacoes));
           <div className="mb-3 flex justify-end" data-testid="dispensar-no-form">
             <DispensarPedido destaque solicitacaoId={solicitacao.id} oficinaId={oficina.id} aoMudar={() => router.push('/oficina/pedidos')} />
           </div>
+        )}
+        {/* dono 01/12: linhas da etiqueta da IA sem preco nao entram no orcamento (sao tiradas no envio) */}
+        {mostraForm && temIASemPreco && (
+          <p role="note" className="mb-3 text-right text-sm text-indigo-800" data-testid="nota-ia-sem-preco">ⓘ {t('iaSemPrecoNota')}</p>
         )}
         <div className="flex justify-end gap-3">
           <button type="button" onClick={() => router.back()} className="btn-secondary">

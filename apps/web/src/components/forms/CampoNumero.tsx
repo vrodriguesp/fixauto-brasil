@@ -15,6 +15,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 
   min?: number;
   decimal?: boolean;
   vazioQuandoZero?: boolean; // preco: mostra o campo vazio (placeholder) em vez de "0"
+  aoVazio?: (vazio: boolean) => void; // avisa quando o texto fica vazio/abaixo do minimo ou volta a valer (destaque em vermelho, 01/12)
 };
 
 const ler = (txt: string, decimal: boolean) => {
@@ -23,7 +24,7 @@ const ler = (txt: string, decimal: boolean) => {
   return Number.isFinite(n) ? n : NaN;
 };
 
-export default function CampoNumero({ value, onChange, min = 0, decimal = false, vazioQuandoZero = false, onBlur, ...resto }: Props) {
+export default function CampoNumero({ value, onChange, min = 0, decimal = false, vazioQuandoZero = false, aoVazio, onBlur, ...resto }: Props) {
   const mostrar = (n: number) => (vazioQuandoZero && !n ? '' : String(n));
   const [txt, setTxt] = useState(() => mostrar(value));
   // valor mudado por fora (ex.: a IA leu o orcamento): atualiza o texto
@@ -42,11 +43,12 @@ export default function CampoNumero({ value, onChange, min = 0, decimal = false,
         const v = e.target.value.replace(decimal ? /[^\d.,]/g : /\D/g, '');
         setTxt(v);
         const n = ler(v, decimal);
+        aoVazio?.(Number.isNaN(n) || n < min);
         if (!Number.isNaN(n) && n >= min) onChange(n);
       }}
       onBlur={(e) => {
         const n = ler(txt, decimal);
-        if (Number.isNaN(n) || n < min) { onChange(min); setTxt(mostrar(min)); }
+        if (Number.isNaN(n) || n < min) { onChange(min); setTxt(mostrar(min)); aoVazio?.(false); }
         onBlur?.(e);
       }}
     />

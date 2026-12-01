@@ -7,6 +7,11 @@
 //     nada gravado antes de enviar; sem rolagem lateral
 //  B  etiqueta + preco + data + enviar -> orcamento gravado com a linha (texto da etiqueta, preco digitado)
 //  C  fora do formulario as etiquetas continuam texto: pedido da oficina (DamageAnalysis) e pagina do motorista
+//  D  ajustes do dono 01/12 (et 1280 e ru 390, pedido novo cada): nada vermelho ao abrir; etiqueta na linha vazia
+//     mantem tipo/quantidade; preco/quantidade vazios em vermelho (aria-invalid + texto "falta") ate preencher; preco
+//     "0" = sem preco (2o clique tira); nota "linhas da IA sem preco nao entram" so com etiqueta sem preco; tudo sem
+//     preco -> bloqueio de sempre (itemSemValor), nada gravado; 3 etiquetas e so 1 preco -> 1 linha gravada (et);
+//     + linha manual sem preco continua indo como antes, 0 EUR (ru)
 //   SITE=http://localhost:3141 node etiquetas-ia-orcamento.mjs <apps/web/.env.local>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -188,6 +193,73 @@ try {
     const it = os[0]?.itens || [];
     ok('B: orcamento enviado com a linha da etiqueta e o preco digitado', os.length === 1 && it.length === 1 && it[0].descricao === PECAS[0] && Number(it[0].valor_unitario) === 89 && Number(os[0].valor_total) === 89, JSON.stringify(os));
     await p.screenshot({ path: path.join(OUT, 'ru_390_04_enviado.png') });
+    await ctx.close();
+  }
+
+  // ---------- D: ajustes do dono 01/12 (vermelho, nota, envio sem as etiquetas sem preco) ----------
+  for (const [lg, largura, textos] of [['et', 1280, PECAS.map((x) => ET[x])], ['ru', 390, PECAS]]) {
+    const T = msgWeb(lg); const nome = `D ${lg} ${largura}`;
+    const sD = await pedido();
+    const ctx = await contexto(browser, largura, lg === 'ru' ? 'ru-RU' : 'et-EE');
+    const p = await entrar(ctx, oEmail, `/ee/${lg}`);
+    const erros = []; p.on('pageerror', (e) => erros.push(e.message));
+    await p.goto(`${SITE}/ee/${lg}/oficina/orcamento/${sD.id}`, { waitUntil: 'networkidle' });
+    await esperar(p, 'ia-etiqueta-0'); await sleep(800);
+    const inval = (id) => p.getByTestId(id).getAttribute('aria-invalid');
+    const vermelho = (id) => p.getByTestId(id).evaluate((e) => e.className.includes('border-red-400'));
+    const falta = async (i) => ((await p.getByTestId(`orc-item-falta-${i}`).count()) ? (await p.getByTestId(`orc-item-falta-${i}`).innerText()).trim() : null);
+    const nota = async () => ((await p.getByTestId('nota-ia-sem-preco').count()) ? (await p.getByTestId('nota-ia-sem-preco').innerText()).trim() : null);
+    const linha = (i) => p.locator('[data-testid="cartao-itens"] .space-y-4 > div').nth(i);
+
+    ok(`${nome}: ao abrir nada vermelho (linha inicial intocada), sem nota`, (await inval('orc-item-valor-0')) === null && (await inval('orc-item-qtd-0')) === null && !(await vermelho('orc-item-valor-0')) && (await falta(0)) === null && (await nota()) === null);
+    // tipo/quantidade escolhidos na linha vazia ficam quando a etiqueta a usa (revisao Fable 3)
+    await linha(0).locator('select').selectOption('peca');
+    await p.getByTestId('orc-item-qtd-0').fill('3'); await p.getByTestId('orc-item-qtd-0').blur(); await sleep(200);
+    ok(`${nome}: mexer so no tipo/qtd da linha vazia nao pinta o preco`, (await inval('orc-item-valor-0')) === null && (await falta(0)) === null);
+    await p.getByTestId('ia-etiqueta-0').click(); await sleep(250);
+    ok(`${nome}: etiqueta na linha vazia mantem tipo "peca" e quantidade 3`, JSON.stringify(await descs(p)) === JSON.stringify([textos[0]]) && (await linha(0).locator('select').inputValue()) === 'peca' && (await p.getByTestId('orc-item-qtd-0').inputValue()) === '3', `${await linha(0).locator('select').inputValue()} ${await p.getByTestId('orc-item-qtd-0').inputValue()}`);
+    ok(`${nome}: linha da etiqueta sem preco = preco vermelho + aria-invalid + texto "${T('oficinaEnviarOrcamento.faltaPrecoLinha')}"`, (await inval('orc-item-valor-0')) === 'true' && await vermelho('orc-item-valor-0') && (await falta(0)) === T('oficinaEnviarOrcamento.faltaPrecoLinha')
+      && ((await p.getByTestId('orc-item-valor-0').getAttribute('aria-describedby')) || '').includes('orc-item-falta-0'), await falta(0));
+    ok(`${nome}: nota perto do Enviar visivel`, (await nota()) === `ⓘ ${T('oficinaEnviarOrcamento.iaSemPrecoNota')}`, await nota());
+    await p.getByTestId('nota-ia-sem-preco').scrollIntoViewIfNeeded();
+    await p.screenshot({ path: path.join(OUT, `${lg}_${largura}_10_nota.png`), fullPage: largura < 500 });
+    // quantidade apagada: vermelha enquanto vazia
+    await p.getByTestId('orc-item-qtd-0').fill(''); await sleep(150);
+    ok(`${nome}: quantidade apagada = vermelha + aria-invalid + texto`, (await inval('orc-item-qtd-0')) === 'true' && await vermelho('orc-item-qtd-0') && ((await falta(0)) || '').includes(T('oficinaEnviarOrcamento.faltaQtdLinha')), await falta(0));
+    await p.getByTestId('orc-item-qtd-0').fill('1'); await sleep(150);
+    ok(`${nome}: quantidade preenchida = sai o vermelho da quantidade`, (await inval('orc-item-qtd-0')) === null && !((await falta(0)) || '').includes(T('oficinaEnviarOrcamento.faltaQtdLinha')));
+    // preco "0" conta como sem preco: continua vermelho e o 2o clique tira a linha
+    await p.getByTestId('orc-item-valor-0').fill('0'); await p.getByTestId('orc-item-valor-0').blur(); await sleep(150);
+    ok(`${nome}: preco "0" continua vermelho`, (await inval('orc-item-valor-0')) === 'true' && (await nota()) !== null);
+    await p.getByTestId('ia-etiqueta-0').click(); await sleep(250);
+    ok(`${nome}: preco "0" -> 2o clique tira a linha (volta a linha em branco, sem vermelho, sem nota)`, JSON.stringify(await descs(p)) === '[""]' && (await inval('orc-item-valor-0')) === null && (await nota()) === null, JSON.stringify(await descs(p)));
+    // 3 etiquetas, nenhuma com preco: enviar bloqueia com a mensagem de sempre, nada gravado
+    for (const k of [0, 1, 2]) { await p.getByTestId(`ia-etiqueta-${k}`).click(); await sleep(150); }
+    ok(`${nome}: 3 etiquetas = 3 linhas vermelhas`, (await descs(p)).length === 3 && (await inval('orc-item-valor-1')) === 'true' && (await inval('orc-item-valor-2')) === 'true');
+    await p.getByTestId('enviar-orcamento').click(); await sleep(800);
+    ok(`${nome}: so etiquetas sem preco -> bloqueio de sempre ("${T('oficinaEnviarOrcamento.itemSemValor')}")`, (await p.getByTestId('erro-item-valor').innerText().catch(() => '')).includes(T('oficinaEnviarOrcamento.itemSemValor')) && (await p.getByTestId('falta-valor').count()) === 1);
+    ok(`${nome}: bloqueado = nada gravado, linhas continuam na tela`, (await orcamentosDe(sD.id)).length === 0 && (await descs(p)).length === 3);
+    await p.screenshot({ path: path.join(OUT, `${lg}_${largura}_11_bloqueio.png`), fullPage: largura < 500 });
+    // so a 1a ganha preco
+    await p.getByTestId('orc-item-valor-0').fill('50'); await sleep(200);
+    ok(`${nome}: preco digitado = sai o vermelho dessa linha, as outras continuam`, (await inval('orc-item-valor-0')) === null && (await falta(0)) === null && (await inval('orc-item-valor-1')) === 'true' && (await nota()) !== null);
+    if (lg === 'ru') {
+      // linha feita a mao sem preco: tambem vermelha, mas vai como antes (0 EUR)
+      await p.getByRole('button', { name: T('oficinaEnviarOrcamento.adicionarItem'), exact: true }).click(); await sleep(200);
+      await p.getByTestId('orc-item-desc-3').fill('Kontroll'); await sleep(150);
+      ok(`${nome}: linha manual sem preco tambem fica vermelha (todas as linhas)`, (await inval('orc-item-valor-3')) === 'true');
+    }
+    ok(`${nome}: sem rolagem lateral`, await semRolagem(p));
+    await escolherCheckin(p, { pre: 'ck', faixa: 'manha' }); await sleep(500);
+    await p.getByTestId('enviar-orcamento').click();
+    let os = [];
+    for (let i = 0; i < 20 && !os.length; i++) { await sleep(500); os = await orcamentosDe(sD.id); }
+    const it = (os[0]?.itens || []).map((x) => [x.descricao, Number(x.valor_unitario), Number(x.quantidade), x.tipo]).sort((a, z) => a[0].localeCompare(z[0]));
+    // tipo volta a mao de obra: a linha da etiqueta foi tirada (preco 0) e criada de novo sobre uma linha nova
+    const esperado = lg === 'ru' ? [['Kontroll', 0, 1, 'mao_de_obra'], [PECAS[0], 50, 1, 'mao_de_obra']].sort((a, z) => a[0].localeCompare(z[0])) : [[textos[0], 50, 1, 'mao_de_obra']];
+    ok(`${nome}: enviado sem bloquear; ${lg === 'ru' ? 'etiqueta com preco + linha manual 0 EUR' : 'exatamente 1 linha'} (etiquetas sem preco ficaram fora)`, os.length === 1 && Number(os[0].valor_total) === 50 && JSON.stringify(it) === JSON.stringify(esperado), JSON.stringify(os));
+    ok(`${nome}: sem erro de JavaScript`, erros.length === 0, erros.join(' | '));
+    await p.screenshot({ path: path.join(OUT, `${lg}_${largura}_12_enviado.png`) });
     await ctx.close();
   }
 

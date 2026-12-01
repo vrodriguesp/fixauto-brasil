@@ -10,7 +10,8 @@ import {
   estadoDaLeitura, tipoDoArquivo, extensaoDoTipo, aplicarDocumento, valorParaCampo, perguntasParaChat, estadoTranscricao, listaTextos, MAX_DOCUMENTO,
 } from '../lib/ia';
 import { lerValor } from '../lib/valor';
-import { acaoEtiquetaIA, etiquetasMarcadas } from '../../../packages/shared/etiquetas-ia';
+import { acaoEtiquetaIA, etiquetasMarcadas, temPreco, linhaIASemPreco, semLinhasIASemPreco, linhaInicialIntocada } from '../../../packages/shared/etiquetas-ia';
+import { itensParaGravar, type ItemForm } from '../lib/orcamento-form';
 import { PACOTES, IDIOMAS_APP } from '../i18n/pacotes';
 import { tipoPeloConteudo, TIPO_OK } from '../../web/src/lib/tipo-arquivo';
 
@@ -155,6 +156,28 @@ ok('telas: severidade e erro montados existem', dinamicas && ['severidadeLeve', 
   ok('etiqueta: linha so com preco nao e substituida', J(acaoEtiquetaIA([{ descricao: '', valor_unitario: 30 }], 0)) === J({ acao: 'adicionar', substituir: null }));
   const m = etiquetasMarcadas([{ descricao: 'a', valor_unitario: 0, ia: 2 }, { descricao: 'b', valor_unitario: 0 }, { descricao: 'c', valor_unitario: 0, ia: 0 }]);
   ok('etiqueta: marcadas = linhas ligadas', m.size === 2 && m.has(0) && m.has(2));
+}
+
+// 10. ajustes do dono 01/12 (tarde): envio tira a linha da etiqueta sem preco; campo vazio em vermelho
+{
+  const J = JSON.stringify;
+  ok('sem preco: vazio/0/NaN/negativo', !temPreco({ valor_unitario: 0 }) && !temPreco({ valor_unitario: NaN }) && !temPreco({ valor_unitario: -3 }) && temPreco({ valor_unitario: 0.5 }));
+  ok('etiqueta com preco 0 conta como sem preco (2o clique tira)', J(acaoEtiquetaIA([{ descricao: 'Õhufilter', valor_unitario: 0, ia: 1 }], 1)) === J({ acao: 'remover', indice: 0 }));
+  const tela: ItemForm[] = [
+    { descricao: 'Õlivahetus', tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 89, ia: 0 },
+    { descricao: 'Õhufilter', tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0, ia: 1 },
+    { descricao: 'Salongifilter', tipo: 'peca', quantidade: 2, valor_unitario: NaN, ia: 2 },
+    { descricao: 'Kontroll', tipo: 'outro', quantidade: 1, valor_unitario: 0 },
+  ];
+  ok('linhaIASemPreco: so etiqueta sem preco', J(tela.map(linhaIASemPreco)) === J([false, true, true, false]));
+  const fora = semLinhasIASemPreco(tela);
+  ok('envio: tira as etiquetas sem preco, mantem a feita a mao com 0', J(fora.map((l) => l.descricao)) === J(['Õlivahetus', 'Kontroll']));
+  const g = itensParaGravar(fora, 'Hooldus');
+  ok('envio: payload do app = 1 linha da etiqueta com preco + a manual 0 €', g.length === 2 && g[0].valor_total === 89 && g[1].descricao === 'Kontroll' && g[1].valor_unitario === 0);
+  ok('envio: so etiquetas sem preco -> nada sobra (o bloqueio de preco continua na tela)', semLinhasIASemPreco([tela[1], tela[2]]).length === 0);
+  ok('vermelho: linha inicial em branco e unica = intocada', linhaInicialIntocada([{ descricao: '', valor_unitario: 0 }], 0));
+  ok('vermelho: com texto, com etiqueta ou com 2 linhas = mostra', !linhaInicialIntocada([{ descricao: 'x', valor_unitario: 0 }], 0)
+    && !linhaInicialIntocada([{ descricao: '', valor_unitario: 0, ia: 0 }], 0) && !linhaInicialIntocada([{ descricao: '', valor_unitario: 0 }, { descricao: '', valor_unitario: 0 }], 0));
 }
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\ntudo ok');

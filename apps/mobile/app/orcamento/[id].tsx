@@ -11,7 +11,7 @@ import PreferenciaMotorista from '../../components/PreferenciaMotorista';
 import SeletorDatas, { type LinhaSeletor } from '../../components/oficina/SeletorDatas';
 import { lerValor } from '../../lib/valor';
 import { Ionicons } from '@expo/vector-icons';
-import { formatCurrency, currencyForCountry, acaoEtiquetaIA, etiquetasMarcadas } from '@fixauto/shared';
+import { formatCurrency, currencyForCountry, acaoEtiquetaIA, etiquetasMarcadas, temPreco, linhaIASemPreco, semLinhasIASemPreco, linhaInicialIntocada } from '@fixauto/shared';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { apiFetch } from '../../lib/api';
@@ -66,7 +66,7 @@ function OrcamentoScreen() {
   const [erroAviso, setErroAviso] = useState('');
   // o que veio do banco (para saber se a alteracao mudou algo - sem mudanca nao avisa o cliente; A3-c)
   const inicial = useRef<string>('');
-  const retrato = () => JSON.stringify({ itens: itens.map((i) => [i.descricao.trim(), i.tipo, i.quantidade, i.valor_unitario]), prazoDias, garantia, observacoes: observacoes.trim(), slots, validade });
+  const retrato = (lista: ItemForm[] = itens) => JSON.stringify({ itens: lista.map((i) => [i.descricao.trim(), i.tipo, i.quantidade, i.valor_unitario]), prazoDias, garantia, observacoes: observacoes.trim(), slots, validade });
   // formulario longo (descricao, valor, observacoes no fim): rola para o campo ficar acima do teclado (28/11)
   const rolagem = useRef<KeyboardAwareScrollViewRef>(null);
   // voltar com algo preenchido pergunta antes de perder (M1); depois de enviar nao pergunta
@@ -161,6 +161,15 @@ function OrcamentoScreen() {
   // "1 234,56", "1.234,56", "50,5" valem; letras e negativo nao (lib/valor.ts, M7) - o campo fica vermelho e nao envia
   const mudarValor = (i: number, txt: string) => { setValores((l) => l.map((v, j) => (j === i ? txt : v))); mudarItem(i, { valor_unitario: lerValor(txt) ?? 0 }); };
   const valorInvalido = (i: number) => (valores[i] ?? '').trim() !== '' && lerValor(valores[i]) === null;
+  // campo vazio em vermelho (dono 01/12, = site): preco sem valor (vazio, 0 ou invalido) e quantidade vazia ficam
+  // destacados em todas as linhas, menos na linha inicial em branco enquanto ninguem mexeu nela (nada vermelho ao abrir).
+  // A quantidade e um contador que nao desce de 1: na pratica so o preco fica vermelho no app.
+  const faltaPreco = (i: number) => !!itens[i] && !temPreco(itens[i]) && (!!erros?.semValor || !linhaInicialIntocada(itens, i));
+  const faltaQtd = (i: number) => !!itens[i] && !((Number(itens[i].quantidade) || 0) > 0);
+  // valor invalido que BLOQUEIA o envio (M7): so em linha que vai no orcamento - linha da etiqueta sem preco valido sai (01/12)
+  const valorRuimEm = (lista: ItemForm[], vals: string[]) => vals.some((v, i) => !!lista[i] && !linhaIASemPreco(lista[i]) && v.trim() !== '' && lerValor(v) === null);
+  const temIASemPreco = itens.some(linhaIASemPreco);
+  const refsValor = useRef<(TextInput | null)[]>([]);
   const addItem = () => { setItens((l) => [...l, { descricao: '', tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0 }]); setValores((l) => [...l, '']); };
   const removerItem = (i: number) => { if (itens.length === 1) return; setItens((l) => l.filter((_, j) => j !== i)); setValores((l) => l.filter((_, j) => j !== i)); };
   // etiqueta da IA tocada (dono 01/12, = site): linha com o texto e SEM preco; 2o toque tira a mesma linha; com preco
@@ -170,12 +179,16 @@ function OrcamentoScreen() {
   const alternarEtiquetaIA = (k: number, texto: string) => {
     const a = acaoEtiquetaIA(itens, k);
     if (a.acao === 'adicionar') {
-      const linha: ItemForm = { descricao: texto, tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0, ia: k };
-      if (a.substituir != null) { setItens([linha]); setValores(['']); } else { setItens((l) => [...l, linha]); setValores((l) => [...l, '']); }
+      // linha vazia reaproveitada: mantem o tipo/quantidade que a oficina ja escolheu nela (revisao Fable 3)
+      if (a.substituir != null) setItens([{ ...itens[a.substituir], descricao: texto, ia: k }]);
+      else { setItens((l) => [...l, { descricao: texto, tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0, ia: k }]); setValores((l) => [...l, '']); }
     } else if (a.acao === 'remover') {
       if (itens.length > 1) removerItem(a.indice); else { setItens([{ descricao: '', tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0 }]); setValores(['']); }
     } else {
+      // com preco: nao apaga; rola ate a linha e poe o foco no preco (= site; revisao Fable 4)
       rolagem.current?.scrollTo({ y: Math.max(0, yItens.current + (posItem.current[a.indice] ?? 0) - 80), animated: true });
+      const ind = a.indice;
+      setTimeout(() => refsValor.current[ind]?.focus(), 350);
     }
   };
   const mudarSlots = (linhas: LinhaSeletor[]) => {
@@ -185,7 +198,7 @@ function OrcamentoScreen() {
     if (linhas.length) setErros((e) => (e ? { ...e, semCheckin: false, horarioPassado: false, diaFechado: false, faltas: e.faltas.filter((f) => f !== 'datas') } : e));
   };
   // o erro de valor some assim que ha valor
-  useEffect(() => { if (erros?.semValor && totalDosItens(itens) > 0 && !valores.some((v) => v.trim() !== '' && lerValor(v) === null)) setErros((e) => (e ? { ...e, semValor: false, faltas: e.faltas.filter((f) => f !== 'valor') } : e)); }, [itens, valores]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (erros?.semValor && totalDosItens(itens) > 0 && !valorRuimEm(itens, valores)) setErros((e) => (e ? { ...e, semValor: false, faltas: e.faltas.filter((f) => f !== 'valor') } : e)); }, [itens, valores]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const enviar = async () => {
     Keyboard.dismiss();
@@ -193,14 +206,17 @@ function OrcamentoScreen() {
     setErroEnvio('');
     const e = validarOrcamento({ itens, slots, validade, horario: horario?.horario, pais, datasVisiveis });
     // valor invalido num item (letras, negativo): nao envia (M7)
-    const valorRuim = valores.some((v, i) => v.trim() !== '' && lerValor(v) === null);
+    // linha da etiqueta da IA com "abc"/0/vazio no preco nao bloqueia: sai do orcamento (dono 01/12)
+    const valorRuim = valorRuimEm(itens, valores);
     setErros(valorRuim ? { ...e, semValor: true, faltas: e.faltas.includes('valor') ? e.faltas : ['valor', ...e.faltas] } : e);
     if (e.faltas.length || valorRuim) { rolagem.current?.scrollTo({ y: (e.faltas[0] === 'valor' || valorRuim) ? 0 : 400, animated: true }); return; }
     // alteracao sem mudar nada: nao grava nem avisa o cliente (A3-c)
-    if (meu && meu.status !== 'aceito' && inicial.current === retrato()) { setErroEnvio(t('oficina.semMudanca')); return; }
+    if (meu && meu.status !== 'aceito' && inicial.current === retrato(semLinhasIASemPreco(itens))) { setErroEnvio(t('oficina.semMudanca')); return; }
     setEnviando(true);
     const nomePadrao = rotuloTipoOficina(t, sol.tipo, sol.descricao);
-    const itensPayload = itensParaGravar(itens, nomePadrao);
+    // dono 01/12: linha criada pela etiqueta da IA e sem preco (vazio, 0 ou invalido) sai do orcamento em vez de ir ao
+    // cliente como "0 €"; as linhas feitas a mao seguem como antes (itensParaGravar)
+    const itensPayload = itensParaGravar(semLinhasIASemPreco(itens), nomePadrao);
     const slotsPayload = slotsParaGravar(slots, prazoDias);
     const obs = observacoesComComissao(observacoes, 'absorver', pct);
     let orcId: string | null = null;
@@ -347,17 +363,20 @@ function OrcamentoScreen() {
           <View className="flex-row gap-2 mt-2">
             <View className="flex-[2]">
               <Text className="text-xs text-gray-500 mb-1">{t('oficina.valorUnitario', { moeda })}</Text>
-              <TextInput value={valores[i] ?? ''} onChangeText={(x) => mudarValor(i, x)} keyboardType="decimal-pad" placeholder="0" testID={`item-valor-${i}`}
-                className={`border rounded-lg px-3 py-2 text-[16px] ${erros?.semValor || valorInvalido(i) ? 'border-red-400' : 'border-gray-300'}`} />
-              {valorInvalido(i) ? <Text accessibilityRole="alert" className="text-xs text-red-700 mt-1" testID={`item-valor-erro-${i}`}>{t('oficina.valorInvalido')}</Text> : null}
+              <TextInput ref={(r) => { refsValor.current[i] = r; }} value={valores[i] ?? ''} onChangeText={(x) => mudarValor(i, x)} keyboardType="decimal-pad" placeholder="0" testID={`item-valor-${i}`}
+                accessibilityHint={faltaPreco(i) && !valorInvalido(i) ? t('iaApp.orc_faltaPrecoLinha') : undefined}
+                className={`border rounded-lg px-3 py-2 text-[16px] ${erros?.semValor || valorInvalido(i) || faltaPreco(i) ? 'border-red-400 bg-red-50' : 'border-gray-300'}`} />
+              {valorInvalido(i) ? <Text accessibilityRole="alert" className="text-xs text-red-700 mt-1" testID={`item-valor-erro-${i}`}>{t('oficina.valorInvalido')}</Text>
+                : faltaPreco(i) ? <Text className="text-xs font-medium text-red-700 mt-1" testID={`item-valor-falta-${i}`}>{t('iaApp.orc_faltaPrecoLinha')}</Text> : null}
             </View>
             <View className="flex-1">
               <Text className="text-xs text-gray-500 mb-1">{t('oficina.qtd')}</Text>
-              <View className="flex-row items-center border border-gray-300 rounded-lg">
+              <View className={`flex-row items-center border rounded-lg ${faltaQtd(i) ? 'border-red-400 bg-red-50' : 'border-gray-300'}`} testID={`item-qtd-${i}`}>
                 <Pressable onPress={() => mudarItem(i, { quantidade: Math.max(1, it.quantidade - 1) })} accessibilityRole="button" className="px-3 py-2"><Text className="text-lg text-gray-700">−</Text></Pressable>
                 <Text className="flex-1 text-center text-[16px]">{it.quantidade}</Text>
                 <Pressable onPress={() => mudarItem(i, { quantidade: it.quantidade + 1 })} accessibilityRole="button" className="px-3 py-2"><Text className="text-lg text-gray-700">+</Text></Pressable>
               </View>
+              {faltaQtd(i) ? <Text className="text-xs font-medium text-red-700 mt-1" testID={`item-qtd-falta-${i}`}>{t('iaApp.orc_faltaQtdLinha')}</Text> : null}
             </View>
           </View>
         </View>
@@ -425,6 +444,8 @@ function OrcamentoScreen() {
 
       {erroEnvio ? <Text accessibilityRole="alert" className="text-sm text-red-700 mb-3" testID="erro-envio">{erroEnvio}</Text> : null}
       {erros?.faltas.length ? <Text className="text-sm text-red-700 mb-2">{t('oficina.faltam')}: {erros.faltas.map((f) => t(`oficina.falta_${f}`)).join(', ')}</Text> : null}
+      {/* dono 01/12: linhas da etiqueta da IA sem preco nao entram no orcamento (saem no envio) */}
+      {temIASemPreco ? <Text accessibilityRole="text" className="text-sm text-indigo-800 mb-2" testID="nota-ia-sem-preco">ⓘ {t('iaApp.orc_iaSemPrecoNota')}</Text> : null}
       <Pressable onPress={enviar} disabled={enviando} accessibilityRole="button" testID="enviar-orcamento"
         className="bg-primary-600 rounded-xl min-h-[52px] items-center justify-center" style={{ opacity: enviando ? 0.6 : 1 }}>
         {enviando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold text-base">{meu ? t('oficina.atualizarOrcamento') : t('oficina.enviarOrcamento')} · {formatCurrency(total, moeda, i18n.language)}</Text>}
