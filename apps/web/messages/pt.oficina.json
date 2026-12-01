@@ -696,6 +696,7 @@
     "analiseIA": "Análise IA",
     "iaEtiquetaDica": "Clique para incluir como item do orçamento (você informa o preço). Clique de novo para tirar (enquanto não tiver preço).",
     "iaSemPrecoNota": "Linhas da IA sem preço não entram no orçamento.",
+    "iaLinhaAdicionadaAbaixo": "Linha adicionada abaixo ↓",
     "faltaPrecoLinha": "Falta o preço",
     "faltaQtdLinha": "Falta a quantidade",
     "estimativaIA": "Estimativa IA",

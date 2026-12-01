@@ -696,6 +696,7 @@
     "analiseIA": "Tehisintellekti analüüs",
     "iaEtiquetaDica": "Klõpsa, et lisada see hinnapakkumise kirjeks (hinna paned ise). Uus klõps eemaldab (kuni hinda pole sisestatud).",
     "iaSemPrecoNota": "Tehisintellekti read ilma hinnata hinnapakkumisse ei lähe.",
+    "iaLinhaAdicionadaAbaixo": "Rida lisatud allpool ↓",
     "faltaPrecoLinha": "Hind puudub",
     "faltaQtdLinha": "Kogus puudub",
     "estimativaIA": "Tehisintellekti hinnang",

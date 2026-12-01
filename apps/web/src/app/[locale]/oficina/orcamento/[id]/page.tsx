@@ -329,12 +329,45 @@ export default function EnviarOrcamentoPage() {
 
   // etiqueta da IA clicada (dono 01/12, pedido 100172): linha com o texto e SEM preco; 2o clique tira a mesma linha
   // (regra em packages/shared/etiquetas-ia.ts). Nada e enviado: o orcamento so vai ao cliente no botao enviar.
+  // aviso "linha adicionada abaixo" (QA visual 01/12): no celular as etiquetas ficam ~700 px acima das linhas e o
+  // unico retorno do clique era o ✓ (a CARVEX clicava e "nada acontecia"). So aparece quando o preco da linha nova
+  // esta fora da tela (no PC, com a linha a vista, nada); leva a linha e poe o foco no preco; some sozinho em 6 s,
+  // no proximo clique numa etiqueta ou se a linha sair/for editada. Nao rola a pagina sozinho.
+  const [linhaIANova, setLinhaIANova] = useState<{ indice: number; k: number; vez: number } | null>(null);
+  const [avisoLinhaIA, setAvisoLinhaIA] = useState<{ indice: number; k: number } | null>(null);
+  useEffect(() => {
+    if (!linhaIANova) return;
+    const { indice, k } = linhaIANova;
+    const quadro = requestAnimationFrame(() => {
+      const r = document.getElementById(`orc-item-valor-${indice}`)?.getBoundingClientRect();
+      // folga embaixo: barra fixa do celular / botao do chat podem cobrir o fim da tela
+      const aVista = !!r && r.top >= 0 && r.bottom <= window.innerHeight - 72;
+      setAvisoLinhaIA(r && !aVista ? { indice, k } : null);
+    });
+    return () => cancelAnimationFrame(quadro);
+  }, [linhaIANova]);
+  useEffect(() => {
+    if (!avisoLinhaIA) return;
+    const t = setTimeout(() => setAvisoLinhaIA(null), 6000);
+    return () => clearTimeout(t);
+  }, [avisoLinhaIA]);
+  const mostraAvisoLinhaIA = !!avisoLinhaIA && itens[avisoLinhaIA.indice]?.ia === avisoLinhaIA.k;
+  const irParaLinhaIA = () => {
+    const a = avisoLinhaIA;
+    setAvisoLinhaIA(null);
+    if (!a) return;
+    const campo = document.getElementById(`orc-item-valor-${a.indice}`);
+    campo?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    campo?.focus({ preventScroll: true });
+  };
   const alternarEtiquetaIA = (k: number, texto: string) => {
     const a = acaoEtiquetaIA(itens, k);
+    setAvisoLinhaIA(null);
     if (a.acao === 'adicionar') {
       // linha vazia reaproveitada: mantem o tipo/quantidade que a oficina ja escolheu nela (revisao Fable 3)
       if (a.substituir != null) setItens([{ ...itens[a.substituir], descricao: texto, ia: k }]);
       else addItem({ ...novoItem(), descricao: texto, ia: k });
+      setLinhaIANova({ indice: a.substituir ?? itens.length, k, vez: Date.now() });
     } else if (a.acao === 'remover') {
       if (itens.length > 1) removeItem(a.indice); else setItens([novoItem()]);
     } else {
@@ -782,7 +815,7 @@ ${d.observacoes}` : d.observacoes));
                     return (
                       <button key={i} type="button" aria-pressed={marcada} data-testid={`ia-etiqueta-${i}`}
                         onClick={() => alternarEtiquetaIA(i, p.trim())}
-                        className={`inline-flex items-start gap-1 text-left text-xs px-2 py-1 min-h-[32px] rounded-full border max-w-full break-words transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+                        className={`inline-flex items-center gap-1 text-left text-xs px-2.5 py-1.5 min-h-[40px] rounded-full border max-w-full break-words transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                           marcada ? 'bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700' : 'bg-white border-indigo-300 text-indigo-800 hover:bg-indigo-100'
                         }`}>
                         <span aria-hidden="true" className="font-semibold">{marcada ? '✓' : '+'}</span>
@@ -790,6 +823,15 @@ ${d.observacoes}` : d.observacoes));
                       </button>
                     );
                   })}
+                </div>
+                {/* aviso de linha adicionada fora da tela: anunciado pelo leitor de tela (polite), botao leva a linha */}
+                <div aria-live="polite" data-testid="ia-linha-aviso-regiao">
+                  {mostraAvisoLinhaIA && (
+                    <button type="button" onClick={irParaLinhaIA} data-testid="ia-linha-adicionada"
+                      className="mt-1 -ml-2 inline-flex min-h-[40px] items-center rounded-lg px-2 text-sm font-medium text-indigo-800 underline underline-offset-2 hover:bg-indigo-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                      {t('iaLinhaAdicionadaAbaixo')}
+                    </button>
+                  )}
                 </div>
                 <p className="mt-1 text-[11px] text-indigo-700" data-testid="ia-etiquetas-dica">{t('iaEtiquetaDica')}</p>
               </div>
@@ -912,6 +954,10 @@ ${d.observacoes}` : d.observacoes));
                         value={item.valor_unitario}
                         onChange={(n) => { updateItem(index, 'valor_unitario', n); if (n > 0) { setErroItemValor(false); tiraFalta('valor'); } }}
                       />
+                      {/* nao so a cor: o texto diz o que falta, logo abaixo do proprio campo (aria-describedby aponta para ele) */}
+                      {faltaPrecoItem(item, index) && (
+                        <p id={`orc-item-falta-${index}`} className="mt-1 text-xs font-medium text-red-700 break-words" data-testid={`orc-item-falta-${index}`}>{t('faltaPrecoLinha')}</p>
+                      )}
                     </div>
                     <div className="w-20">
                       <CampoNumero
@@ -919,22 +965,19 @@ ${d.observacoes}` : d.observacoes));
                         placeholder={t('placeholderQtd')}
                         aria-label={t('placeholderQtd')}
                         aria-invalid={faltaQtdItem(item, index) || undefined}
-                        aria-describedby={faltaQtdItem(item, index) ? `orc-item-falta-${index}` : undefined}
+                        aria-describedby={faltaQtdItem(item, index) ? `orc-item-falta-qtd-${index}` : undefined}
                         data-testid={`orc-item-qtd-${index}`}
                         min={1}
                         value={item.quantidade}
                         onChange={(n) => updateItem(index, 'quantidade', n)}
                         aoVazio={(v) => setQtdVazia((q) => (v ? index : q === index ? null : q))}
                       />
+                      {faltaQtdItem(item, index) && (
+                        <p id={`orc-item-falta-qtd-${index}`} className="mt-1 text-xs font-medium text-red-700 break-words hyphens-auto" data-testid={`orc-item-falta-qtd-${index}`}>{t('faltaQtdLinha')}</p>
+                      )}
                     </div>
                   </div>
                 </div>
-                {(faltaPrecoItem(item, index) || faltaQtdItem(item, index)) && (
-                  // nao so a cor: o texto diz o que falta (o campo aponta para ele com aria-describedby)
-                  <p id={`orc-item-falta-${index}`} className="mt-1 text-xs font-medium text-red-700 break-words" data-testid={`orc-item-falta-${index}`}>
-                    {[faltaPrecoItem(item, index) ? t('faltaPrecoLinha') : '', faltaQtdItem(item, index) ? t('faltaQtdLinha') : ''].filter(Boolean).join(' · ')}
-                  </p>
-                )}
                 {item.valor_unitario > 0 && (
                   <p className="text-sm text-gray-500 mt-2 text-right">
                     {t('subtotal')}: {formatCurrency(item.valor_unitario * item.quantidade, moeda, locale)}

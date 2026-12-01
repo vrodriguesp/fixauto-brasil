@@ -187,7 +187,9 @@ function ItensChecklist({ itens }: { itens: string[] }) {
 /** bloco compacto no formulario do orcamento (= "AI Insights" do site): so com analise ja feita.
  *  Com `aoTocarEtiqueta` (01/12, = site): cada etiqueta e um botao que adiciona/tira a linha do orcamento;
  *  `marcadas` = posicoes com linha ligada (regra em packages/shared/etiquetas-ia.ts). */
-export function ResumoIA({ solicitacaoId, moeda, marcadas, aoTocarEtiqueta }: { solicitacaoId: string; moeda: string; marcadas?: Set<number>; aoTocarEtiqueta?: (k: number, texto: string) => void }) {
+export function ResumoIA({ solicitacaoId, moeda, marcadas, aoTocarEtiqueta, irParaLinhaNova }: { solicitacaoId: string; moeda: string; marcadas?: Set<number>; aoTocarEtiqueta?: (k: number, texto: string) => void;
+  /** QA 01/12: a linha criada pela etiqueta ficou fora da tela - mostra "Linha adicionada abaixo ↓" (toque leva a ela) */
+  irParaLinhaNova?: (() => void) | null }) {
   const { t } = useTranslation();
   const [analise, setAnalise] = useState<AnaliseDano | null>(null);
   const [original, setOriginal] = useState(false);
@@ -217,12 +219,20 @@ export function ResumoIA({ solicitacaoId, moeda, marcadas, aoTocarEtiqueta }: { 
               return (
                 <Pressable key={k} onPress={() => aoTocarEtiqueta(k, p.trim())} accessibilityRole="button" accessibilityState={{ selected: m }}
                   accessibilityLabel={p} testID={`ia-etiqueta-${k}`} hitSlop={4}
-                  className={`flex-row items-center gap-1 px-2.5 py-1.5 rounded-full border max-w-full ${m ? 'bg-indigo-600 border-indigo-600' : 'bg-white border-indigo-300'}`}>
+                  className={`flex-row items-center gap-1 px-2.5 py-1.5 min-h-[40px] rounded-full border max-w-full ${m ? 'bg-indigo-600 border-indigo-600' : 'bg-white border-indigo-300'}`}>
                   <Text className={`text-xs font-semibold ${m ? 'text-white' : 'text-indigo-800'}`}>{m ? '✓' : '+'}</Text>
                   <Text className={`text-xs flex-shrink ${m ? 'text-white' : 'text-indigo-800'}`}>{p}</Text>
                 </Pressable>
               );
             })}
+          </View>
+          {/* aviso de linha nova fora da tela (anunciado ao leitor de tela; some sozinho - quem controla e a tela do orcamento) */}
+          <View accessibilityLiveRegion="polite">
+            {irParaLinhaNova ? (
+              <Pressable onPress={irParaLinhaNova} accessibilityRole="button" testID="ia-linha-adicionada" className="mt-1 min-h-[40px] justify-center self-start">
+                <Text className="text-sm font-medium text-indigo-800 underline">{t('iaApp.orc_iaLinhaAdicionadaAbaixo')}</Text>
+              </Pressable>
+            ) : null}
           </View>
           <Text className="mt-1 text-[11px] text-indigo-700" testID="ia-etiquetas-dica">{t('iaApp.orc_etiquetaDica')}</Text>
         </View>

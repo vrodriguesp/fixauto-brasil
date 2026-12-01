@@ -12,6 +12,9 @@
 //     "0" = sem preco (2o clique tira); nota "linhas da IA sem preco nao entram" so com etiqueta sem preco; tudo sem
 //     preco -> bloqueio de sempre (itemSemValor), nada gravado; 3 etiquetas e so 1 preco -> 1 linha gravada (et);
 //     + linha manual sem preco continua indo como antes, 0 EUR (ru)
+//  E  QA visual 01/12 (et 1280 e ru 390): texto "falta" logo abaixo do proprio campo (preco/quantidade, ids do
+//     aria-describedby); etiqueta >= 40 px; aviso "linha adicionada abaixo" (aria-live) so quando a linha nova fica
+//     fora da tela - nao rola a pagina; toque leva a linha e foca o preco; some em ~6 s / no proximo clique
 //   SITE=http://localhost:3141 node etiquetas-ia-orcamento.mjs <apps/web/.env.local>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -121,6 +124,8 @@ try {
     const rot0 = (await p.getByTestId('ia-etiqueta-0').innerText()).replace(/^[+✓]\s*/, '').trim();
     ok(`${nome}: texto da etiqueta na lingua da tela`, rot0 === textos[0], rot0);
     ok(`${nome}: dica "clique para adicionar"`, (await p.getByTestId('ia-etiquetas-dica').innerText()).trim() === T('oficinaEnviarOrcamento.iaEtiquetaDica'));
+    const alturas = await p.locator('[data-testid="ia-etiquetas"] button[aria-pressed]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    ok(`${nome}: etiqueta com alvo de toque >= 40 px`, alturas.length === 3 && alturas.every((h) => h >= 40), JSON.stringify(alturas));
     ok(`${nome}: tudo desmarcado no inicio, 1 linha vazia`, (await pressed(p, 0)) === 'false' && (await pressed(p, 1)) === 'false' && JSON.stringify(await descs(p)) === '[""]');
     await p.getByTestId('ia-etiquetas').scrollIntoViewIfNeeded();
     await p.screenshot({ path: path.join(OUT, `${lg}_${largura}_01_inicio.png`) });
@@ -207,7 +212,8 @@ try {
     await esperar(p, 'ia-etiqueta-0'); await sleep(800);
     const inval = (id) => p.getByTestId(id).getAttribute('aria-invalid');
     const vermelho = (id) => p.getByTestId(id).evaluate((e) => e.className.includes('border-red-400'));
-    const falta = async (i) => ((await p.getByTestId(`orc-item-falta-${i}`).count()) ? (await p.getByTestId(`orc-item-falta-${i}`).innerText()).trim() : null);
+    // texto do preco (orc-item-falta-i) e da quantidade (orc-item-falta-qtd-i), cada um abaixo do seu campo
+    const falta = async (i) => { const t = []; for (const id of [`orc-item-falta-${i}`, `orc-item-falta-qtd-${i}`]) if (await p.getByTestId(id).count()) t.push((await p.getByTestId(id).innerText()).trim()); return t.length ? t.join(' · ') : null; };
     const nota = async () => ((await p.getByTestId('nota-ia-sem-preco').count()) ? (await p.getByTestId('nota-ia-sem-preco').innerText()).trim() : null);
     const linha = (i) => p.locator('[data-testid="cartao-itens"] .space-y-4 > div').nth(i);
 
@@ -226,6 +232,17 @@ try {
     // quantidade apagada: vermelha enquanto vazia
     await p.getByTestId('orc-item-qtd-0').fill(''); await sleep(150);
     ok(`${nome}: quantidade apagada = vermelha + aria-invalid + texto`, (await inval('orc-item-qtd-0')) === 'true' && await vermelho('orc-item-qtd-0') && ((await falta(0)) || '').includes(T('oficinaEnviarOrcamento.faltaQtdLinha')), await falta(0));
+    // E (QA visual 01/12): cada texto logo abaixo do SEU campo (antes ficava sob o tipo, ~320 px longe do preco no PC)
+    {
+      const caixa = (sel) => p.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; });
+      const cp = await caixa('#orc-item-valor-0'), tp = await caixa('[data-testid="orc-item-falta-0"]');
+      const cq = await caixa('[data-testid="orc-item-qtd-0"]'), tq = await caixa('[data-testid="orc-item-falta-qtd-0"]');
+      const sob = (c, x) => x.l >= c.l - 1 && x.l < c.r && x.r <= c.r + 1 && x.t >= c.b - 1 && x.t - c.b <= 12;
+      ok(`E ${lg} ${largura}: "${T('oficinaEnviarOrcamento.faltaPrecoLinha')}" logo abaixo do preco e "${T('oficinaEnviarOrcamento.faltaQtdLinha')}" logo abaixo da quantidade`, sob(cp, tp) && sob(cq, tq), JSON.stringify({ cp, tp, cq, tq }));
+      ok(`E ${lg} ${largura}: aria-describedby da quantidade aponta para o texto dela`, (await p.getByTestId('orc-item-qtd-0').getAttribute('aria-describedby')) === 'orc-item-falta-qtd-0' && ((await p.getByTestId('orc-item-valor-0').getAttribute('aria-describedby')) || '').includes('orc-item-falta-0'));
+      await p.getByTestId('orc-item-qtd-0').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await p.screenshot({ path: path.join(OUT, `${lg}_${largura}_10b_faltas.png`) });
+    }
     await p.getByTestId('orc-item-qtd-0').fill('1'); await sleep(150);
     ok(`${nome}: quantidade preenchida = sai o vermelho da quantidade`, (await inval('orc-item-qtd-0')) === null && !((await falta(0)) || '').includes(T('oficinaEnviarOrcamento.faltaQtdLinha')));
     // preco "0" conta como sem preco: continua vermelho e o 2o clique tira a linha
@@ -260,6 +277,54 @@ try {
     ok(`${nome}: enviado sem bloquear; ${lg === 'ru' ? 'etiqueta com preco + linha manual 0 EUR' : 'exatamente 1 linha'} (etiquetas sem preco ficaram fora)`, os.length === 1 && Number(os[0].valor_total) === 50 && JSON.stringify(it) === JSON.stringify(esperado), JSON.stringify(os));
     ok(`${nome}: sem erro de JavaScript`, erros.length === 0, erros.join(' | '));
     await p.screenshot({ path: path.join(OUT, `${lg}_${largura}_12_enviado.png`) });
+    await ctx.close();
+  }
+
+  // ---------- E: aviso "linha adicionada abaixo" (QA visual 01/12; CARVEX clicava e nao via nada) ----------
+  for (const [lg, largura] of [['et', 1280], ['ru', 390]]) {
+    const T = msgWeb(lg); const nome = `E ${lg} ${largura}`;
+    const sE = await pedido();
+    const ctx = await contexto(browser, largura, lg === 'ru' ? 'ru-RU' : 'et-EE');
+    const p = await entrar(ctx, oEmail, `/ee/${lg}`);
+    const erros = []; p.on('pageerror', (e) => erros.push(e.message));
+    await p.goto(`${SITE}/ee/${lg}/oficina/orcamento/${sE.id}`, { waitUntil: 'networkidle' });
+    await esperar(p, 'ia-etiqueta-0'); await sleep(800);
+    const aviso = () => p.getByTestId('ia-linha-adicionada');
+    const topoEtiquetas = async () => { await p.getByTestId('ia-etiquetas').evaluate((e) => e.scrollIntoView({ block: 'start' })); await p.evaluate(() => scrollBy(0, -80)); await sleep(150); };
+    const precoAVista = (i) => p.locator(`#orc-item-valor-${i}`).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight - 72; });
+    ok(`${nome}: regiao aria-live="polite" sob as etiquetas, vazia ao abrir`, (await p.getByTestId('ia-linha-aviso-regiao').getAttribute('aria-live')) === 'polite' && (await aviso().count()) === 0);
+    await topoEtiquetas();
+    const y0 = await p.evaluate(() => scrollY);
+    await p.getByTestId('ia-etiqueta-0').click(); await sleep(400);
+    const vis0 = await precoAVista(0);
+    if (lg === 'et') {
+      ok(`${nome}: PC com a linha a vista -> sem aviso`, vis0 && (await aviso().count()) === 0, `aVista=${vis0}`);
+      // 2a etiqueta: a linha 2 cai abaixo da tela ou nao - o aviso segue a mesma regra
+      await p.getByTestId('ia-etiqueta-1').click(); await sleep(400);
+      const vis1 = await precoAVista(1);
+      ok(`${nome}: 2a linha: aviso so se ela ficou fora da tela`, (await aviso().count()) === (vis1 ? 0 : 1), `aVista=${vis1}`);
+      await p.screenshot({ path: path.join(OUT, `${lg}_${largura}_20_aviso.png`) });
+    } else {
+      ok(`${nome}: linha fora da tela -> aviso "${T('oficinaEnviarOrcamento.iaLinhaAdicionadaAbaixo')}"`, !vis0 && (await aviso().count()) === 1 && (await aviso().innerText()).trim() === T('oficinaEnviarOrcamento.iaLinhaAdicionadaAbaixo'), `aVista=${vis0}`);
+      ok(`${nome}: a pagina nao rolou sozinha`, Math.abs((await p.evaluate(() => scrollY)) - y0) < 2);
+      const h = await aviso().evaluate((e) => Math.round(e.getBoundingClientRect().height));
+      ok(`${nome}: aviso com alvo de toque >= 40 px e sem rolagem lateral`, h >= 40 && await semRolagem(p), String(h));
+      await p.screenshot({ path: path.join(OUT, `${lg}_${largura}_20_aviso.png`) });
+      await aviso().click(); await sleep(900);
+      ok(`${nome}: tocar no aviso leva a linha e foca o preco; aviso some`, (await p.evaluate(() => document.activeElement?.id)) === 'orc-item-valor-0' && await precoAVista(0) && (await aviso().count()) === 0);
+      await p.screenshot({ path: path.join(OUT, `${lg}_${largura}_21_na_linha.png`) });
+      // proxima acao: 2o clique (tira a linha) nao mostra aviso; nova linha mostra; some sozinho em ~6 s
+      await topoEtiquetas();
+      await p.getByTestId('ia-etiqueta-0').click(); await sleep(400);
+      ok(`${nome}: clique que TIRA a linha nao mostra aviso`, (await aviso().count()) === 0 && JSON.stringify(await descs(p)) === '[""]');
+      await p.getByTestId('ia-etiqueta-1').click(); await sleep(400);
+      const temAviso = (await aviso().count()) === 1;
+      await p.getByTestId('ia-etiqueta-2').click(); await sleep(400);
+      ok(`${nome}: nova linha -> aviso de novo (um so, o da ultima)`, temAviso && (await aviso().count()) === 1);
+      await sleep(6400);
+      ok(`${nome}: aviso some sozinho (~6 s)`, (await aviso().count()) === 0);
+    }
+    ok(`${nome}: nada gravado, sem erro de JavaScript`, (await orcamentosDe(sE.id)).length === 0 && erros.length === 0, erros.join(' | '));
     await ctx.close();
   }
 

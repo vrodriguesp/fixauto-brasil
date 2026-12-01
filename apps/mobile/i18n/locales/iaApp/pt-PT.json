@@ -30,6 +30,7 @@
   "orc_analiseIA": "Análise por IA",
   "orc_etiquetaDica": "Toque para incluir como item do orçamento (o preço é indicado por si). Toque novamente para retirar (enquanto não tiver preço).",
   "orc_iaSemPrecoNota": "As linhas da IA sem preço não entram no orçamento.",
+  "orc_iaLinhaAdicionadaAbaixo": "Linha adicionada abaixo ↓",
   "orc_faltaPrecoLinha": "Falta o preço",
   "orc_faltaQtdLinha": "Falta a quantidade",
   "orc_importarTitulo": "Opcional: já tem o orçamento pronto noutro sistema?",

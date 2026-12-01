@@ -30,6 +30,7 @@
   "orc_analiseIA": "AI Analysis",
   "orc_etiquetaDica": "Tap an item to add it as a quote line (you set the price). Tap again to remove it (while it has no price).",
   "orc_iaSemPrecoNota": "AI lines without a price are left out of the quote.",
+  "orc_iaLinhaAdicionadaAbaixo": "Line added below ↓",
   "orc_faltaPrecoLinha": "Price missing",
   "orc_faltaQtdLinha": "Quantity missing",
   "orc_importarTitulo": "Optional: already have the quote in another system?",

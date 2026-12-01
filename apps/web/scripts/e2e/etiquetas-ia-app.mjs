@@ -15,6 +15,8 @@
 //  poe o FOCO no preco; F5 preco "abc" = sem preco (2o toque tira a linha); F6 nota iaApp.orc_iaSemPrecoNota so com
 //  etiqueta sem preco; E9 enviar com etiqueta sem preco + linha manual sem preco -> a etiqueta sai, a manual vai a 0 EUR;
 //  E12 3 etiquetas sem preco -> bloqueio de sempre (oficina.erroItemValor), nada gravado; so 1 com preco -> 1 linha
+//  E13 QA visual 01/12: etiqueta >= 40 px; 360x740 a linha nova cai abaixo da tela -> aviso iaApp.orc_iaLinhaAdicionadaAbaixo
+//      (nao rola sozinho; toque leva a linha e foca o preco; some em ~6 s); tela alta com a linha a vista -> sem aviso
 // So banco LOCAL; SITE/APP locais; nada de e-mail/SMS real (contas @example.test, ambiente grava em pasta).
 //   SITE=http://localhost:3250 APP=http://localhost:8098 node etiquetas-ia-app.mjs <apps/web/.env.local> [chromium|webkit]
 import fs from 'node:fs';
@@ -90,8 +92,8 @@ try {
   if (!appNoAr) throw new Error(`APP ${APP} fora do ar`);
   b = MOTOR === 'webkit' ? await webkit.launch() : await chromium.launch({ executablePath: path.join(process.env.LOCALAPPDATA, 'ms-playwright/chromium-1223/chrome-win64/chrome.exe') });
   console.log('INFO motor:', MOTOR);
-  const abrir = async (idioma = 'et', largura = 390) => {
-    const c = await b.newContext({ viewport: { width: largura, height: 844 }, locale: INTL[idioma], timezoneId: 'Europe/Tallinn', deviceScaleFactor: 2, isMobile: true, hasTouch: true, extraHTTPHeaders: { 'x-real-ip': ip() } });
+  const abrir = async (idioma = 'et', largura = 390, altura = 844) => {
+    const c = await b.newContext({ viewport: { width: largura, height: altura }, locale: INTL[idioma], timezoneId: 'Europe/Tallinn', deviceScaleFactor: 2, isMobile: true, hasTouch: true, extraHTTPHeaders: { 'x-real-ip': ip() } });
     await c.route('**/api/traduzir', (r) => r.fulfill({ json: { traducoes: [] } }));
     const p = await c.newPage();
     p.on('pageerror', (e) => erros.push(`${idioma}/${largura} pageerror: ${e.message}`));
@@ -252,6 +254,43 @@ try {
     const { data: o3 } = await sb.from('orcamentos').select('id, valor_total, itens:orcamento_itens(descricao, valor_unitario, quantidade)').eq('solicitacao_id', s3.id);
     ok('E12c enviado sem bloquear: exatamente 1 linha (Esistange 50), etiquetas sem preco fora', o3?.length === 1 && Number(o3[0].valor_total) === 50 && o3[0].itens.length === 1 && o3[0].itens[0].descricao === 'Esistange' && Number(o3[0].itens[0].valor_unitario) === 50, JSON.stringify(o3));
     await c3.close();
+  }
+
+  // ================= E13 et 360x740: alvo de toque e aviso "linha adicionada abaixo" (QA visual 01/12)
+  {
+    const s4 = await novoPedido();
+    const { c: c4, p: p4 } = await abrir('et', 360, 740);
+    await irOrc(p4, s4.id);
+    const alt = await p4.locator('[data-testid^="ia-etiqueta-"]:not([data-testid="ia-etiquetas-dica"])').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    ok('E13 etiqueta com alvo de toque >= 40 px', alt.length === 3 && alt.every((h) => h >= 40), JSON.stringify(alt));
+    const aviso = p4.getByTestId('ia-linha-adicionada');
+    const naTela = (id) => p4.getByTestId(id).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+    const topoEtq = () => p4.getByTestId('ia-etiqueta-0').evaluate((e) => Math.round(e.getBoundingClientRect().top));
+    ok('E13b ao abrir: sem aviso', (await aviso.count()) === 0);
+    const y0 = await topoEtq();
+    await tocar(p4, 0); await p4.waitForTimeout(300);
+    ok('E13c linha nova abaixo da tela -> aviso iaApp.orc_iaLinhaAdicionadaAbaixo, a tela nao rolou', !(await naTela('item-valor-0')) && (await aviso.count()) === 1 && (await aviso.innerText()).trim() === T('iaApp.orc_iaLinhaAdicionadaAbaixo') && (await topoEtq()) === y0, `${await aviso.count()} ${y0} ${await topoEtq()}`);
+    const hAv = (await aviso.count()) ? await aviso.evaluate((e) => Math.round(e.getBoundingClientRect().height)) : 0;
+    ok('E13d aviso com alvo de toque >= 40 px, sem rolagem lateral', hAv >= 40 && await semRolagem(p4), String(hAv));
+    await p4.screenshot({ path: path.join(OUT, 'e13-aviso-et-360x740.png') });
+    await aviso.click(); await p4.waitForTimeout(1000);
+    ok('E13e tocar no aviso: leva a linha, foco no preco, aviso some', (await p4.evaluate(() => document.activeElement?.getAttribute('data-testid'))) === 'item-valor-0' && await naTela('item-valor-0') && (await aviso.count()) === 0, await p4.evaluate(() => document.activeElement?.getAttribute('data-testid')));
+    await p4.screenshot({ path: path.join(OUT, 'e13-na-linha-et-360x740.png') });
+    await p4.getByTestId('ia-etiquetas').scrollIntoViewIfNeeded(); await p4.waitForTimeout(300);
+    await tocar(p4, 0); await p4.waitForTimeout(300);
+    ok('E13f toque que TIRA a linha: sem aviso', (await aviso.count()) === 0 && JSON.stringify(await descs(p4)) === '[""]');
+    await tocar(p4, 1); await p4.waitForTimeout(300);
+    const voltou = (await aviso.count()) === 1;
+    await p4.waitForTimeout(6400);
+    ok('E13g nova linha: aviso de novo e some sozinho (~6 s)', voltou && (await aviso.count()) === 0);
+    await c4.close();
+    const { c: c5, p: p5 } = await abrir('et', 390, 1600);
+    await irOrc(p5, s4.id);
+    await tocar(p5, 0); await p5.waitForTimeout(300);
+    ok('E13h tela alta com a linha a vista: sem aviso', await p5.getByTestId('item-valor-0').evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight) && (await p5.getByTestId('ia-linha-adicionada').count()) === 0);
+    await c5.close();
+    const { data: o4 } = await sb.from('orcamentos').select('id').eq('solicitacao_id', s4.id);
+    ok('E13i nada gravado', (o4 || []).length === 0);
   }
 
   // ================= 6 idiomas a 360 (dica traduzida, sem chave crua, sem rolagem lateral) + ru: toque funciona

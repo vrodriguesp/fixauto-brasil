@@ -176,12 +176,45 @@ function OrcamentoScreen() {
   // digitado nao apaga, so rola ate a linha (regra em packages/shared/etiquetas-ia.ts). Nada e enviado aqui.
   const posItem = useRef<number[]>([]);
   const yItens = useRef(0);
+  // aviso "linha adicionada abaixo" (QA visual 01/12, = site): a 360x740 as linhas ficam abaixo da tela e o unico retorno
+  // do toque era o ✓. So aparece se a linha nova ficou fora da tela; toque leva a ela e foca o preco; some em 6 s, no
+  // proximo toque numa etiqueta ou se a linha sair/for editada. Nao rola sozinho.
+  const rolagemY = useRef(0);
+  const alturaTela = useRef(0);
+  const [linhaIANova, setLinhaIANova] = useState<{ indice: number; k: number; vez: number } | null>(null);
+  const [avisoLinhaIA, setAvisoLinhaIA] = useState<{ indice: number; k: number } | null>(null);
+  useEffect(() => {
+    if (!linhaIANova) return;
+    const { indice, k } = linhaIANova;
+    // espera o onLayout da linha nova
+    const tm = setTimeout(() => {
+      const topo = yItens.current + (posItem.current[indice] ?? Number.POSITIVE_INFINITY);
+      // a linha (titulo + texto + preco) tem ~170 px; "a vista" = o preco cabe na tela
+      const aVista = alturaTela.current > 0 && topo >= rolagemY.current && topo + 170 <= rolagemY.current + alturaTela.current;
+      setAvisoLinhaIA(aVista ? null : { indice, k });
+    }, 150);
+    return () => clearTimeout(tm);
+  }, [linhaIANova]);
+  useEffect(() => {
+    if (!avisoLinhaIA) return;
+    const tm = setTimeout(() => setAvisoLinhaIA(null), 6000);
+    return () => clearTimeout(tm);
+  }, [avisoLinhaIA]);
+  const irParaLinhaIA = () => {
+    const a = avisoLinhaIA;
+    setAvisoLinhaIA(null);
+    if (!a) return;
+    rolagem.current?.scrollTo({ y: Math.max(0, yItens.current + (posItem.current[a.indice] ?? 0) - 80), animated: true });
+    setTimeout(() => refsValor.current[a.indice]?.focus(), 350);
+  };
   const alternarEtiquetaIA = (k: number, texto: string) => {
     const a = acaoEtiquetaIA(itens, k);
+    setAvisoLinhaIA(null);
     if (a.acao === 'adicionar') {
       // linha vazia reaproveitada: mantem o tipo/quantidade que a oficina ja escolheu nela (revisao Fable 3)
       if (a.substituir != null) setItens([{ ...itens[a.substituir], descricao: texto, ia: k }]);
       else { setItens((l) => [...l, { descricao: texto, tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0, ia: k }]); setValores((l) => [...l, '']); }
+      setLinhaIANova({ indice: a.substituir ?? itens.length, k, vez: Date.now() });
     } else if (a.acao === 'remover') {
       if (itens.length > 1) removerItem(a.indice); else { setItens([{ descricao: '', tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0 }]); setValores(['']); }
     } else {
@@ -328,7 +361,8 @@ function OrcamentoScreen() {
   }
   const v = sol.veiculo;
   return (
-    <RolagemTeclado ref={rolagem} bottomOffset={FOLGA_TECLADO} keyboardDismissMode="on-drag" className="flex-1 bg-gray-50" contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+    <RolagemTeclado ref={rolagem} bottomOffset={FOLGA_TECLADO} keyboardDismissMode="on-drag" className="flex-1 bg-gray-50" contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={100} onScroll={(e) => { rolagemY.current = e.nativeEvent.contentOffset.y; }} onLayout={(e) => { alturaTela.current = e.nativeEvent.layout.height; }}>
       <Stack.Screen options={{ title: meu ? t('oficina.modificarOrcamento') : t('oficina.orcamentoTitulo') }} />
       {/* resumo do pedido */}
       <Pressable onPress={() => router.push(`/pedido-oficina/${sol.id}`)} accessibilityRole="button" className="bg-white rounded-xl border border-gray-200 p-3 mb-4">
@@ -339,7 +373,8 @@ function OrcamentoScreen() {
       {meu ? <Text className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-4">{t('oficina.jaEnviouOrcamento', { numero: (meu.revisao_numero || 0) + 1 })}</Text> : null}
 
       {/* IA (28/11, = site): resumo da analise do pedido e leitura do orcamento feito em outro sistema */}
-      <ResumoIA solicitacaoId={sol.id} moeda={moeda} marcadas={etiquetasMarcadas(itens)} aoTocarEtiqueta={alternarEtiquetaIA} />
+      <ResumoIA solicitacaoId={sol.id} moeda={moeda} marcadas={etiquetasMarcadas(itens)} aoTocarEtiqueta={alternarEtiquetaIA}
+        irParaLinhaNova={avisoLinhaIA && itens[avisoLinhaIA.indice]?.ia === avisoLinhaIA.k ? irParaLinhaIA : null} />
       <ImportarOrcamento aoLer={aoLerDocumento} />
 
       {/* itens */}

@@ -30,6 +30,7 @@
   "orc_analiseIA": "Tehisintellekti analüüs",
   "orc_etiquetaDica": "Puuduta, et lisada see hinnapakkumise kirjeks (hinna paned ise). Uus puudutus eemaldab (kuni hinda pole sisestatud).",
   "orc_iaSemPrecoNota": "Tehisintellekti read ilma hinnata hinnapakkumisse ei lähe.",
+  "orc_iaLinhaAdicionadaAbaixo": "Rida lisatud allpool ↓",
   "orc_faltaPrecoLinha": "Hind puudub",
   "orc_faltaQtdLinha": "Kogus puudub",
   "orc_importarTitulo": "Valikuline: kas pakkumine on juba teises süsteemis valmis?",

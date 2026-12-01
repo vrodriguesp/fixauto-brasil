@@ -696,6 +696,7 @@
     "analiseIA": "AI Analysis",
     "iaEtiquetaDica": "Click an item to add it as a quote line (you set the price). Click again to remove it (while it has no price).",
     "iaSemPrecoNota": "AI lines without a price are left out of the quote.",
+    "iaLinhaAdicionadaAbaixo": "Line added below ↓",
     "faltaPrecoLinha": "Price missing",
     "faltaQtdLinha": "Quantity missing",
     "estimativaIA": "AI Estimate",

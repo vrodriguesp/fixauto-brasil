@@ -696,6 +696,7 @@
     "analiseIA": "Analisi IA",
     "iaEtiquetaDica": "Clicca per aggiungerla come voce del preventivo (il prezzo lo inserisci tu). Clicca di nuovo per toglierla (finché non ha un prezzo).",
     "iaSemPrecoNota": "Le righe dell'IA senza prezzo non entrano nel preventivo.",
+    "iaLinhaAdicionadaAbaixo": "Voce aggiunta più sotto ↓",
     "faltaPrecoLinha": "Manca il prezzo",
     "faltaQtdLinha": "Manca la quantità",
     "estimativaIA": "Stima IA",
