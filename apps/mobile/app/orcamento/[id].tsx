@@ -11,7 +11,7 @@ import PreferenciaMotorista from '../../components/PreferenciaMotorista';
 import SeletorDatas, { type LinhaSeletor } from '../../components/oficina/SeletorDatas';
 import { lerValor } from '../../lib/valor';
 import { Ionicons } from '@expo/vector-icons';
-import { formatCurrency, currencyForCountry } from '@fixauto/shared';
+import { formatCurrency, currencyForCountry, acaoEtiquetaIA, etiquetasMarcadas } from '@fixauto/shared';
 import { useAuth } from '../../lib/auth-context';
 import { supabase } from '../../lib/supabase';
 import { apiFetch } from '../../lib/api';
@@ -163,6 +163,21 @@ function OrcamentoScreen() {
   const valorInvalido = (i: number) => (valores[i] ?? '').trim() !== '' && lerValor(valores[i]) === null;
   const addItem = () => { setItens((l) => [...l, { descricao: '', tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0 }]); setValores((l) => [...l, '']); };
   const removerItem = (i: number) => { if (itens.length === 1) return; setItens((l) => l.filter((_, j) => j !== i)); setValores((l) => l.filter((_, j) => j !== i)); };
+  // etiqueta da IA tocada (dono 01/12, = site): linha com o texto e SEM preco; 2o toque tira a mesma linha; com preco
+  // digitado nao apaga, so rola ate a linha (regra em packages/shared/etiquetas-ia.ts). Nada e enviado aqui.
+  const posItem = useRef<number[]>([]);
+  const yItens = useRef(0);
+  const alternarEtiquetaIA = (k: number, texto: string) => {
+    const a = acaoEtiquetaIA(itens, k);
+    if (a.acao === 'adicionar') {
+      const linha: ItemForm = { descricao: texto, tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0, ia: k };
+      if (a.substituir != null) { setItens([linha]); setValores(['']); } else { setItens((l) => [...l, linha]); setValores((l) => [...l, '']); }
+    } else if (a.acao === 'remover') {
+      if (itens.length > 1) removerItem(a.indice); else { setItens([{ descricao: '', tipo: 'mao_de_obra', quantidade: 1, valor_unitario: 0 }]); setValores(['']); }
+    } else {
+      rolagem.current?.scrollTo({ y: Math.max(0, yItens.current + (posItem.current[a.indice] ?? 0) - 80), animated: true });
+    }
+  };
   const mudarSlots = (linhas: LinhaSeletor[]) => {
     // a previsao de cada linha sai do prazo na hora de gravar (slotsParaGravar): aqui fica so dia + faixa
     setSlots(linhas.map((l) => ({ data: l.data, hora_inicio: l.hora_inicio, hora_fim: l.hora_fim })));
@@ -308,18 +323,18 @@ function OrcamentoScreen() {
       {meu ? <Text className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-4">{t('oficina.jaEnviouOrcamento', { numero: (meu.revisao_numero || 0) + 1 })}</Text> : null}
 
       {/* IA (28/11, = site): resumo da analise do pedido e leitura do orcamento feito em outro sistema */}
-      <ResumoIA solicitacaoId={sol.id} moeda={moeda} />
+      <ResumoIA solicitacaoId={sol.id} moeda={moeda} marcadas={etiquetasMarcadas(itens)} aoTocarEtiqueta={alternarEtiquetaIA} />
       <ImportarOrcamento aoLer={aoLerDocumento} />
 
       {/* itens */}
-      <Text className="text-base font-semibold text-gray-900 mb-2">{t('oficina.itensOrcamento')}</Text>
+      <Text className="text-base font-semibold text-gray-900 mb-2" onLayout={(e) => { yItens.current = e.nativeEvent.layout.y; }}>{t('oficina.itensOrcamento')}</Text>
       {itens.map((it, i) => (
-        <View key={i} className={`bg-white rounded-xl border p-3 mb-2 ${erros?.semValor && i === 0 ? 'border-red-400' : 'border-gray-200'}`} testID={`item-${i}`}>
+        <View key={i} onLayout={(e) => { posItem.current[i] = e.nativeEvent.layout.y - yItens.current; }} className={`bg-white rounded-xl border p-3 mb-2 ${erros?.semValor && i === 0 ? 'border-red-400' : 'border-gray-200'}`} testID={`item-${i}`}>
           <View className="flex-row items-center justify-between">
             <Text className="text-xs font-semibold text-gray-500">{t('oficina.itemNumero', { numero: i + 1 })}</Text>
             {itens.length > 1 ? <Pressable onPress={() => removerItem(i)} accessibilityRole="button" accessibilityLabel={t('oficina.remover')} hitSlop={8}><Ionicons name="trash-outline" size={18} color="#6b7280" /></Pressable> : null}
           </View>
-          <TextInput value={it.descricao} onChangeText={(x) => mudarItem(i, { descricao: x })} placeholder={t('oficina.placeholderDescricaoItem')} testID={`item-desc-${i}`}
+          <TextInput value={it.descricao} onChangeText={(x) => mudarItem(i, { descricao: x, ia: undefined })} placeholder={t('oficina.placeholderDescricaoItem')} testID={`item-desc-${i}`}
             className="border border-gray-300 rounded-lg px-3 py-2 text-[16px] mt-2" />
           <View className="flex-row flex-wrap gap-1.5 mt-2">
             {TIPOS_ITEM.map((tp) => (

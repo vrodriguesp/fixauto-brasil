@@ -10,6 +10,7 @@ import {
   estadoDaLeitura, tipoDoArquivo, extensaoDoTipo, aplicarDocumento, valorParaCampo, perguntasParaChat, estadoTranscricao, listaTextos, MAX_DOCUMENTO,
 } from '../lib/ia';
 import { lerValor } from '../lib/valor';
+import { acaoEtiquetaIA, etiquetasMarcadas } from '../../../packages/shared/etiquetas-ia';
 import { PACOTES, IDIOMAS_APP } from '../i18n/pacotes';
 import { tipoPeloConteudo, TIPO_OK } from '../../web/src/lib/tipo-arquivo';
 
@@ -112,7 +113,8 @@ let iguais = true;
 for (const l of IDIOMAS_APP) {
   const s = site(l);
   for (const k of chaves) {
-    if (k === 'orc_importarTextoApp' || k === 'orc_importarGaleria') continue;
+    // orc_etiquetaDica (01/12): o app diz 'toque', o site 'clique' (oficinaEnviarOrcamento.iaEtiquetaDica)
+    if (k === 'orc_importarTextoApp' || k === 'orc_importarGaleria' || k === 'orc_etiquetaDica') continue;
     const p = Object.keys(PREF).find((x) => k.startsWith(x))!;
     if (s[PREF[p]]?.[k.slice(p.length)] !== pac[l][k]) { iguais = false; console.log('  diferente', l, k); }
   }
@@ -140,6 +142,20 @@ const usadas = ['components/oficina/AnaliseIA.tsx', 'components/oficina/Importar
 const dinamicas = fs.readFileSync(path.join(RAIZ, 'components/oficina/AnaliseIA.tsx'), 'utf8').includes('iaApp.da_${chaveSeveridade');
 ok('telas: chaves iaApp usadas existem', usadas.length > 10 && usadas.every((k) => k in pac.pt), usadas.filter((k) => !(k in pac.pt)));
 ok('telas: severidade e erro montados existem', dinamicas && ['severidadeLeve', 'severidadeModerado', 'severidadeGrave', 'severidadeSevero', 'erroIaOcupada', 'erroSemFotos', 'erroFotoInvalida', 'erroGenerico'].every((k) => `da_${k}` in pac.pt));
+
+// 9. etiquetas da IA no orcamento (01/12, pedido 100172): clicar adiciona linha SEM preco, 2o clique tira; com preco nao apaga
+{
+  const J = JSON.stringify;
+  ok('etiqueta: 1a vez usa a linha vazia', J(acaoEtiquetaIA([{ descricao: '', valor_unitario: 0 }], 0)) === J({ acao: 'adicionar', substituir: 0 }));
+  const um = [{ descricao: 'Esistange', valor_unitario: 0, ia: 0 }];
+  ok('etiqueta: outra etiqueta vira linha nova no fim', J(acaoEtiquetaIA(um, 1)) === J({ acao: 'adicionar', substituir: null }));
+  ok('etiqueta: 2o clique sem preco tira a linha', J(acaoEtiquetaIA(um, 0)) === J({ acao: 'remover', indice: 0 }));
+  ok('etiqueta: com preco nao apaga (so mostra)', J(acaoEtiquetaIA([{ descricao: 'x', valor_unitario: 5 }, { descricao: 'Esistange', valor_unitario: 40, ia: 0 }], 0)) === J({ acao: 'mostrar', indice: 1 }));
+  ok('etiqueta: texto editado (sem ia) nao e apagado; clique cria outra', acaoEtiquetaIA([{ descricao: 'Esistange + värv', valor_unitario: 0 }], 0).acao === 'adicionar');
+  ok('etiqueta: linha so com preco nao e substituida', J(acaoEtiquetaIA([{ descricao: '', valor_unitario: 30 }], 0)) === J({ acao: 'adicionar', substituir: null }));
+  const m = etiquetasMarcadas([{ descricao: 'a', valor_unitario: 0, ia: 2 }, { descricao: 'b', valor_unitario: 0 }, { descricao: 'c', valor_unitario: 0, ia: 0 }]);
+  ok('etiqueta: marcadas = linhas ligadas', m.size === 2 && m.has(0) && m.has(2));
+}
 
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\ntudo ok');
 process.exit(falhas ? 1 : 0);

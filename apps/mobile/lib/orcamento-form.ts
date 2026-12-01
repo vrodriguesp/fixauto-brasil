@@ -6,7 +6,8 @@ import { hojeLocal, janelaAindaVale, conflitoHorario, turnoDaJanela, erroValidad
 
 export type TipoItem = 'mao_de_obra' | 'peca' | 'material' | 'outro';
 export const TIPOS_ITEM: TipoItem[] = ['mao_de_obra', 'peca', 'material', 'outro'];
-export type ItemForm = { descricao: string; tipo: TipoItem; quantidade: number; valor_unitario: number };
+// ia = linha criada pela etiqueta da analise IA (posicao da etiqueta; so na tela, nunca gravada - 01/12)
+export type ItemForm = { descricao: string; tipo: TipoItem; quantidade: number; valor_unitario: number; ia?: number };
 export type SlotForm = { data: string; hora_inicio: string; hora_fim: string };
 
 export type Falta = 'valor' | 'datas' | 'validade';

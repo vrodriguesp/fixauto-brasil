@@ -184,8 +184,10 @@ function ItensChecklist({ itens }: { itens: string[] }) {
   );
 }
 
-/** bloco compacto no formulario do orcamento (= "AI Insights" do site): so com analise ja feita */
-export function ResumoIA({ solicitacaoId, moeda }: { solicitacaoId: string; moeda: string }) {
+/** bloco compacto no formulario do orcamento (= "AI Insights" do site): so com analise ja feita.
+ *  Com `aoTocarEtiqueta` (01/12, = site): cada etiqueta e um botao que adiciona/tira a linha do orcamento;
+ *  `marcadas` = posicoes com linha ligada (regra em packages/shared/etiquetas-ia.ts). */
+export function ResumoIA({ solicitacaoId, moeda, marcadas, aoTocarEtiqueta }: { solicitacaoId: string; moeda: string; marcadas?: Set<number>; aoTocarEtiqueta?: (k: number, texto: string) => void }) {
   const { t } = useTranslation();
   const [analise, setAnalise] = useState<AnaliseDano | null>(null);
   const [original, setOriginal] = useState(false);
@@ -207,7 +209,24 @@ export function ResumoIA({ solicitacaoId, moeda }: { solicitacaoId: string; moed
         <Severidade s={analise.severidade} />
       </View>
       {b.resumo ? <Text className="text-sm text-indigo-800 mb-1">{b.resumo}</Text> : null}
-      {b.pecas.length ? (
+      {b.pecas.length && aoTocarEtiqueta ? (
+        <View className="mb-2" testID="ia-etiquetas">
+          <View className="flex-row flex-wrap gap-1.5">
+            {b.pecas.map((p, k) => {
+              const m = !!marcadas?.has(k);
+              return (
+                <Pressable key={k} onPress={() => aoTocarEtiqueta(k, p.trim())} accessibilityRole="button" accessibilityState={{ selected: m }}
+                  accessibilityLabel={p} testID={`ia-etiqueta-${k}`} hitSlop={4}
+                  className={`flex-row items-center gap-1 px-2.5 py-1.5 rounded-full border max-w-full ${m ? 'bg-indigo-600 border-indigo-600' : 'bg-white border-indigo-300'}`}>
+                  <Text className={`text-xs font-semibold ${m ? 'text-white' : 'text-indigo-800'}`}>{m ? '✓' : '+'}</Text>
+                  <Text className={`text-xs flex-shrink ${m ? 'text-white' : 'text-indigo-800'}`}>{p}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text className="mt-1 text-[11px] text-indigo-700" testID="ia-etiquetas-dica">{t('iaApp.orc_etiquetaDica')}</Text>
+        </View>
+      ) : b.pecas.length ? (
         <View className="flex-row flex-wrap gap-1 mb-1">
           {b.pecas.map((p, k) => <Text key={k} className="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">{p}</Text>)}
         </View>
