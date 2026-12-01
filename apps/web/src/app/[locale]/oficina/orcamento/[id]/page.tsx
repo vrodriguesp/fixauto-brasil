@@ -13,6 +13,7 @@ import { useSolicitacoes } from '@/hooks/use-solicitacoes';
 import { useOrcamentos } from '@/hooks/use-orcamentos';
 import { useAuth } from '@/lib/auth-context';
 import type { TipoItemOrcamento, AnaliseDano } from '@fixauto/shared';
+import { acaoEtiquetaIA, etiquetasMarcadas } from '@fixauto/shared';
 import { formatCurrency, cleanDescricao, rotuloTipoPedido, INTL_LOCALE } from '@/lib/utils';
 import { currencyForCountry } from '@/lib/currency';
 import { supabase } from '@/lib/supabase';
@@ -36,7 +37,11 @@ interface ItemForm {
   tipo: TipoItemOrcamento;
   valor_unitario: number;
   quantidade: number;
+  // linha criada pelo clique numa etiqueta da IA (posicao em pecasIA); so na tela, nunca enviada (01/12)
+  ia?: number;
 }
+
+const novoItem = (): ItemForm => ({ descricao: '', tipo: 'mao_de_obra', valor_unitario: 0, quantidade: 1 });
 
 // numero do passo obrigatorio no cartao (1 itens, 2 datas, 3 validade) - so visual; o leitor de tela le o titulo
 const Passo = ({ n }: { n: number }) => (
@@ -125,9 +130,7 @@ export default function EnviarOrcamentoPage() {
     return () => { vivo = false; clearInterval(tmr); };
   }, [modoRevisaoAceito, existingQuote?.id, (oficina as any)?.pais]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [itens, setItens] = useState<ItemForm[]>([
-    { descricao: '', tipo: 'mao_de_obra', valor_unitario: 0, quantidade: 1 },
-  ]);
+  const [itens, setItens] = useState<ItemForm[]>([novoItem()]);
   // padrao de servico simples (antes 5 dias / 40 h: alto para troca de oleo, 05/11)
   const [prazoDias, setPrazoDias] = useState(PRAZO_PADRAO_DIAS);
   const [tempoExecucaoHoras, setTempoExecucaoHoras] = useState(TEMPO_PADRAO_HORAS);
@@ -304,8 +307,8 @@ export default function EnviarOrcamentoPage() {
     }
   };
 
-  const addItem = () => {
-    setItens([...itens, { descricao: '', tipo: 'mao_de_obra', valor_unitario: 0, quantidade: 1 }]);
+  const addItem = (item: ItemForm = novoItem()) => {
+    setItens([...itens, item]);
   };
 
   const removeItem = (index: number) => {
@@ -317,10 +320,30 @@ export default function EnviarOrcamentoPage() {
   const updateItem = (index: number, field: keyof ItemForm, value: string | number) => {
     const newItens = itens.map((item, i) => {
       if (i !== index) return item;
+      // texto mudado a mao: a linha deixa de ser "da etiqueta" (o 2o clique na etiqueta nao apaga o que a oficina escreveu)
+      if (field === 'descricao') { const { ia: _ia, ...resto } = item; return { ...resto, descricao: String(value) }; }
       return { ...item, [field]: value };
     });
     setItens(newItens);
   };
+
+  // etiqueta da IA clicada (dono 01/12, pedido 100172): linha com o texto e SEM preco; 2o clique tira a mesma linha
+  // (regra em packages/shared/etiquetas-ia.ts). Nada e enviado: o orcamento so vai ao cliente no botao enviar.
+  const alternarEtiquetaIA = (k: number, texto: string) => {
+    const a = acaoEtiquetaIA(itens, k);
+    if (a.acao === 'adicionar') {
+      const linha: ItemForm = { ...novoItem(), descricao: texto, ia: k };
+      if (a.substituir != null) setItens([linha]); else addItem(linha);
+    } else if (a.acao === 'remover') {
+      if (itens.length > 1) removeItem(a.indice); else setItens([novoItem()]);
+    } else {
+      // ja tem preco: nao apaga; leva ao preco da linha (o "Remover" da linha continua la)
+      const campo = document.getElementById(`orc-item-valor-${a.indice}`);
+      campo?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      campo?.focus({ preventScroll: true });
+    }
+  };
+  const marcadasIA = etiquetasMarcadas(itens);
 
   const refCamera = useRef<HTMLInputElement>(null);
   const refArquivo = useRef<HTMLInputElement>(null);
@@ -737,11 +760,34 @@ ${d.observacoes}` : d.observacoes));
           </div>
           <p className="text-sm text-indigo-800 mb-2 break-words">{resumoIA}</p>
           {analise.pecas_afetadas && analise.pecas_afetadas.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-2">
-              {pecasIA.map((p, i) => (
-                <span key={i} className="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded max-w-full break-words">{p}</span>
-              ))}
-            </div>
+            mostraForm ? (
+              // etiqueta = botao (01/12): adiciona/tira a linha do orcamento; so aqui, onde os itens sao editaveis
+              <div className="mb-2" data-testid="ia-etiquetas">
+                <div className="flex flex-wrap gap-1.5">
+                  {pecasIA.map((p, i) => {
+                    if (!p || !p.trim()) return null;
+                    const marcada = marcadasIA.has(i);
+                    return (
+                      <button key={i} type="button" aria-pressed={marcada} data-testid={`ia-etiqueta-${i}`}
+                        onClick={() => alternarEtiquetaIA(i, p.trim())}
+                        className={`inline-flex items-start gap-1 text-left text-xs px-2 py-1 min-h-[32px] rounded-full border max-w-full break-words transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+                          marcada ? 'bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700' : 'bg-white border-indigo-300 text-indigo-800 hover:bg-indigo-100'
+                        }`}>
+                        <span aria-hidden="true" className="font-semibold">{marcada ? '✓' : '+'}</span>
+                        <span className="min-w-0 break-words">{p}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-1 text-[11px] text-indigo-700" data-testid="ia-etiquetas-dica">{t('iaEtiquetaDica')}</p>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-1 mb-2">
+                {pecasIA.map((p, i) => (
+                  <span key={i} className="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded max-w-full break-words">{p}</span>
+                ))}
+              </div>
+            )
           )}
           {obsIA.length > 0 && (
             <ul className="list-disc pl-4 mb-2 space-y-0.5 text-xs text-indigo-800">
@@ -820,6 +866,7 @@ ${d.observacoes}` : d.observacoes));
                     <input
                       type="text"
                       className="input-field"
+                      data-testid={`orc-item-desc-${index}`}
                       placeholder={t('placeholderDescricaoItem')}
                       value={item.descricao}
                       onChange={(e) => updateItem(index, 'descricao', e.target.value)}
@@ -883,7 +930,7 @@ ${d.observacoes}` : d.observacoes));
 
           <button
             type="button"
-            onClick={addItem}
+            onClick={() => addItem()}
             className="mt-4 w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-sm text-gray-500 hover:border-primary-400 hover:text-primary-600 transition-colors"
           >
             {t('adicionarItem')}

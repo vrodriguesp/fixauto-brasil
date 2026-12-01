@@ -694,6 +694,7 @@
     "jaEnviouOrcamento": "You've already sent a quote for this request. Submitting will update the previous quote (revision #{numero}).",
     "clienteLabel": "Customer",
     "analiseIA": "AI Analysis",
+    "iaEtiquetaDica": "Click an item to add it as a quote line (you set the price). Click again to remove it.",
     "estimativaIA": "AI Estimate",
     "itensOrcamento": "Quote items",
     "itemNumero": "Item {numero}",

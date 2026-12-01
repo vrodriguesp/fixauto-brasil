@@ -694,6 +694,7 @@
     "jaEnviouOrcamento": "Oled sellele päringule juba hinnapakkumise saatnud. Kinnitades uuendatakse eelmist pakkumist (muudatus #{numero}).",
     "clienteLabel": "Klient",
     "analiseIA": "Tehisintellekti analüüs",
+    "iaEtiquetaDica": "Klõpsa, et lisada see hinnapakkumise kirjeks (hinna paned ise). Uus klõps eemaldab.",
     "estimativaIA": "Tehisintellekti hinnang",
     "itensOrcamento": "Hinnapakkumise kirjed",
     "itemNumero": "Kirje {numero}",

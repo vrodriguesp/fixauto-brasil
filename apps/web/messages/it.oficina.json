@@ -694,6 +694,7 @@
     "jaEnviouOrcamento": "Hai già inviato un preventivo per questa richiesta. Confermando, il preventivo precedente verrà aggiornato (revisione #{numero}).",
     "clienteLabel": "Cliente",
     "analiseIA": "Analisi IA",
+    "iaEtiquetaDica": "Clicca per aggiungerla come voce del preventivo (il prezzo lo inserisci tu). Clicca di nuovo per toglierla.",
     "estimativaIA": "Stima IA",
     "itensOrcamento": "Voci del preventivo",
     "itemNumero": "Voce {numero}",

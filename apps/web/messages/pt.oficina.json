@@ -694,6 +694,7 @@
     "jaEnviouOrcamento": "Você já enviou um orçamento para esta solicitação. Ao submeter, o orçamento anterior será atualizado (revisão #{numero}).",
     "clienteLabel": "Cliente",
     "analiseIA": "Análise IA",
+    "iaEtiquetaDica": "Clique para incluir como item do orçamento (você informa o preço). Clique de novo para tirar.",
     "estimativaIA": "Estimativa IA",
     "itensOrcamento": "Itens do orçamento",
     "itemNumero": "Item {numero}",
