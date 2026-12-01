@@ -348,7 +348,8 @@ export default function EnviarOrcamentoPage() {
   }, [linhaIANova]);
   useEffect(() => {
     if (!avisoLinhaIA) return;
-    const t = setTimeout(() => setAvisoLinhaIA(null), 6000);
+    // some em 6 s, mas nao enquanto a oficina estiver no botao pelo teclado (sai no blur)
+    const t = setTimeout(() => { if ((document.activeElement as HTMLElement | null)?.dataset?.testid !== 'ia-linha-adicionada') setAvisoLinhaIA(null); }, 6000);
     return () => clearTimeout(t);
   }, [avisoLinhaIA]);
   const mostraAvisoLinhaIA = !!avisoLinhaIA && itens[avisoLinhaIA.indice]?.ia === avisoLinhaIA.k;
@@ -816,7 +817,7 @@ ${d.observacoes}` : d.observacoes));
                       <button key={i} type="button" aria-pressed={marcada} data-testid={`ia-etiqueta-${i}`}
                         onClick={() => alternarEtiquetaIA(i, p.trim())}
                         className={`inline-flex items-center gap-1 text-left text-xs px-2.5 py-1.5 min-h-[40px] rounded-full border max-w-full break-words transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
-                          marcada ? 'bg-indigo-600 border-indigo-600 text-white hover:bg-indigo-700' : 'bg-white border-indigo-300 text-indigo-800 hover:bg-indigo-100'
+                          marcada ? 'bg-indigo-600 border-indigo-600 text-white [@media(hover:hover)]:hover:bg-indigo-700' : 'bg-white border-indigo-300 text-indigo-800 [@media(hover:hover)]:hover:bg-indigo-100'
                         }`}>
                         <span aria-hidden="true" className="font-semibold">{marcada ? '✓' : '+'}</span>
                         <span className="min-w-0 break-words">{p}</span>
@@ -827,8 +828,8 @@ ${d.observacoes}` : d.observacoes));
                 {/* aviso de linha adicionada fora da tela: anunciado pelo leitor de tela (polite), botao leva a linha */}
                 <div aria-live="polite" data-testid="ia-linha-aviso-regiao">
                   {mostraAvisoLinhaIA && (
-                    <button type="button" onClick={irParaLinhaIA} data-testid="ia-linha-adicionada"
-                      className="mt-1 -ml-2 inline-flex min-h-[40px] items-center rounded-lg px-2 text-sm font-medium text-indigo-800 underline underline-offset-2 hover:bg-indigo-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                    <button type="button" onClick={irParaLinhaIA} onBlur={() => setAvisoLinhaIA(null)} data-testid="ia-linha-adicionada"
+                      className="mt-1 -ml-2 inline-flex min-h-[40px] items-center rounded-lg px-2 text-sm font-medium text-indigo-800 underline underline-offset-2 [@media(hover:hover)]:hover:bg-indigo-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
                       {t('iaLinhaAdicionadaAbaixo')}
                     </button>
                   )}

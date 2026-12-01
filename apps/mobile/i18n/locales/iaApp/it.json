@@ -30,7 +30,7 @@
   "orc_analiseIA": "Analisi IA",
   "orc_etiquetaDica": "Tocca per aggiungerla come voce del preventivo (il prezzo lo inserisci tu). Tocca di nuovo per toglierla (finché non ha un prezzo).",
   "orc_iaSemPrecoNota": "Le righe dell'IA senza prezzo non entrano nel preventivo.",
-  "orc_iaLinhaAdicionadaAbaixo": "Voce aggiunta più sotto ↓",
+  "orc_iaLinhaAdicionadaAbaixo": "Voce aggiunta qui sotto ↓",
   "orc_faltaPrecoLinha": "Manca il prezzo",
   "orc_faltaQtdLinha": "Manca la quantità",
   "orc_importarTitulo": "Facoltativo: hai già il preventivo in un altro sistema?",
