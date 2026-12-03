@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { limitarPorIp } from '@/lib/rate-limit';
 import { ehUuid } from '@/lib/validacao';
-import { PENDENTE_HORAS, linkConfere, apagarPendente, ativarEPublicar, contarEtapa } from '@/lib/pedido-sem-conta';
+import { PENDENTE_HORAS, linkConfere, apagarPendente, ativarEPublicar, contarEtapa, pedidoJaEnviado } from '@/lib/pedido-sem-conta';
 import { loginPorToken } from '@/lib/login-token';
 
 export const dynamic = 'force-dynamic';
@@ -31,8 +31,9 @@ export async function POST(req: NextRequest) {
     // link ja usado (dono 19/11: link que mandamos nunca pode morrer): se o pedido ja foi
     // confirmado, a pagina leva ao pedido (a area do cliente pede login). Nao devolve dados
     // do pedido; cancelar ou confirmar de novo nao faz nada.
-    const { data: sol } = await supabaseAdmin.from('solicitacoes').select('id').eq('pendente_id', id).maybeSingle();
-    if (sol) return NextResponse.json({ jaEnviado: true, solicitacaoId: sol.id });
+    // (espera um pouco: o codigo pode estar gravando o pedido agora, 03/12)
+    const ja = await pedidoJaEnviado(id, 5000);
+    if (ja) return NextResponse.json({ jaEnviado: true, solicitacaoId: ja.solicitacaoId });
     return invalido;
   }
   if (!linkConfere(p, token)) return invalido;
@@ -64,7 +65,11 @@ export async function POST(req: NextRequest) {
 
   // confirmar: reserva (dois cliques ao mesmo tempo criam um pedido so)
   const { data: reservado } = await supabaseAdmin.from('pedidos_pendentes').delete().eq('id', id).select('id');
-  if (!reservado?.length) return invalido;
+  if (!reservado?.length) {
+    // o codigo (ou outro clique) levou agora: devolve o mesmo pedido, nao "link invalido"
+    const ja = await pedidoJaEnviado(id, 5000);
+    return ja ? NextResponse.json({ jaEnviado: true, solicitacaoId: ja.solicitacaoId }) : invalido;
+  }
   try {
     const r = await ativarEPublicar(p, 'link');
     if ('erro' in r) {

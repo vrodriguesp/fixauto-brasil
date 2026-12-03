@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { limitarPorIp } from '@/lib/rate-limit';
 import { ehUuid } from '@/lib/validacao';
 import {
-  CODIGO_TENTATIVAS, PENDENTE_HORAS, codigoConfere, apagarPendente, ativarEPublicar,
+  CODIGO_TENTATIVAS, PENDENTE_HORAS, codigoConfere, apagarPendente, ativarEPublicar, pedidoJaEnviado,
 } from '@/lib/pedido-sem-conta';
 import { loginPorToken } from '@/lib/login-token';
 
@@ -22,7 +22,12 @@ export async function POST(req: NextRequest) {
   if (!ehUuid(id)) return NextResponse.json({ error: 'Pedido inválido', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
 
   const { data: p } = await supabaseAdmin.from('pedidos_pendentes').select('*').eq('id', id).maybeSingle();
-  if (!p) return NextResponse.json({ error: 'Pedido não encontrado', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
+  if (!p) {
+    // ja confirmado pelo link do e-mail: mostra o pedido enviado, nao "expirado"
+    const ja = await pedidoJaEnviado(id, 5000);
+    if (ja) return NextResponse.json(ja);
+    return NextResponse.json({ error: 'Pedido não encontrado', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
+  }
   if (Date.now() - new Date(p.created_at).getTime() > PENDENTE_HORAS * 3600 * 1000) {
     await apagarPendente(p);
     return NextResponse.json({ error: 'Expirado', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
@@ -35,7 +40,10 @@ export async function POST(req: NextRequest) {
   if (!tentativa) {
     // a linha sumiu entre a leitura e a tentativa: confirmado pelo link (ou cancelado) agora
     const { data: ainda } = await supabaseAdmin.from('pedidos_pendentes').select('id').eq('id', id).maybeSingle();
-    if (!ainda) return NextResponse.json({ error: 'Já confirmado', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
+    if (!ainda) {
+      const ja = await pedidoJaEnviado(id, 5000);
+      return ja ? NextResponse.json(ja) : NextResponse.json({ error: 'Já confirmado', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
+    }
     return NextResponse.json({ error: 'Tentativas esgotadas', codigo: 'CODIGO_TENTATIVAS' }, { status: 429 });
   }
   if (!codigoConfere(id, codigo, tentativa.codigo_hash)) {
@@ -45,7 +53,11 @@ export async function POST(req: NextRequest) {
 
   // reserva: so uma confirmacao cria o pedido (dois toques ao mesmo tempo)
   const { data: reservado } = await supabaseAdmin.from('pedidos_pendentes').delete().eq('id', id).select('id');
-  if (!reservado?.length) return NextResponse.json({ error: 'Já confirmado', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
+  if (!reservado?.length) {
+    // o outro toque (ou o link) levou: espera ele gravar o pedido e devolve o mesmo
+    const ja = await pedidoJaEnviado(id, 5000);
+    return ja ? NextResponse.json(ja) : NextResponse.json({ error: 'Já confirmado', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
+  }
 
   try {
     const r = await ativarEPublicar(p, 'codigo');

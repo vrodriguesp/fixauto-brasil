@@ -290,6 +290,23 @@ export async function limparPendentes(): Promise<number> {
   return (velhos || []).length;
 }
 
+/**
+ * Pedido que ja saiu deste pendente (confirmado pelo link do e-mail, noutra aba ou aparelho):
+ * quem digita o codigo ou pede outro depois ve "ja enviado" com o numero, nao "expirado"
+ * (100178/100179, 03/12: a pessoa achou que falhou e mandou de novo). Devolve so id e numero.
+ */
+export async function pedidoJaEnviado(pendenteId: string, esperarMs = 0): Promise<{ jaEnviado: true; solicitacaoId: string; numero: number | null } | null> {
+  // esperarMs: o outro toque (ou o link) pode estar gravando o pedido agora - o pendente ja
+  // sumiu mas a solicitacao ainda nao existe; espera um pouco antes de dizer "expirado"
+  const fim = Date.now() + esperarMs;
+  for (;;) {
+    const { data: sol } = await supabaseAdmin.from('solicitacoes').select('id, numero').eq('pendente_id', pendenteId).maybeSingle();
+    if (sol) return { jaEnviado: true, solicitacaoId: sol.id, numero: (sol as any).numero ?? null };
+    if (Date.now() >= fim) return null;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
 export async function apagarPendente(p: { id: string; user_id: string; conta_nova: boolean; fotos: string[] | null }, manterConta = false) {
   if (p.fotos?.length) await supabaseAdmin.storage.from('damage-photos').remove(p.fotos);
   await supabaseAdmin.from('pedidos_pendentes').delete().eq('id', p.id);

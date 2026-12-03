@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { limitarPorIp, dentroDoLimite } from '@/lib/rate-limit';
 import { ehUuid, email as validarEmail, ErroValidacao } from '@/lib/validacao';
-import { CODIGO_ENVIOS, novoCodigo, hashCodigo, enviarConfirmacao, contaParaEmail } from '@/lib/pedido-sem-conta';
+import { CODIGO_ENVIOS, novoCodigo, hashCodigo, enviarConfirmacao, contaParaEmail, pedidoJaEnviado } from '@/lib/pedido-sem-conta';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,13 @@ export async function POST(req: NextRequest) {
     const b = await req.json().catch(() => ({}));
     if (!ehUuid(b?.id)) return NextResponse.json({ error: 'Pedido inválido', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
     const { data: p } = await supabaseAdmin.from('pedidos_pendentes').select('*').eq('id', b.id).maybeSingle();
-    if (!p) return NextResponse.json({ error: 'Pedido não encontrado', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
+    if (!p) {
+      // ja confirmado pelo link do e-mail: nao manda codigo, mostra o pedido enviado. So para quem
+      // entende a resposta (site, aceitaJaEnviado): o app publicado leria 200 como "codigo reenviado"
+      const ja = b?.aceitaJaEnviado === true ? await pedidoJaEnviado(b.id) : null;
+      if (ja) return NextResponse.json(ja);
+      return NextResponse.json({ error: 'Pedido não encontrado', codigo: 'CODIGO_EXPIRADO' }, { status: 410 });
+    }
     if (p.envios >= CODIGO_ENVIOS || Date.now() - new Date(p.ultimo_envio_em).getTime() < 30 * 1000) {
       return NextResponse.json({ error: 'Aguarde', codigo: 'MUITAS_TENTATIVAS' }, { status: 429 });
     }

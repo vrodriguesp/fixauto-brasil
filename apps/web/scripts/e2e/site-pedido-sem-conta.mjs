@@ -144,7 +144,9 @@ try {
   ok('pendente apagado', !(await admin.from('pedidos_pendentes').select('id').eq('id', r1.d.pendenteId).maybeSingle()).data);
   ok('fotos sairam de pendentes/', !(await admin.storage.from('damage-photos').list(`pendentes/${r1.d.pendenteId}`)).data?.length);
   ok('fotos na pasta do pedido', (await admin.storage.from('damage-photos').list(`solicitacoes/${ok1.d.solicitacaoId}`)).data?.length === 2);
-  ok('mesmo codigo de novo -> 410', (await post('/api/pedido-sem-conta/confirmar', { id: r1.d.pendenteId, codigo: c2.codigo })).status === 410);
+  // 03/12: ja confirmado -> "ja enviado" com o mesmo pedido (antes 410 e a pessoa mandava de novo), sem login novo
+  const denovo = await post('/api/pedido-sem-conta/confirmar', { id: r1.d.pendenteId, codigo: c2.codigo });
+  ok('mesmo codigo de novo -> jaEnviado com o mesmo pedido, sem login', denovo.status === 200 && denovo.d.jaEnviado === true && denovo.d.solicitacaoId === ok1.d.solicitacaoId && !denovo.d.tokenHash, JSON.stringify(denovo));
   const s1 = await entrarComToken(ok1.d.tokenHash);
   ok('token de login entra na conta', !s1.erro && s1.user?.id === pend2.user_id, s1.erro);
   ok('token e de uso unico', !!(await entrarComToken(ok1.d.tokenHash)).erro);

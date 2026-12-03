@@ -153,6 +153,8 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
   const [enviadoSemLogin, setEnviadoSemLogin] = useState(false);
   // confirmado pelo botao do e-mail (ou expirou) enquanto esta tela esperava o codigo
   const [jaConfirmou, setJaConfirmou] = useState(false);
+  // confirmado pelo link do e-mail (ou noutra aba): o servidor devolve o pedido ja criado (03/12, 100178/100179)
+  const [jaEnviado, setJaEnviado] = useState<{ id: string; numero: number | null } | null>(null);
   // funil: passos e "digitou/marcou" contam uma vez por pedido nesta aba (sessionStorage, apagado com o
   // rascunho): voltar/avancar entre os passos ou recarregar nao conta de novo (antes cada volta inflava o funil)
   const contado = useRef<Record<string, boolean>>({});
@@ -503,6 +505,7 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: pendente.id, codigo }),
       }).catch(() => null);
       const d = res ? await res.json().catch(() => ({})) : {};
+      if (res?.ok && d.jaEnviado && d.solicitacaoId) { limparRascunho(); setJaEnviado({ id: d.solicitacaoId, numero: d.numero ?? null }); setJaConfirmou(true); return; }
       // 5 codigos errados: volta ao contato (dados mantidos) para enviar de novo, com codigo novo
       if (d.codigo === 'CODIGO_TENTATIVAS') { setPendente(null); setEtapa('contato'); setErro(te('CODIGO_TENTATIVAS')); return; }
       // ja confirmado pelo botao do e-mail (aqui ou noutro aparelho) ou passou das 24 h
@@ -532,9 +535,10 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
     setEnviando(true); setErro(''); setAviso('');
     try {
       const res = await fetch('/api/pedido-sem-conta/reenviar', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: pendente.id, email: comEmail }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: pendente.id, email: comEmail, aceitaJaEnviado: true }),
       }).catch(() => null);
       const d = res ? await res.json().catch(() => ({})) : {};
+      if (res?.ok && d.jaEnviado && d.solicitacaoId) { limparRascunho(); setJaEnviado({ id: d.solicitacaoId, numero: d.numero ?? null }); setJaConfirmou(true); return; }
       if (res?.status === 410) { limparRascunho(); setJaConfirmou(true); return; }
       if (!res || !res.ok) { setErro(textoErroApi(te, res?.status || 500, d)); return; }
       setPendente({ ...pendente, email: d.email || pendente.email });
@@ -561,6 +565,21 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
         disabled={enviando} aria-busy={enviando} data-testid="edasi" className={`${secundario ? 'btn-secondary border-primary-300 text-primary-800' : 'btn-primary'} flex-1 disabled:opacity-50`}>{rotulo || tn('next')}</button>
     </div>
   );
+
+  if (etapa === 'codigo' && jaConfirmou && jaEnviado) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center" data-testid="pedido-ja-enviado">
+        <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+          <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+        </div>
+        <h1 className="text-2xl font-bold text-gray-900 mb-2">{t('jaEnviadoTitulo')}</h1>
+        {jaEnviado.numero != null && <p className="text-gray-900 font-medium mb-2" data-testid="ja-enviado-numero">{t('jaEnviadoNumero', { numero: jaEnviado.numero })}</p>}
+        <p className="text-gray-600 mb-6">{t('jaEnviadoTexto')}</p>
+        {/* a area do cliente pede login (codigo por e-mail) e volta para o pedido */}
+        <Link href={`/cliente/orcamentos/${jaEnviado.id}`} className="btn-primary inline-block" data-testid="ja-enviado-ver">{t('jaEnviadoVer')}</Link>
+      </div>
+    );
+  }
 
   if (etapa === 'codigo' && jaConfirmou) {
     return (
