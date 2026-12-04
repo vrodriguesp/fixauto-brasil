@@ -7,7 +7,7 @@
 //      local (GPS) -> contato -> codigo do e-mail (Resend falso) -> confirmado; tipo gravado, foto, quem foi avisado;
 //      em cada tela: sem erro JS, sem 4xx/5xx do site, sem rolagem lateral, sem chave crua.
 //      Klaasid e Muu: recarregar, voltar xN depois de enviar (nao prende), reabrir logado (vai ao pedido normal)
-//   R  matriz de quem recebe (pedido por API, conta real): vidros -> so oficinas com Klaasid no raio; outro -> todas
+//   R  matriz de quem recebe (pedido por API, conta real): vidros -> so oficinas com Klaasid no raio; outro -> todas menos especialista sem "outro" (125)
 //      no raio; carroceria -> grupo; mecanica/pneu/eletrica/revisao -> exato; fora do raio -> ninguem; JS == banco
 //   N  avisos: sino + e-mail no idioma de cada oficina com o rotulo certo; push (Expo falsa) com o rotulo; conta de
 //      TESTE: so oficina de teste, sino sim, e-mail/push nao
@@ -214,7 +214,8 @@ try {
   const ESPERADO = {
     colisao: ['kere', 'todas'], funilaria: ['kere', 'todas'], revisao: ['eletr', 'todas'], mecanica: ['vidromec', 'mec', 'todas'],
     eletrica: ['eletr', 'todas'], pneu: ['pneu', 'todas'], vidros: ['vidro', 'vidromec', 'todas'],
-    outro: ['vidro', 'vidromec', 'kere', 'mec', 'pneu', 'eletr', 'todas'],
+    // outro: toda oficina menos especialista (so vidros/carroceria/pneu) sem "outro" marcado (dono 04/12, 125)
+    outro: ['vidromec', 'mec', 'eletr', 'todas'],
   };
   const quem = async (solId, n) => { const a = await esperarAvisos(solId, n); return { avisos: a, nomes: a.map((x) => nomeDe.get(x.profile_id) || `ESTRANHA:${x.profile_id.slice(0, 8)}`).sort() }; };
 
@@ -250,7 +251,8 @@ try {
   const solPorTipo = {};
   if (SO.includes('R') || SO.includes('N') || SO.includes('O') || SO.includes('A') || SO.includes('V')) await tentar('R', async () => {
     // JS (packages/shared) == banco (tipo_compativel) em toda combinacao
-    const ESP = [[], ['vidros'], ['funilaria'], ['colisao', 'funilaria'], ['mecanica'], ['pneu'], ['outro'], ['vidros', 'mecanica'], ['pintura']];
+    const ESP = [[], ['vidros'], ['funilaria'], ['colisao', 'funilaria'], ['mecanica'], ['pneu'], ['outro'], ['vidros', 'mecanica'], ['pintura'],
+      ['vidros', 'outro'], ['funilaria', 'outro'], ['vidros', 'pneu'], ['pintura', 'pneu', 'colisao'], ['vidros', 'funilaria'], ['revisao'], ['manutencao'], ['pneu', 'mecanica']];
     let tipoCompativel = null;
     try {
       const { createRequire } = await import('node:module');
@@ -263,9 +265,10 @@ try {
         const db = psql(`select tipo_compativel('{${e.join(',')}}'::tipo_servico[], '${t}')`) === 't';
         if (db !== tipoCompativel(e, t)) dif.push(`${e.join('+') || '-'}/${t}: banco ${db} js ${!db}`);
       }
-      ok('R.0 regra JS (tipoCompativel) == banco (tipo_compativel) em 72 combinacoes', !dif.length, dif.join(' | '));
+      ok(`R.0 regra JS (tipoCompativel) == banco (tipo_compativel) em ${ESP.length * ORDEM.length} combinacoes`, !dif.length, dif.join(' | '));
     } else ok('R.0 jiti para ler packages/shared', false, 'jiti nao encontrado');
-    ok('R.0b vidros nao e do grupo carroceria nem "vai para todas"', psql("select tipo_compativel('{funilaria,colisao}','vidros')") === 'f' && psql("select tipo_compativel('{vidros}','colisao')") === 'f' && psql("select tipo_compativel('{vidros}','outro')") === 't');
+    ok('R.0b vidros nao e do grupo carroceria nem "vai para todas"', psql("select tipo_compativel('{funilaria,colisao}','vidros')") === 'f' && psql("select tipo_compativel('{vidros}','colisao')") === 'f' && psql("select tipo_compativel('{vidros}','outro')") === 'f');
+    ok('R.0c outro (125): especialista sem "outro" fora; com "outro" ou mecanica dentro; sem especialidade dentro', [['{vidros}', 'f'], ['{funilaria,colisao}', 'f'], ['{pneu}', 'f'], ['{vidros,pneu,pintura}', 'f'], ['{vidros,outro}', 't'], ['{funilaria,outro}', 't'], ['{vidros,mecanica}', 't'], ['{}', 't'], ['{manutencao}', 't']].every(([e, r]) => psql(`select tipo_compativel('${e}','outro')`) === r));
     for (const t of ORDEM) {
       const id = await pedidoApi(cli, t);
       solPorTipo[t] = id;
