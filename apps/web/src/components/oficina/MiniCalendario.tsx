@@ -31,7 +31,9 @@ export default function MiniCalendario({ mes, aoMudarMes, escolhido, realce, aoE
   const diasNoMes = new Date(Date.UTC(ano, m, 0)).getUTCDate();
   // segunda = 0 ... domingo = 6
   const vazios = (new Date(`${primeiro}T12:00:00Z`).getUTCDay() + 6) % 7;
-  const titulo = new Date(`${primeiro}T12:00:00Z`).toLocaleDateString(intl, { timeZone: 'UTC', month: 'long', year: 'numeric' });
+  // so a 1a letra em maiuscula (05/12): com `capitalize` do CSS o russo saia "Декабрь 2026 Г." - o "г." (ano) e minusculo
+  const tituloCru = new Date(`${primeiro}T12:00:00Z`).toLocaleDateString(intl, { timeZone: 'UTC', month: 'long', year: 'numeric' });
+  const titulo = tituloCru.charAt(0).toLocaleUpperCase(intl) + tituloCru.slice(1);
   const semana = useMemo(() => Array.from({ length: 7 }, (_, i) => new Date(`${somarDias('2026-11-16', i)}T12:00:00Z`).toLocaleDateString(intl, { timeZone: 'UTC', weekday: 'short' })), [intl]);
   const outroMes = (n: number) => { const d = new Date(Date.UTC(ano, m - 1 + n, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
   const longo = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString(intl, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
@@ -41,7 +43,7 @@ export default function MiniCalendario({ mes, aoMudarMes, escolhido, realce, aoE
       <div className="mb-2 flex items-center justify-between gap-2">
         <button type="button" onClick={() => aoMudarMes(outroMes(-1))} disabled={mes <= minMes} aria-label={t('mesAnterior')} data-testid={`${testid}-mes-anterior`}
           className="h-11 w-11 rounded-full text-xl text-gray-700 hover:bg-gray-100 disabled:opacity-30">‹</button>
-        <p className="text-base font-semibold capitalize text-gray-900" aria-live="polite" data-testid={`${testid}-mes`}>{titulo}</p>
+        <p className="text-base font-semibold text-gray-900" aria-live="polite" data-testid={`${testid}-mes`}>{titulo}</p>
         <button type="button" onClick={() => aoMudarMes(outroMes(1))} disabled={mes >= maxMes} aria-label={t('mesSeguinte')} data-testid={`${testid}-mes-seguinte`}
           className="h-11 w-11 rounded-full text-xl text-gray-700 hover:bg-gray-100 disabled:opacity-30">›</button>
       </div>

@@ -8,9 +8,14 @@ import { TIPO_OK, tipoPeloConteudo } from '@/lib/tipo-arquivo';
 export const dynamic = 'force-dynamic';
 
 const TIPOS = ['mao_de_obra', 'peca', 'material', 'outro'];
-// rapidos primeiro (medido 09/10 com orcamento de 2 paginas: 2.5-flash sem
-// raciocinio 4 s, 3.5-flash-lite 3 s, 3.5-flash 82 s - so se sobrar tempo)
-const MODELOS = [{ modelo: 'gemini-2.5-flash', semRaciocinio: true }, { modelo: 'gemini-3.5-flash-lite' }, { modelo: 'gemini-3.5-flash' }];
+// rapidos primeiro (medido 09/10 com orcamento de 2 paginas: 3.5-flash-lite 3 s,
+// 2.5-flash sem raciocinio 4 s, 3.5-flash 82 s - so se sobrar tempo).
+// 05/12 (dono): o flash-lite passa a ser o PRIMEIRO - em 01/12 (Ariol) o 2.5-flash
+// nao respondeu em 30 s e a leitura so saiu pela reserva (flash-lite); o custo da
+// troca e desprezivel. Cada tentativa tem 12 s (nao 30) para a reserva ainda caber
+// no prazo total da fila (lib/gemini.ts) antes do corte do nginx.
+const MODELOS = [{ modelo: 'gemini-3.5-flash-lite' }, { modelo: 'gemini-2.5-flash', semRaciocinio: true }, { modelo: 'gemini-3.5-flash' }];
+const PRAZO_TENTATIVA_MS = 12_000;
 
 // Orcamento feito em outro sistema (foto ou PDF): a IA le os itens, o prazo e
 // a garantia e devolve para PREENCHER o formulario - a oficina confere e
@@ -44,7 +49,7 @@ Regras: valores numericos sem simbolo de moeda (ponto decimal); quantidade padra
     generationConfig: { temperature: 0.1, maxOutputTokens: 8192, responseMimeType: 'application/json' },
   };
 
-  const res = await chamarGemini(MODELOS, corpo, { rotulo: 'ler-orcamento' });
+  const res = await chamarGemini(MODELOS, corpo, { rotulo: 'ler-orcamento', prazoTentativaMs: PRAZO_TENTATIVA_MS });
   if (!res?.ok) {
     const msg = res ? String((await res.json().catch(() => ({})) as any).error?.message || '') : '';
     console.error('[ler-orcamento] Gemini', res?.status, msg);

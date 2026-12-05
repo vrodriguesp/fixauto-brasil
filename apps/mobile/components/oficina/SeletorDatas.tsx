@@ -21,7 +21,9 @@ function CalendarioMes({ mes, aoMudarMes, minMes, maxMes, tocaveis, escolhidos, 
   mes: string; aoMudarMes: (m: string) => void; minMes: string; maxMes: string; tocaveis: Set<string>; escolhidos: Set<string>;
   preferido: (d: string) => boolean; hoje: string; rotuloDia: (d: string) => string; rotuloPreferido: string; locale: string; aoEscolher: (d: string) => void; p: string;
 }) {
-  const nomeMes = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-15T12:00:00Z`));
+  // so a 1a letra em maiuscula (05/12): com `capitalize` o russo saia "Декабрь 2026 Г." - o "г." (ano) e minusculo
+  const nomeMesCru = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-15T12:00:00Z`));
+  const nomeMes = nomeMesCru.charAt(0).toLocaleUpperCase(locale) + nomeMesCru.slice(1);
   const sem = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 2 + i, 12))).replace(/\.$/, ''));
   const podeVoltar = mes > minMes, podeAvancar = mes < maxMes;
   return (
@@ -29,7 +31,7 @@ function CalendarioMes({ mes, aoMudarMes, minMes, maxMes, tocaveis, escolhidos, 
       <View className="flex-row items-center justify-between mb-1">
         <Pressable onPress={() => podeVoltar && aoMudarMes(somarMes(mes, -1))} disabled={!podeVoltar} accessibilityRole="button" accessibilityLabel="‹" testID={`${p}mes-anterior`}
           className="min-w-[44px] min-h-[44px] items-center justify-center" style={{ opacity: podeVoltar ? 1 : 0.3 }}><Ionicons name="chevron-back" size={20} color="#374151" /></Pressable>
-        <Text className="text-sm font-semibold text-gray-900 capitalize" testID={`${p}mes-nome`}>{nomeMes}</Text>
+        <Text className="text-sm font-semibold text-gray-900" testID={`${p}mes-nome`}>{nomeMes}</Text>
         <Pressable onPress={() => podeAvancar && aoMudarMes(somarMes(mes, 1))} disabled={!podeAvancar} accessibilityRole="button" accessibilityLabel="›" testID={`${p}mes-seguinte`}
           className="min-w-[44px] min-h-[44px] items-center justify-center" style={{ opacity: podeAvancar ? 1 : 0.3 }}><Ionicons name="chevron-forward" size={20} color="#374151" /></Pressable>
       </View>

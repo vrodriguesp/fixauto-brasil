@@ -164,7 +164,7 @@ try {
   n0 = chamadas.length;
   const l1 = await lerOrc(dona.token, new Blob([JPG], { type: 'image/jpeg' }));
   ok('A9 foto do orcamento (tipo image/jpeg): itens, prazo, garantia e observacoes', l1.status === 200 && l1.j.itens?.length === 2 && l1.j.itens[0].valor_unitario === 180.5 && l1.j.prazo_dias === 2 && l1.j.garantia_dias === 180 && /30/.test(l1.j.observacoes), JSON.stringify(l1).slice(0, 300));
-  ok('A9b leitura: 1o modelo da fila', chamadas.length - n0 === 1 && chamadas.at(-1).modelo === 'gemini-2.5-flash' && chamadas.at(-1).tipo === 'orcamento');
+  ok('A9b leitura: 1o modelo da fila (gemini-3.5-flash-lite desde 05/12)', chamadas.length - n0 === 1 && chamadas.at(-1).modelo === 'gemini-3.5-flash-lite' && chamadas.at(-1).tipo === 'orcamento');
   const l2 = await lerOrc(dona.token, new Blob([JPG]), 'foto');
   ok('A10 foto que chega SEM tipo (celular): o tipo sai do conteudo e le', l2.status === 200 && l2.j.itens?.length === 2, JSON.stringify(l2).slice(0, 200));
   const l3 = await lerOrc(dona.token, new Blob([Buffer.from('GIF89a\x01\x00\x01\x00')]), 'x.gif');
