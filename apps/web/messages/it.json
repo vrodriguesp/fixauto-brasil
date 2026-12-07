@@ -1124,6 +1124,15 @@
     "oficinaFechadoTitulo": "Questa richiesta è chiusa",
     "oficinaFechadoTexto": "La richiesta {numero} non accetta più preventivi. Accedi per vedere le altre richieste.",
     "oficinaInvalidoTexto": "Ogni link funziona una volta e vale 3 giorni. Accedi all'account dell'officina per vedere la richiesta.",
-    "entrar": "Accedi"
+    "entrar": "Accedi",
+    "tituloSms": "Ciao!",
+    "invalidoTextoSms": "Ogni link funziona una sola volta ed è valido 3 giorni. Inviamo un codice di accesso all'e-mail del tuo account: non serve digitarla.",
+    "enviarCodigoPedido": "Invia un codice alla mia e-mail",
+    "codigoEnviado": "Abbiamo inviato un codice di 6 cifre a {email}. È valido 15 minuti.",
+    "codigoLabel": "Codice",
+    "codigoEntrar": "Apri la richiesta",
+    "codigoErrado": "Codice errato. Riprova.",
+    "codigoVencido": "Il codice è scaduto. Inviane uno nuovo.",
+    "codigoReenviar": "Invia un nuovo codice"
   }
 }

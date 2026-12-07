@@ -1132,6 +1132,15 @@
     "oficinaFechadoTitulo": "See päring on suletud",
     "oficinaFechadoTexto": "Päring {numero} ei võta enam pakkumisi vastu. Logi sisse, et näha teisi päringuid.",
     "oficinaInvalidoTexto": "Iga link töötab ühe korra ja kehtib 3 päeva. Päringu nägemiseks logi sisse töökoja kontole.",
-    "entrar": "Logi sisse"
+    "entrar": "Logi sisse",
+    "tituloSms": "Tere!",
+    "invalidoTextoSms": "Iga link töötab ühe korra ja kehtib 3 päeva. Saadame sisselogimiskoodi sinu konto e-posti aadressile – e-posti aadressi pole vaja sisestada.",
+    "enviarCodigoPedido": "Saada kood minu e-postile",
+    "codigoEnviado": "Saatsime 6-kohalise koodi aadressile {email}. Kood kehtib 15 minutit.",
+    "codigoLabel": "Kood",
+    "codigoEntrar": "Ava päring",
+    "codigoErrado": "Vale kood. Proovi uuesti.",
+    "codigoVencido": "Kood on aegunud. Saada uus kood.",
+    "codigoReenviar": "Saada uus kood"
   }
 }

@@ -1126,6 +1126,15 @@
     "oficinaFechadoTitulo": "This request is closed",
     "oficinaFechadoTexto": "Request {numero} no longer accepts quotes. Log in to see your other requests.",
     "oficinaInvalidoTexto": "Each link works once and is valid for 3 days. Log in to your shop account to see the request.",
-    "entrar": "Log in"
+    "entrar": "Log in",
+    "tituloSms": "Hello!",
+    "invalidoTextoSms": "Each link works once and is valid for 3 days. We will send a sign-in code to your account e-mail – no need to type it.",
+    "enviarCodigoPedido": "Send a code to my e-mail",
+    "codigoEnviado": "We sent a 6-digit code to {email}. It is valid for 15 minutes.",
+    "codigoLabel": "Code",
+    "codigoEntrar": "Open the request",
+    "codigoErrado": "Wrong code. Please try again.",
+    "codigoVencido": "The code has expired. Send a new one.",
+    "codigoReenviar": "Send a new code"
   }
 }

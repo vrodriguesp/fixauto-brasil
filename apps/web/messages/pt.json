@@ -1123,6 +1123,15 @@
     "oficinaFechadoTitulo": "Este pedido já foi encerrado",
     "oficinaFechadoTexto": "O pedido {numero} não recebe mais orçamentos. Entre na conta para ver os outros pedidos.",
     "oficinaInvalidoTexto": "Cada link funciona uma vez e vale 3 dias. Entre na conta da oficina para ver o pedido.",
-    "entrar": "Entrar"
+    "entrar": "Entrar",
+    "tituloSms": "Olá!",
+    "invalidoTextoSms": "Cada link funciona uma vez e vale por 3 dias. Enviamos um código de acesso para o e-mail da sua conta – não precisa digitar o e-mail.",
+    "enviarCodigoPedido": "Enviar código para o meu e-mail",
+    "codigoEnviado": "Enviamos um código de 6 dígitos para {email}. Ele vale por 15 minutos.",
+    "codigoLabel": "Código",
+    "codigoEntrar": "Abrir o pedido",
+    "codigoErrado": "Código errado. Tente de novo.",
+    "codigoVencido": "O código venceu. Envie um novo.",
+    "codigoReenviar": "Enviar novo código"
   }
 }

@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { getSessionUserId } from '@/lib/api-auth';
-import { limitarPorIp } from '@/lib/rate-limit';
-import { hashLinkAcesso, TOKEN_ACESSO } from '@/lib/link-acesso';
+import { dentroDoLimite, ipDe, limitarPorIp } from '@/lib/rate-limit';
+import { hashChaveLink } from '@/lib/link-acesso';
 import { loginPorToken } from '@/lib/login-token';
+import { emailMascarado } from '@/lib/chave-sms';
+import { enviarCodigoLogin, guardarCodigoLogin, limparCodigosLogin, novoCodigoLogin } from '@/lib/codigo-login';
 import { TIPOS } from '@/lib/avisar-oficinas-pedido';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +19,12 @@ export const dynamic = 'force-dynamic';
 // Link da OFICINA (089, finalidade 'oficina'): as mesmas acoes + 'dispensar' e
 // 'desfazer' ("nao tenho interesse" pelo e-mail), que NAO gastam o token: so
 // "Abrir o pedido" entra na conta. Pedido fechado nunca entra (410 PEDIDO_FECHADO).
+// Link do SMS (07/12, canal 'sms', chave curta de lib/chave-sms.ts): as mesmas acoes; o 'ver' do
+// motorista NAO devolve o nome (telefone do perfil nao e verificado): so numero e carro.
+//   acao 'codigo' -> link usado, vencido ou ainda valido: manda o codigo de login (o mesmo da tela de
+//                    login, lib/codigo-login.ts) para o e-mail da CONTA do link, sem a pessoa digitar o
+//                    e-mail; devolve { id, email mascarado }. A pagina confirma em /api/conta/codigo-login/confirmar.
+//   Toda resposta 410 de um link que existe leva podeCodigo: true (a pagina mostra o botao).
 
 // mesma lista de components/oficina/DispensarPedido.tsx (componente de cliente: nao da para importar aqui)
 const MOTIVOS_DISPENSA = ['nao_faz', 'faz_parte', 'sem_agenda', 'longe', 'outro'];
@@ -30,37 +38,78 @@ export async function POST(req: NextRequest) {
   const token = typeof b?.k === 'string' ? b.k : '';
   const acao = b?.acao;
   const invalido = (extra: Record<string, unknown> = {}) => NextResponse.json({ error: 'Link inválido', codigo: 'LINK_INVALIDO', ...extra }, { status: 410 });
-  if (!TOKEN_ACESSO.test(token) || !['ver', 'entrar', 'dispensar', 'desfazer'].includes(acao)) return invalido();
-  const hash = hashLinkAcesso(token);
+  const hash = hashChaveLink(token);
+  if (!hash || !['ver', 'entrar', 'dispensar', 'desfazer', 'codigo'].includes(acao)) return invalido();
   const { data: l } = await supabaseAdmin.from('links_acesso')
-    .select('id, user_id, solicitacao_id, oficina_id, finalidade, usado_em, expira_em, visto_em').eq('token_hash', hash).maybeSingle();
+    .select('id, user_id, solicitacao_id, oficina_id, finalidade, canal, usado_em, expira_em, visto_em').eq('token_hash', hash).maybeSingle();
   if (!l) return invalido();
+  if (acao === 'codigo') return enviarCodigoDoLink(req, l.user_id, b?.idioma);
+  const invalidoComCodigo = (extra: Record<string, unknown> = {}) => invalido({ ...extra, podeCodigo: true });
   // ja esta logado como o dono: vai direto ao pedido (mesmo com o link gasto)
   const sessao = await getSessionUserId(req);
   const jaLogado = !!sessao && sessao === l.user_id;
   const vencido = !!l.usado_em || new Date(l.expira_em).getTime() < Date.now();
 
-  if (l.finalidade === 'oficina') return linkDaOficina(req, b, acao, hash, l, jaLogado, vencido, invalido);
+  if (l.finalidade === 'oficina') return linkDaOficina(req, b, acao, hash, l, jaLogado, vencido, invalidoComCodigo);
   if (acao === 'dispensar' || acao === 'desfazer') return invalido();
 
   if (acao === 'ver') {
     if (jaLogado) return NextResponse.json({ jaLogado: true, solicitacaoId: l.solicitacao_id });
-    if (vencido) return invalido({ solicitacaoId: l.solicitacao_id });
+    if (vencido) return invalidoComCodigo({ solicitacaoId: l.solicitacao_id });
     const { data: perfil } = await supabaseAdmin.from('profiles').select('nome, ativo').eq('id', l.user_id).maybeSingle();
-    const { data: sol } = await supabaseAdmin.from('solicitacoes').select('numero').eq('id', l.solicitacao_id).maybeSingle();
     if (!perfil || perfil.ativo === false) return invalido();
+    if (l.canal === 'sms') {
+      // SMS: telefone nao verificado (pode ser de outra pessoa) -> sem o nome antes do toque
+      const { data: sol } = await supabaseAdmin.from('solicitacoes').select('numero, veiculo:veiculos(fipe_marca, fipe_modelo)').eq('id', l.solicitacao_id).maybeSingle();
+      const v = (sol as any)?.veiculo as { fipe_marca?: string | null; fipe_modelo?: string | null } | null;
+      return NextResponse.json({ canal: 'sms', numero: sol?.numero ?? null, carro: [v?.fipe_marca, v?.fipe_modelo].filter(Boolean).join(' ') || null, solicitacaoId: l.solicitacao_id });
+    }
+    const { data: sol } = await supabaseAdmin.from('solicitacoes').select('numero').eq('id', l.solicitacao_id).maybeSingle();
     return NextResponse.json({ nome: perfil.nome, numero: sol?.numero ?? null, solicitacaoId: l.solicitacao_id });
   }
 
   // entrar: gasta o token num passo so (dois toques ao mesmo tempo entram uma vez)
   const { data: usado } = await supabaseAdmin.rpc('link_acesso_usar', { p_hash: hash });
   const linha = (usado as { user_id: string; solicitacao_id: string }[] | null)?.[0];
-  if (!linha) return jaLogado ? NextResponse.json({ jaLogado: true, solicitacaoId: l.solicitacao_id }) : invalido({ solicitacaoId: l.solicitacao_id });
+  if (!linha) return jaLogado ? NextResponse.json({ jaLogado: true, solicitacaoId: l.solicitacao_id }) : invalidoComCodigo({ solicitacaoId: l.solicitacao_id });
   const { data: perfil } = await supabaseAdmin.from('profiles').select('ativo').eq('id', linha.user_id).maybeSingle();
   if (!perfil || perfil.ativo === false) return NextResponse.json({ error: 'Sem acesso', codigo: 'SEM_ACESSO' }, { status: 403 });
   const login = await loginPorToken(linha.user_id);
   if (!login.tokenHash) return NextResponse.json({ error: 'Erro interno', codigo: 'GENERICO' }, { status: 500 });
   return NextResponse.json({ ...login, solicitacaoId: linha.solicitacao_id });
+}
+
+const HORA = 60 * 60 * 1000;
+
+// Rede de seguranca do link (opcao E, 07/12): "enviar codigo para o e-mail" sem digitar o e-mail.
+// O codigo vai so para o e-mail da propria conta do link, entao quem tem um link alheio nao ganha
+// nada. Mesmos limites do /api/conta/codigo-login (10/h por IP e 1 por e-mail por minuto, as mesmas
+// chaves: um nao dribla o outro); admin nunca entra por codigo; conta desativada nao recebe.
+async function enviarCodigoDoLink(req: NextRequest, userId: string, idiomaTela: unknown) {
+  const semAcesso = () => NextResponse.json({ error: 'Sem acesso', codigo: 'SEM_ACESSO' }, { status: 403 });
+  const muitas = () => NextResponse.json({ error: 'Muitas tentativas', codigo: 'MUITAS_TENTATIVAS' }, { status: 429 });
+  if (!dentroDoLimite(`codigo-login:${ipDe(req)}`, 10, HORA)) return muitas();
+  const [{ data: u }, { data: perfil }] = await Promise.all([
+    supabaseAdmin.auth.admin.getUserById(userId),
+    supabaseAdmin.from('profiles').select('nome, idioma, tipo, ativo').eq('id', userId).maybeSingle(),
+  ]);
+  const email = u?.user?.email || '';
+  if (!email || !perfil || perfil.ativo === false || perfil.tipo === 'admin') return semAcesso();
+  if (!dentroDoLimite(`codigo-login-email:${email.toLowerCase()}`, 1, 60 * 1000)) return muitas();
+  limparCodigosLogin().catch(() => {});
+  try {
+    const codigo = novoCodigoLogin();
+    const id = await guardarCodigoLogin(email, userId, codigo);
+    const enviado = await enviarCodigoLogin(email, perfil.nome || '', codigo, perfil.idioma || (typeof idiomaTela === 'string' ? idiomaTela : null));
+    if (!enviado) {
+      await supabaseAdmin.from('codigos_login').delete().eq('id', id);
+      return NextResponse.json({ error: 'Falha ao enviar e-mail', codigo: 'GENERICO' }, { status: 502 });
+    }
+    return NextResponse.json({ id, email: emailMascarado(email) });
+  } catch (e) {
+    console.error('[link-acesso] codigo', (e as Error).message);
+    return NextResponse.json({ error: 'Erro interno', codigo: 'GENERICO' }, { status: 500 });
+  }
 }
 
 type LinhaLink = { id: string; user_id: string; solicitacao_id: string; oficina_id: string | null; usado_em: string | null; visto_em: string | null };
