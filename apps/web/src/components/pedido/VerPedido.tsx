@@ -60,6 +60,11 @@ export default function VerPedido({ token, chat, chatOficina = '', oficina = fal
     window.history.replaceState(null, '', window.location.pathname);
     if (!token) { setEstado('invalido'); return; }
     chamar('ver').then(({ r, d }) => {
+      // link do SMS: /s/<chave> abre no idioma do navegador; a API diz o idioma de quem recebeu -> mesma pagina nele
+      if (!d?.jaLogado && typeof d?.idioma === 'string' && d.idioma !== locale) {
+        window.location.replace(`${hrefNoIdioma(d.idioma, '/ver-pedido')}?k=${encodeURIComponent(token)}${d.finalidade === 'oficina' ? '&o=1' : ''}`);
+        return;
+      }
       if (d?.solicitacaoId) setSolicitacaoId(d.solicitacaoId);
       if (d?.podeCodigo) setPodeCodigo(true);
       if (d?.canal === 'sms') setCanalSms(true);
