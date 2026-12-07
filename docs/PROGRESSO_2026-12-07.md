@@ -124,3 +124,49 @@ Veredicto: aprovado com ajustes. Feito no mesmo ramo (commits c19c5206, 442a2091
 `acesso-oficinas.mjs` 173/0 (na 1.ª volta 1 falha de WebKit "access control checks" no prefetch de
 `/ee/en/sign-up`, sem relação com esta mudança; passou na repetição). `teste-sms-banco.ts`: **não corrido**
 (fica para correr à mão).
+
+## App abre /s/ (ramo `app-links-s-0712`, a partir de `links-sms-0712`)
+
+Pedido do dono (07/12, chat): "quem tem o app abre o SMS no app". Até aqui o app só abria `bipfix.com/r/<numero>`;
+o novo link dos SMS `bipfix.com/s/<chave>` caía sempre no site.
+
+**O que muda**
+- Site `api/app-links` (AASA do iPhone): `CAMINHOS` ganha `'/s/*'`. Sem exclusões (o site nunca põe query no `/s/`);
+  as exclusões dos parâmetros só-site do `/r/` continuam antes. assetlinks (Android) não muda (vale para o domínio).
+- App `app.json`: intent filter Android `https://bipfix.com` + `pathPrefix "/s/"` (ao lado do `/r/`).
+- App nova tela `app/s/[chave].tsx` + regras puras `lib/link-sms.ts` — o mesmo fluxo da página "ver pedido" do site:
+  - abrir **não gasta** a chave: chama `POST /api/link-acesso` acção `ver` (com `Authorization: Bearer` se houver login).
+    Já logado como o dono do link → direto ao pedido (motorista `/solicitacao/<id>`, oficina `/orcamento/<id>`).
+  - motorista: "Tere!" + "Sinu päringus N on uudiseid." + carro, **sem nome**; botão "Vaata pakkumist".
+    Oficina: "Tere, <oficina>!" + número + tipo · carro · cidade; botão "Ava päring ja saada pakkumine"; pedido fechado → cartão "suletud" + "Logi sisse".
+  - toque → acção `entrar` (gasta a chave, uso único no banco) → `signInComToken(tokenHash)` (o mesmo login de uso
+    único do código por e-mail / pedido sem conta: `verifyOtp` + perfil) → `router.replace` para o pedido
+    (sem senha ainda: `/criar-senha?voltar=<pedido>`). Outra conta aberta no aparelho sai antes (`signOut`, o push dela deixa de vir para cá).
+  - chave usada/vencida (410 com `podeCodigo`): "Saada kood minu e-postile" (acção `codigo`) → campo do código →
+    `/api/conta/codigo-login/confirmar` → entra e abre o pedido. Sem `podeCodigo` (chave inexistente/formato errado): só "Logi sisse"
+    (login com volta ao pedido via `destino-pendente`). Sem rede: aviso + "Proovi uuesti". Nunca tela morta.
+  - Diferença do site: o app **não troca de idioma** pelo perfil (fica no idioma do app); não tem "Pole huvitatud" na tela do link (a oficina usa a do pedido).
+- Textos: pacote `linkSms` (`i18n/locales/linkSms/<6 idiomas>.json`, gerado por `scripts/gerar-traducoes-oficina.mjs --pacote linkSms`
+  a partir de `verPedido` do site — nenhum texto novo).
+
+**OTA vs build nativo**
+- Precisa de **build nativo** (nova versão nas lojas): Android — o intent filter `/s/` está no manifesto; sem build novo, o Android
+  abre `/s/` no navegador (como hoje). iOS — **não** precisa de build: `applinks:bipfix.com` já existe; basta o deploy do site com o
+  AASA novo (o iOS relê o AASA via CDN da Apple, pode levar até ~1 dia, ou na reinstalação/atualização do app).
+- Vai por **OTA** (JS): a tela `app/s/[chave].tsx`, `lib/link-sms.ts`, os textos. Atenção: no iPhone, depois do deploy do AASA,
+  um app **sem** o OTA abriria `/s/` no app e cairia em "Unmatched Route" → publicar o OTA **antes** (ou junto) do deploy do site.
+  Ordem segura: 1) OTA (com o env de produção, ver memória OTA) 2) deploy do site 3) build Android quando houver.
+
+**Como verificar no telemóvel**
+1. Site: `curl -s https://bipfix.com/.well-known/apple-app-site-association | grep '/s/\*'` (depois do deploy).
+2. iPhone com o app (OTA aplicado; fechar e abrir 2×): pedir um SMS de teste (conta de teste), tocar o link `/s/...` no app Mensagens →
+   abre o app no cartão "Tere!" (número + carro); tocar "Vaata pakkumist" → abre o pedido já logado. Tocar o mesmo link de novo →
+   já logado vai direto; deslogado → "link kasutatud" + "Saada kood minu e-postile" → código do e-mail → abre o pedido.
+3. Android (só com o build novo): `adb shell pm get-app-links com.bipfix.cliente` (bipfix.com `verified`) e
+   `adb shell am start -a android.intent.action.VIEW -d "https://bipfix.com/s/<chave>"` → abre a tela do app; repetir os passos do iPhone.
+4. Pré-visualização do link no Mensagens/WhatsApp não gasta a chave (o `ver` não gasta): confirmar que o 1.º toque ainda entra.
+5. Oficina: SMS de pedido novo → cartão "Tere, <oficina>!" → "Ava päring…" → formulário do orçamento.
+
+**Testes (07/12)**: `cd apps/web && npx tsx scripts/teste-app-links.ts` 15/15 · `npx tsx ../mobile/scripts/teste-link-sms.ts` 56/56
+(estados `ver`/`entrar`, regex igual ao do site, intent filter, textos 6 idiomas) · restantes `apps/mobile/scripts/teste-*.ts` todos OK ·
+`node scripts/checar-traducoes.mjs` OK · `tsc --noEmit` do app limpo. **Não testado** em aparelho/emulador (sem build, sem servidor local nesta tarefa).
