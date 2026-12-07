@@ -5,6 +5,8 @@ import { dentroDoLimite, ipDe, limitarPorIp } from '@/lib/rate-limit';
 import { hashChaveLink } from '@/lib/link-acesso';
 import { loginPorToken } from '@/lib/login-token';
 import { emailMascarado } from '@/lib/chave-sms';
+import { idiomaDoSite } from '@/lib/site-url';
+import { idiomaSmsOficina } from '@/lib/sms-oficinas';
 import { enviarCodigoLogin, guardarCodigoLogin, limparCodigosLogin, novoCodigoLogin } from '@/lib/codigo-login';
 import { TIPOS } from '@/lib/avisar-oficinas-pedido';
 
@@ -40,10 +42,10 @@ export async function POST(req: NextRequest) {
   const invalido = (extra: Record<string, unknown> = {}) => NextResponse.json({ error: 'Link inválido', codigo: 'LINK_INVALIDO', ...extra }, { status: 410 });
   const hash = hashChaveLink(token);
   if (!hash || !['ver', 'entrar', 'dispensar', 'desfazer', 'codigo'].includes(acao)) return invalido();
-  const { data: l } = await supabaseAdmin.from('links_acesso')
-    .select('id, user_id, solicitacao_id, oficina_id, finalidade, canal, usado_em, expira_em, visto_em').eq('token_hash', hash).maybeSingle();
+  const l = await linhaDoLink(hash);
   if (!l) return invalido();
-  if (acao === 'codigo') return enviarCodigoDoLink(req, l.user_id, b?.idioma);
+  // codigo por e-mail so pelo link do SMS (a pagina so o oferece ai; o e-mail tem o login por codigo)
+  if (acao === 'codigo') return l.canal === 'sms' ? enviarCodigoDoLink(req, l.user_id, b?.idioma) : invalido();
   // rede de seguranca so no link do SMS (o fluxo do e-mail fica como estava: "Saada kood e-postiga" no login)
   const invalidoComCodigo = (extra: Record<string, unknown> = {}) => invalido(l.canal === 'sms' ? { ...extra, podeCodigo: true, canal: 'sms' } : extra);
   // ja esta logado como o dono: vai direto ao pedido (mesmo com o link gasto)
@@ -56,14 +58,17 @@ export async function POST(req: NextRequest) {
 
   if (acao === 'ver') {
     if (jaLogado) return NextResponse.json({ jaLogado: true, solicitacaoId: l.solicitacao_id });
-    if (vencido) return invalidoComCodigo({ solicitacaoId: l.solicitacao_id });
-    const { data: perfil } = await supabaseAdmin.from('profiles').select('nome, ativo').eq('id', l.user_id).maybeSingle();
-    if (!perfil || perfil.ativo === false) return invalido();
+    // idioma do perfil: /s/<chave> nao consulta o banco (abre no idioma do navegador); a pagina troca para este
+    const { data: perfil } = await supabaseAdmin.from('profiles').select('nome, ativo, tipo, idioma').eq('id', l.user_id).maybeSingle();
+    const idioma = l.canal === 'sms' && perfil?.idioma ? { idioma: idiomaDoSite(perfil.idioma) } : {};
+    if (vencido) return invalidoComCodigo({ solicitacaoId: l.solicitacao_id, ...idioma });
+    // conta admin nunca entra por link (so com senha, revisao Fable I-1); desativada tambem nao
+    if (!perfil || perfil.ativo === false || perfil.tipo === 'admin') return invalido();
     if (l.canal === 'sms') {
       // SMS: telefone nao verificado (pode ser de outra pessoa) -> sem o nome antes do toque
       const { data: sol } = await supabaseAdmin.from('solicitacoes').select('numero, veiculo:veiculos(fipe_marca, fipe_modelo)').eq('id', l.solicitacao_id).maybeSingle();
       const v = (sol as any)?.veiculo as { fipe_marca?: string | null; fipe_modelo?: string | null } | null;
-      return NextResponse.json({ canal: 'sms', numero: sol?.numero ?? null, carro: [v?.fipe_marca, v?.fipe_modelo].filter(Boolean).join(' ') || null, solicitacaoId: l.solicitacao_id });
+      return NextResponse.json({ canal: 'sms', ...idioma, numero: sol?.numero ?? null, carro: [v?.fipe_marca, v?.fipe_modelo].filter(Boolean).join(' ') || null, solicitacaoId: l.solicitacao_id });
     }
     const { data: sol } = await supabaseAdmin.from('solicitacoes').select('numero').eq('id', l.solicitacao_id).maybeSingle();
     return NextResponse.json({ nome: perfil.nome, numero: sol?.numero ?? null, solicitacaoId: l.solicitacao_id });
@@ -73,14 +78,30 @@ export async function POST(req: NextRequest) {
   const { data: usado } = await supabaseAdmin.rpc('link_acesso_usar', { p_hash: hash });
   const linha = (usado as { user_id: string; solicitacao_id: string }[] | null)?.[0];
   if (!linha) return jaLogado ? NextResponse.json({ jaLogado: true, solicitacaoId: l.solicitacao_id }) : invalidoComCodigo({ solicitacaoId: l.solicitacao_id });
-  const { data: perfil } = await supabaseAdmin.from('profiles').select('ativo').eq('id', linha.user_id).maybeSingle();
-  if (!perfil || perfil.ativo === false) return NextResponse.json({ error: 'Sem acesso', codigo: 'SEM_ACESSO' }, { status: 403 });
+  const { data: perfil } = await supabaseAdmin.from('profiles').select('ativo, tipo').eq('id', linha.user_id).maybeSingle();
+  if (!perfil || perfil.ativo === false || perfil.tipo === 'admin') return NextResponse.json({ error: 'Sem acesso', codigo: 'SEM_ACESSO' }, { status: 403 });
   const login = await loginPorToken(linha.user_id);
   if (!login.tokenHash) return NextResponse.json({ error: 'Erro interno', codigo: 'GENERICO' }, { status: 500 });
   return NextResponse.json({ ...login, solicitacaoId: linha.solicitacao_id });
 }
 
 const HORA = 60 * 60 * 1000;
+
+const COLUNAS = 'id, user_id, solicitacao_id, oficina_id, finalidade, usado_em, expira_em, visto_em';
+type Linha = { id: string; user_id: string; solicitacao_id: string; oficina_id: string | null; finalidade: string; canal: string; usado_em: string | null; expira_em: string; visto_em: string | null };
+
+/**
+ * Linha do link pelo hash. Se a coluna canal (migracao 126) faltar - deploy fora de ordem -, repete sem ela
+ * e trata como 'email': os links dos e-mails nunca caem por isso (revisao Fable I-2).
+ */
+async function linhaDoLink(hash: string): Promise<Linha | null> {
+  const r = await supabaseAdmin.from('links_acesso').select(`${COLUNAS}, canal`).eq('token_hash', hash).maybeSingle();
+  if (!r.error) return (r.data as Linha | null) ?? null;
+  if (!/canal/.test(r.error.message || '')) { console.error('[link-acesso] select', r.error.message); return null; }
+  console.error('[link-acesso] sem a coluna canal (migracao 126?) - links tratados como e-mail');
+  const r2 = await supabaseAdmin.from('links_acesso').select(COLUNAS).eq('token_hash', hash).maybeSingle();
+  return r2.data ? ({ ...(r2.data as object), canal: 'email' } as Linha) : null;
+}
 
 // Rede de seguranca do link (opcao E, 07/12): "enviar codigo para o e-mail" sem digitar o e-mail.
 // O codigo vai so para o e-mail da propria conta do link, entao quem tem um link alheio nao ganha
@@ -113,7 +134,7 @@ async function enviarCodigoDoLink(req: NextRequest, userId: string, idiomaTela: 
   }
 }
 
-type LinhaLink = { id: string; user_id: string; solicitacao_id: string; oficina_id: string | null; usado_em: string | null; visto_em: string | null };
+type LinhaLink = { id: string; user_id: string; solicitacao_id: string; oficina_id: string | null; usado_em: string | null; visto_em: string | null; canal?: string };
 
 async function linkDaOficina(
   req: NextRequest, b: any, acao: string, hash: string, l: LinhaLink, jaLogado: boolean, vencido: boolean,
@@ -126,9 +147,11 @@ async function linkDaOficina(
 
   const [{ data: of }, { data: perfil }, { data: sol }] = await Promise.all([
     supabaseAdmin.from('oficinas').select('id, nome_fantasia, profile_id, ativa').eq('id', l.oficina_id as string).maybeSingle(),
-    supabaseAdmin.from('profiles').select('ativo, tipo').eq('id', l.user_id).maybeSingle(),
+    supabaseAdmin.from('profiles').select('ativo, tipo, idioma').eq('id', l.user_id).maybeSingle(),
     supabaseAdmin.from('solicitacoes').select('numero, tipo, status, endereco, veiculo:veiculos(fipe_marca, fipe_modelo, fipe_ano)').eq('id', l.solicitacao_id).maybeSingle(),
   ]);
+  // link do SMS: /s/<chave> abre no idioma do navegador; a pagina troca para o idioma do SMS da oficina
+  if (l.canal === 'sms') Object.assign(base, { idioma: idiomaSmsOficina(perfil?.idioma) });
   const semAcesso = !of || of.profile_id !== l.user_id || !of.ativa || !perfil || perfil.ativo === false || perfil.tipo !== 'oficina' || !sol;
   const aberto = !!sol && ABERTO.includes(sol.status);
 

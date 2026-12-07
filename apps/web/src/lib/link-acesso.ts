@@ -109,6 +109,9 @@ async function gravarChaveSms(linha: Record<string, unknown>): Promise<string | 
 export async function linkPedidoSms(numero: string | number | null | undefined, userId?: string | null, solicitacaoId?: string | null): Promise<string> {
   const simples = `${baseLinkSms()}/r/${numero ?? ''}`;
   if (!numero || !userId || !solicitacaoId) return simples;
+  // conta admin (pedido de teste) nunca ganha chave: admin entra so com senha (revisao Fable I-1)
+  const { data: perfil } = await supabaseAdmin.from('profiles').select('tipo').eq('id', userId).maybeSingle();
+  if (!perfil || perfil.tipo === 'admin') return simples;
   return (await gravarChaveSms({ user_id: userId, solicitacao_id: solicitacaoId })) || simples;
 }
 
@@ -130,6 +133,8 @@ export const LINK_SMS_GUARDA_DIAS = 30;
 /** Apaga links vencidos ha mais de 1 dia (e-mail) ou 30 dias (SMS) (tarefa de hora em hora). */
 export async function limparLinksAcesso(): Promise<void> {
   const antes = (dias: number) => new Date(Date.now() - dias * 24 * 3600 * 1000).toISOString();
-  await supabaseAdmin.from('links_acesso').delete().neq('canal', 'sms').lt('expira_em', antes(1)).then(() => {}, () => {});
+  const r = await supabaseAdmin.from('links_acesso').delete().neq('canal', 'sms').lt('expira_em', antes(1)).then((x) => x, () => null);
+  // sem a coluna canal (migracao 126 ainda nao aplicada): limpeza de antes
+  if (r?.error) await supabaseAdmin.from('links_acesso').delete().lt('expira_em', antes(1)).then(() => {}, () => {});
   await supabaseAdmin.from('links_acesso').delete().eq('canal', 'sms').lt('expira_em', antes(LINK_SMS_GUARDA_DIAS)).then(() => {}, () => {});
 }
