@@ -1,0 +1,23 @@
+{
+  "tituloSms": "Hello!",
+  "texto": "There is news on your request {numero}.",
+  "ver": "View quote",
+  "abrindo": "Opening…",
+  "invalidoTitulo": "This link was already used or has expired",
+  "invalidoTextoSms": "Each link works once and is valid for 3 days. We will send a sign-in code to your account e-mail – no need to type it.",
+  "oficinaInvalidoTexto": "Each link works once and is valid for 3 days. Log in to your shop account to see the request.",
+  "enviarCodigoPedido": "Send a code to my e-mail",
+  "codigoEnviado": "We sent a 6-digit code to {email}. It is valid for 15 minutes.",
+  "codigoLabel": "Code",
+  "codigoEntrar": "Open the request",
+  "codigoErrado": "Wrong code. Please try again.",
+  "codigoVencido": "The code has expired. Send a new one.",
+  "codigoReenviar": "Send a new code",
+  "entrar": "Log in",
+  "oficinaTitulo": "Hello, {oficina}!",
+  "oficinaTexto": "Request {numero} is waiting for your quote.",
+  "oficinaAbrir": "Open the request and send a quote",
+  "oficinaJaOrcou": "You have already sent a quote for this request.",
+  "oficinaFechadoTitulo": "This request is closed",
+  "oficinaFechadoTexto": "Request {numero} no longer accepts quotes. Log in to see your other requests."
+}

@@ -63,6 +63,12 @@ import fixApp_en from './locales/fixApp/en.json';
 import fixApp_et from './locales/fixApp/et.json';
 import fixApp_it from './locales/fixApp/it.json';
 import fixApp_ru from './locales/fixApp/ru.json';
+import linkSms_pt from './locales/linkSms/pt.json';
+import linkSms_ptPT from './locales/linkSms/pt-PT.json';
+import linkSms_en from './locales/linkSms/en.json';
+import linkSms_et from './locales/linkSms/et.json';
+import linkSms_it from './locales/linkSms/it.json';
+import linkSms_ru from './locales/linkSms/ru.json';
 
 export const IDIOMAS_APP = ['pt', 'pt-PT', 'en', 'et', 'it', 'ru'] as const;
 export type IdiomaApp = (typeof IDIOMAS_APP)[number];
@@ -80,6 +86,8 @@ export const PACOTES: Record<string, Record<IdiomaApp, Textos>> = {
   iaApp: { pt: iaApp_pt, 'pt-PT': iaApp_ptPT, en: iaApp_en, et: iaApp_et, it: iaApp_it, ru: iaApp_ru },
   // correcoes do reteste 28/11 (fix-ciclo-app)
   fixApp: { pt: fixApp_pt, 'pt-PT': fixApp_ptPT, en: fixApp_en, et: fixApp_et, it: fixApp_it, ru: fixApp_ru },
+  // link curto do SMS bipfix.com/s/<chave> aberto pelo app (07/12, app/s/[chave].tsx)
+  linkSms: { pt: linkSms_pt, 'pt-PT': linkSms_ptPT, en: linkSms_en, et: linkSms_et, it: linkSms_it, ru: linkSms_ru },
 };
 
 /** locale principal + pastas dos pacotes: translation.<ns> = { ...principal[ns], ...pasta } (merge raso) */

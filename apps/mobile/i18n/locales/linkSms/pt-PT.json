@@ -1,0 +1,23 @@
+{
+  "tituloSms": "Olá!",
+  "texto": "Tem novidades no pedido {numero}.",
+  "ver": "Ver orçamento",
+  "abrindo": "A abrir…",
+  "invalidoTitulo": "Esta ligação já foi usada ou expirou",
+  "invalidoTextoSms": "Cada link funciona uma vez e é válido durante 3 dias. Enviamos um código de acesso para o e-mail da sua conta – não precisa de escrever o e-mail.",
+  "oficinaInvalidoTexto": "Cada link funciona uma vez e é válido durante 3 dias. Entre na conta da oficina para ver o pedido.",
+  "enviarCodigoPedido": "Enviar código para o meu e-mail",
+  "codigoEnviado": "Enviámos um código de 6 dígitos para {email}. É válido durante 15 minutos.",
+  "codigoLabel": "Código",
+  "codigoEntrar": "Abrir o pedido",
+  "codigoErrado": "Código errado. Tente novamente.",
+  "codigoVencido": "O código expirou. Envie um novo.",
+  "codigoReenviar": "Enviar novo código",
+  "entrar": "Entrar",
+  "oficinaTitulo": "Olá, {oficina}!",
+  "oficinaTexto": "O pedido {numero} aguarda o seu orçamento.",
+  "oficinaAbrir": "Abrir o pedido e enviar orçamento",
+  "oficinaJaOrcou": "Já enviou um orçamento para este pedido.",
+  "oficinaFechadoTitulo": "Este pedido já foi encerrado",
+  "oficinaFechadoTexto": "O pedido {numero} já não recebe orçamentos. Entre na conta para ver os outros pedidos."
+}

@@ -1,0 +1,23 @@
+{
+  "tituloSms": "Ciao!",
+  "texto": "Ci sono novità sulla tua richiesta {numero}.",
+  "ver": "Vedi preventivo",
+  "abrindo": "Apertura…",
+  "invalidoTitulo": "Questo link è già stato usato o è scaduto",
+  "invalidoTextoSms": "Ogni link funziona una sola volta ed è valido 3 giorni. Inviamo un codice di accesso all'e-mail del tuo account: non serve digitarla.",
+  "oficinaInvalidoTexto": "Ogni link funziona una volta e vale 3 giorni. Accedi all'account dell'officina per vedere la richiesta.",
+  "enviarCodigoPedido": "Invia un codice alla mia e-mail",
+  "codigoEnviado": "Abbiamo inviato un codice di 6 cifre a {email}. È valido 15 minuti.",
+  "codigoLabel": "Codice",
+  "codigoEntrar": "Apri la richiesta",
+  "codigoErrado": "Codice errato. Riprova.",
+  "codigoVencido": "Il codice è scaduto. Inviane uno nuovo.",
+  "codigoReenviar": "Invia un nuovo codice",
+  "entrar": "Accedi",
+  "oficinaTitulo": "Ciao, {oficina}!",
+  "oficinaTexto": "La richiesta {numero} aspetta il tuo preventivo.",
+  "oficinaAbrir": "Apri la richiesta e invia il preventivo",
+  "oficinaJaOrcou": "Hai già inviato un preventivo per questa richiesta.",
+  "oficinaFechadoTitulo": "Questa richiesta è chiusa",
+  "oficinaFechadoTexto": "La richiesta {numero} non accetta più preventivi. Accedi per vedere le altre richieste."
+}

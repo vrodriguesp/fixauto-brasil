@@ -1,0 +1,23 @@
+{
+  "tituloSms": "Tere!",
+  "texto": "Sinu päringus {numero} on uudiseid.",
+  "ver": "Vaata pakkumist",
+  "abrindo": "Avan…",
+  "invalidoTitulo": "See link on juba kasutatud või aegunud",
+  "invalidoTextoSms": "Iga link töötab ühe korra ja kehtib 3 päeva. Saadame sisselogimiskoodi sinu konto e-posti aadressile – e-posti aadressi pole vaja sisestada.",
+  "oficinaInvalidoTexto": "Iga link töötab ühe korra ja kehtib 3 päeva. Päringu nägemiseks logi sisse töökoja kontole.",
+  "enviarCodigoPedido": "Saada kood minu e-postile",
+  "codigoEnviado": "Saatsime 6-kohalise koodi aadressile {email}. Kood kehtib 15 minutit.",
+  "codigoLabel": "Kood",
+  "codigoEntrar": "Ava päring",
+  "codigoErrado": "Vale kood. Proovi uuesti.",
+  "codigoVencido": "Kood on aegunud. Saada uus kood.",
+  "codigoReenviar": "Saada uus kood",
+  "entrar": "Logi sisse",
+  "oficinaTitulo": "Tere, {oficina}!",
+  "oficinaTexto": "Päring {numero} ootab sinu hinnapakkumist.",
+  "oficinaAbrir": "Ava päring ja saada pakkumine",
+  "oficinaJaOrcou": "Oled sellele päringule juba pakkumise saatnud.",
+  "oficinaFechadoTitulo": "See päring on suletud",
+  "oficinaFechadoTexto": "Päring {numero} ei võta enam pakkumisi vastu. Logi sisse, et näha teisi päringuid."
+}
