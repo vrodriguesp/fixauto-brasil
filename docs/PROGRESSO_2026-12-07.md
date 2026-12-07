@@ -170,3 +170,12 @@ o novo link dos SMS `bipfix.com/s/<chave>` caía sempre no site.
 **Testes (07/12)**: `cd apps/web && npx tsx scripts/teste-app-links.ts` 15/15 · `npx tsx ../mobile/scripts/teste-link-sms.ts` 56/56
 (estados `ver`/`entrar`, regex igual ao do site, intent filter, textos 6 idiomas) · restantes `apps/mobile/scripts/teste-*.ts` todos OK ·
 `node scripts/checar-traducoes.mjs` OK · `tsc --noEmit` do app limpo. **Não testado** em aparelho/emulador (sem build, sem servidor local nesta tarefa).
+
+## Deploy 07/12 (OK do dono no chat: "web, app and android")
+
+Ordem seguida: OTA primeiro, depois o site (o AASA com /s/* só depois do app saber abrir /s/), por fim o Android nativo.
+
+- **OTA ~20:05 PC:** grupo `0688ea98-ad37-4660-806f-9ae4c9d94002`, runtime 1.1.0, commit 0d7e96fb, canal production. Publicado do worktree `site-outro-especialistas` (o `site-app-links` tem node_modules por junção e o Metro falha no export). Bundles conferidos: contêm `https://supabase.bipfix.com`.
+- **Site ~20:10 PC, com o site vazio:** migração 126 (`links_acesso.canal`) aplicada antes do restart; build `GSYVs5_DMixX5QT4SI0PY`; PM2 online. Fumaça: /ee/et 200, /s/<chave> 302 para vaata-paringut, /r/100184 302, /v/ 200, AASA com /s/*, assetlinks 200, link-acesso com chave inválida = LINK_INVALIDO. `prod-publico.mjs`: TUDO OK. Sem 5xx nem erros novos no log depois.
+- **Android 1.1.0 (versionCode 7):** build EAS `5b670afb-81c3-4972-a471-3a69931c815b` (intent filter com pathPrefix /s/ conferido no manifest do .aab). Sem chave de conta de serviço da Play (a de `~/.bipfix-segredos` é do Firebase), por isso enviado à mão no Play Console: .aab de 82 MB em 10 partes, remontado na página, SHA-256 igual ao original. Release de produção "7 (1.1.0)", 100%, notas en-GB/et/ru-RU. Enviado para revisão do Google às ~21:35 PC; publicação gerenciada desligada, então entra no ar sozinho quando aprovado. Aviso inofensivo: sem arquivo de desofuscação. Cópia do .aab em `Documentos/App_Android/BipFix-1.1.0-vc7.aab` (fora do git).
+- Worktree `site-outro-especialistas` voltou para `fix-outro-especialistas`.
