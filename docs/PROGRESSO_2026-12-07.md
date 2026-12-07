@@ -90,3 +90,37 @@ Worktree `Documentos/_teste_local/site-links-sms` (node_modules = junção para 
    do restart – sem a coluna, o `select ... canal` de `/api/link-acesso` falha e **todos** os links de e-mail
    ficariam "inválidos"; o insert do SMS cairia no link antigo e a limpeza não apagaria nada.
 3. Métrica: `links_acesso` por `canal` (`usado_em`), e a prévia do admin ainda com o link antigo (decisão 6).
+
+## Correções após revisão Fable (07/12, `Documentos/Analises/FABLE_REVISAO_links_sms_impl_2026-12-07.md`)
+Veredicto: aprovado com ajustes. Feito no mesmo ramo (commits c19c5206, 442a2091, 6597ec12, 1351bf39):
+- **I-1** `api/link-acesso`: `ver` e `entrar` recusam conta `tipo='admin'` (410 / 403, sem login), além de `ativo=false`;
+  `linkPedidoSms` não cria chave para admin (o SMS sai com o link antigo `/r/<n>`).
+- **I-2** `api/link-acesso`: se o `select` falhar por falta da coluna `canal`, repete sem ela e trata a linha como
+  `'email'` (links de e-mail continuam a abrir mesmo com o deploy fora de ordem); `limparLinksAcesso` volta ao filtro
+  antigo nesse caso. A ordem "migração 126 antes do restart" continua a ser a correta.
+- **M-1/M-10** `app/s/[c]`: já não consulta o banco – resposta igual para chave existente ou não
+  (`/<idioma do navegador>/ver-pedido?k=<chave>`, sem `&o=1`); limite 120/h por IP (acima disso, a página sem
+  chave). O idioma certo vem da API `ver` (campo `idioma`, só canal SMS: perfil do motorista / et-ru-en da
+  oficina) e a página troca de idioma sozinha (com o limite de 30/h da API). Comentário corrigido.
+- **M-2** ação `codigo` só aceita chaves de canal `'sms'` (chave de e-mail → 410).
+- **M-6** prévia no admin mostra `https://bipfix.com/s/••••••••••` (mesmo tamanho do link real, sem gerar chave)
+  + nota "o link real leva uma chave própria… não copie o texto para enviar à mão".
+- **M-3/M-4/M-5** testes: conta admin (SMS sem chave; `ver` 410, `entrar` 403, `codigo` 403 sem e-mail), dois
+  "entrar" em paralelo (1×200 + 1×410), Voltar×4 depois de entrar, ecrã 360×640 com navegador em russo e perfil em
+  estoniano (troca para /ee/et), resposta uniforme do `/s/`, coluna `canal` ausente (DROP + 126 de novo, só no
+  banco local), default `'email'` (no lugar da asserção sempre verdadeira), `teste-sms-banco.ts` usa `baseLinkSms()`.
+- **Ponto 4 (produção sem `SMS_LINK_BASE`)**: confirmado no código – `baseLinkSms()` = `SMS_LINK_BASE` ou
+  `NEXT_PUBLIC_SITE_URL` sem `www` (default `https://bipfix.com`), igual ao `SMS_LINK_BASE` de `notifications.ts`.
+  Teste unitário com a base default: motorista RU 68 car. e oficina RU 69 car. → 1 SMS. Se o
+  `NEXT_PUBLIC_SITE_URL` de produção tiver outro domínio, o RU pode passar a 2 partes.
+- Fora (decisão/menor): I-3 (app instalado não abre por `/s/`; recomendação do Fable: aceitar por agora – decisão
+  do dono), M-7 (texto da oficina com link vencido), M-8, M-9 (`pedido_dispensas.origem` só aceita painel/email),
+  M-11 (chave nos logs do nginx, como `?k=`), teto diário de códigos por conta (pré-existente).
+
+### Resultados após as correções
+`tsc` ok · `next build` ok · `teste-links-sms.ts` 37/37 · `teste-sms-regras.ts` 46/46 ·
+`teste-lembretes-clientes.ts` 137/137 · traduções completas (6 idiomas) · e2e `links-sms.mjs` **63/63** ·
+`site-link-acesso.mjs` 34/0 · `admin-sms-oficinas.mjs` 57/0 · `lembretes-clientes.mjs` 54/0 ·
+`acesso-oficinas.mjs` 173/0 (na 1.ª volta 1 falha de WebKit "access control checks" no prefetch de
+`/ee/en/sign-up`, sem relação com esta mudança; passou na repetição). `teste-sms-banco.ts`: **não corrido**
+(fica para correr à mão).
