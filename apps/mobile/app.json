@@ -60,6 +60,11 @@
               "scheme": "https",
               "host": "bipfix.com",
               "pathPrefix": "/r/"
+            },
+            {
+              "scheme": "https",
+              "host": "bipfix.com",
+              "pathPrefix": "/s/"
             }
           ],
           "category": [
