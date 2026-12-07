@@ -439,10 +439,12 @@ export async function sendQuoteSms(params: {
   /** numero do pedido: o link curto /r/<numero> (app/r/[numero]) leva a pagina no idioma do cliente */
   numero: string | number;
   locale?: string;
+  /** link pronto com a chave do SMS (lib/link-acesso.ts linkPedidoSms, 07/12); sem ele, /r/<numero> (pede login) */
+  url?: string;
 }) {
   // link curto e neutro (dono 04/11: nada de caminho em portugues no SMS) e sem
   // "www" para caber em 1 SMS tambem em russo
-  const url = `${SMS_LINK_BASE}/r/${params.numero}`;
+  const url = params.url || `${SMS_LINK_BASE}/r/${params.numero}`;
   const tmpl = SMS_I18N.quoteSms[resolveEmailLocale(params.locale)];
   return sendSms(params.toPhone, fmt(tmpl, { url }), params.pais);
 }

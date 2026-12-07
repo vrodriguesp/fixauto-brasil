@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { supabaseAdmin } from './supabase-admin';
 import { enviarEmail } from './email';
-import { linkPedido } from './link-acesso';
+import { linkPedido, linkPedidoSms } from './link-acesso';
 import { tokenAleatorio } from './segredos';
 import { SITE_URL } from './site-url';
 import { perfilDeContaTeste } from './conta-teste-envio';
-import { SMS_LINK_BASE, sendSmsTexto, smsModoPasta } from './notifications';
+import { sendSmsTexto, smsModoPasta } from './notifications';
 import { SMS_APP_DIAS } from './sms-regras';
 import { currencyForCountry } from './currency';
 import { formatCurrency } from './utils';
@@ -206,7 +206,9 @@ async function talvezSms(s: any, cli: { telefone?: string | null; idioma?: strin
   if (!res) return;
   const base = { solicitacao_id: s.id, orcamento_id: null, profile_id: s.cliente_id, tipo: 'lembrete_cliente', telefone_final: String(cli!.telefone).replace(/\D/g, '').slice(-3) };
   const { data: env } = await supabaseAdmin.from('sms_envios').insert({ ...base, status: 'enviando' }).select('id').single();
-  const r = await sendSmsTexto({ toPhone: cli!.telefone as string, pais: s.pais || 'EE', texto: textoSmsLembrete(cli?.idioma, s.numero, `${SMS_LINK_BASE}/r/${s.numero}`) })
+  // link com chave curta propria do SMS (07/12, lib/link-acesso.ts): entra com um toque, 72 h, uso unico
+  const linkSms = await linkPedidoSms(s.numero, s.cliente_id, s.id);
+  const r = await sendSmsTexto({ toPhone: cli!.telefone as string, pais: s.pais || 'EE', texto: textoSmsLembrete(cli?.idioma, s.numero, linkSms) })
     .catch((e) => ({ success: false, error: (e as Error).message, sid: undefined as string | undefined }));
   // erro da Twilio pode trazer o numero inteiro: nao guarda
   const motivo = r.success ? null : String(r.error || '').replace(/\+?\d[\d\s]{5,}\d/g, '…').slice(0, 200);

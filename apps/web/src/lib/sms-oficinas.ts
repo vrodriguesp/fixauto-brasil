@@ -1,6 +1,7 @@
 import { supabaseAdmin } from './supabase-admin';
 import { SMS_LINK_BASE, sendSmsTexto, smsModoPasta } from './notifications';
 import { perfilDeContaTeste } from './conta-teste-envio';
+import { linkOficinaSms } from './link-acesso';
 
 // SMS do admin as oficinas avisadas de um pedido (dono 20/11: "avisei e ninguem abriu" era feito
 // a mao pelo celular). Bloco "Oficinas avisadas" do detalhe do pedido no admin
@@ -9,6 +10,8 @@ import { perfilDeContaTeste } from './conta-teste-envio';
 //   telefone? e o ultimo SMS deste pedido para ela;
 // - texto curto no idioma da oficina (et / ru / en), sem dado do cliente; link neutro /r/<numero>?o=<idioma>
 //   (app/r/[numero]/route.ts leva a pagina de orcar; nada de caminho em portugues no SMS);
+//   desde 07/12 o link leva a chave curta do SMS (bipfix.com/s/<chave>, lib/link-acesso.ts linkOficinaSms):
+//   o toque em "Ava paring" entra na conta da oficina, como o link do e-mail (72 h, uso unico);
 // - cada tentativa vai para sms_envios (tipo 'oficina_manual', migracao 111, profile_id = dono da oficina);
 // - trava: no maximo 1 SMS por oficina e pedido a cada 12 h; conta de teste nunca recebe SMS de verdade.
 
@@ -30,7 +33,8 @@ export const idiomaSmsOficina = (idioma: string | null | undefined): IdiomaSms =
   return v.startsWith('et') ? 'et' : v.startsWith('ru') ? 'ru' : 'en';
 };
 export const linkSmsOficina = (numero: number | string, idioma: IdiomaSms) => `${SMS_LINK_BASE}/r/${numero}?o=${idioma}`;
-export const textoSmsOficina = (numero: number | string, idioma: IdiomaSms) => TXT[idioma].replace('{link}', linkSmsOficina(numero, idioma));
+/** texto do SMS; link = o link com chave (linkOficinaSms); sem ele, o link de antes (pede login) */
+export const textoSmsOficina = (numero: number | string, idioma: IdiomaSms, link?: string) => TXT[idioma].replace('{link}', link || linkSmsOficina(numero, idioma));
 
 export type BloqueioSms = 'pedido_fechado' | 'orcou' | 'dispensou' | 'sem_telefone' | 'inativa' | 'sms_recente';
 
@@ -153,7 +157,8 @@ export async function enviarSmsOficinas(p: { solicitacaoId: string; oficinaIds: 
       const { data: reserva, error: eRes } = await supabaseAdmin.from('sms_envios').insert({ ...linha, status: 'enviando' }).select('id').single();
       if (eRes) throw new Error(eRes.message);
       reservaId = reserva.id;
-      const envio = await sendSmsTexto({ toPhone: String(prof?.telefone || ''), pais: (of as any)?.pais || pedido.pais || 'EE', texto: textoSmsOficina(pedido.numero ?? '', o.idioma) });
+      const link = await linkOficinaSms({ numero: pedido.numero, idioma: o.idioma, oficinaId: o.oficina_id, solicitacaoId: pedido.id });
+      const envio = await sendSmsTexto({ toPhone: String(prof?.telefone || ''), pais: (of as any)?.pais || pedido.pais || 'EE', texto: textoSmsOficina(pedido.numero ?? '', o.idioma, link) });
       const motivo = envio.success ? null : semNumero(envio.error || '');
       await supabaseAdmin.from('sms_envios').update({ status: envio.success ? 'enviado' : 'recusado', motivo, twilio_sid: envio.sid ?? null }).eq('id', reserva.id);
       r(envio.success ? 'enviado' : 'recusado', motivo || undefined);

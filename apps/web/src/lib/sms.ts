@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { sendQuoteSms } from '@/lib/notifications';
+import { sendQuoteSms, smsModoPasta } from '@/lib/notifications';
+import { linkPedidoSms } from '@/lib/link-acesso';
 import { perfilDeContaTeste } from '@/lib/conta-teste-envio';
 import { decidirSms, SMS_APP_DIAS, type TipoSms } from '@/lib/sms-regras';
 
@@ -30,7 +31,8 @@ export async function avisarOrcamentoPorSms(p: {
   pais?: string | null;
 }): Promise<ResultadoSms> {
   // sem as chaves nao tenta nem registra (a pagina do admin ja avisa)
-  if (!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN) return { status: 'pulado', motivo: 'nao_configurado' };
+  // teste local (Documentos/_teste_local): SMS_PASTA_TESTE sem chaves -> o SMS vira arquivo (como o lembrete e o SMS das oficinas)
+  if ((!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN) && !smsModoPasta()) return { status: 'pulado', motivo: 'nao_configurado' };
   try {
     const { data: sol } = await supabaseAdmin.from('solicitacoes')
       .select('id, numero, status, pais, cliente_id, sms_avisos, cliente:profiles!solicitacoes_cliente_id_fkey(telefone, idioma)')
@@ -83,7 +85,9 @@ export async function avisarOrcamentoPorSms(p: {
     }
     // numero sem "+" recebe o DDI do pais do PEDIDO do cliente (o cadastro nao pergunta o pais
     // do telefone); desde 13/11 qualquer pais (a Twilio so entrega nos liberados no console)
-    const r = await sendQuoteSms({ toPhone: cliente!.telefone!, pais: (sol as any).pais || p.pais || 'EE', numero: (sol as any).numero, locale: cliente?.idioma ?? undefined });
+    // link com chave curta propria do SMS (07/12): entra na conta com um toque, como o e-mail; 72 h, uso unico
+    const url = await linkPedidoSms((sol as any).numero, sol.cliente_id, sol.id);
+    const r = await sendQuoteSms({ toPhone: cliente!.telefone!, pais: (sol as any).pais || p.pais || 'EE', numero: (sol as any).numero, locale: cliente?.idioma ?? undefined, url });
     // erro da Twilio pode trazer o numero inteiro: nao guarda nem mostra
     const motivo = r.success ? null : semNumero(r.error || '');
     await supabaseAdmin.from('sms_envios').update({ status: r.success ? 'enviado' : 'recusado', motivo, twilio_sid: r.sid ?? null }).eq('id', reserva.id);
