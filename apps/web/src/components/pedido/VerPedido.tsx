@@ -142,13 +142,13 @@ export default function VerPedido({ token, chat, chatOficina = '', oficina = fal
 
       {estado === 'invalido' && podeCodigo && (
         <CodigoPorEmail
-          token={token} locale={locale} oficina={modoOficina}
+          token={token} locale={locale}
           onEntrou={(senhaDefinida) => {
             const alvo = voltar || (modoOficina ? '/oficina/pedidos' : '/cliente/orcamentos');
             router.replace(senhaDefinida === false ? rota('/criar-senha', undefined, { voltar: alvo }) : alvo);
             router.refresh();
           }}
-          onLogin={() => router.push(modoOficina ? loginOficina(voltar || '/oficina/pedidos') : loginComCodigo)}
+          onLogin={() => router.push(loginOficina(voltar || (modoOficina ? '/oficina/pedidos' : '/cliente/orcamentos')))}
           textoInvalido={modoOficina ? t('oficinaInvalidoTexto') : canalSms ? t('invalidoTextoSms') : t('invalidoTexto')}
         />
       )}
@@ -169,8 +169,9 @@ export default function VerPedido({ token, chat, chatOficina = '', oficina = fal
 
 // Opcao E (07/12): codigo de login para o e-mail da conta do link, sem digitar o e-mail
 // (POST /api/link-acesso 'codigo'); o codigo confirma em /api/conta/codigo-login/confirmar (o mesmo do login).
-function CodigoPorEmail({ token, locale, oficina, onEntrou, onLogin, textoInvalido }: {
-  token: string; locale: string; oficina: boolean; textoInvalido: string;
+// "Logi sisse" (secundario): login normal com volta ao pedido (la tambem ha o codigo digitando o e-mail)
+function CodigoPorEmail({ token, locale, onEntrou, onLogin, textoInvalido }: {
+  token: string; locale: string; textoInvalido: string;
   onEntrou: (senhaDefinida: boolean | undefined) => void; onLogin: () => void;
 }) {
   const t = useTranslations('verPedido');
@@ -216,7 +217,7 @@ function CodigoPorEmail({ token, locale, oficina, onEntrou, onLogin, textoInvali
           <p className="text-gray-600 mb-6">{textoInvalido}</p>
           {erro && <p role="alert" className="mb-4 text-sm text-red-700">{erro}</p>}
           <button type="button" onClick={enviar} disabled={ocupado} aria-busy={ocupado} className="btn-primary w-full mb-3 disabled:opacity-50" data-testid="ver-pedido-enviar-codigo">{t('enviarCodigoPedido')}</button>
-          <button type="button" onClick={onLogin} className="btn-secondary w-full" data-testid="ver-pedido-codigo">{oficina ? t('entrar') : t('receberCodigo')}</button>
+          <button type="button" onClick={onLogin} className="btn-secondary w-full" data-testid="ver-pedido-codigo">{t('entrar')}</button>
         </>
       )}
       {envio && (

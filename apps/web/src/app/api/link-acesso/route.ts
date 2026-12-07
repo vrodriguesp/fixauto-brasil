@@ -24,7 +24,7 @@ export const dynamic = 'force-dynamic';
 //   acao 'codigo' -> link usado, vencido ou ainda valido: manda o codigo de login (o mesmo da tela de
 //                    login, lib/codigo-login.ts) para o e-mail da CONTA do link, sem a pessoa digitar o
 //                    e-mail; devolve { id, email mascarado }. A pagina confirma em /api/conta/codigo-login/confirmar.
-//   Toda resposta 410 de um link que existe leva podeCodigo: true (a pagina mostra o botao).
+//   Toda resposta 410 de um link de SMS que existe leva podeCodigo: true (a pagina mostra o botao).
 
 // mesma lista de components/oficina/DispensarPedido.tsx (componente de cliente: nao da para importar aqui)
 const MOTIVOS_DISPENSA = ['nao_faz', 'faz_parte', 'sem_agenda', 'longe', 'outro'];
@@ -44,7 +44,8 @@ export async function POST(req: NextRequest) {
     .select('id, user_id, solicitacao_id, oficina_id, finalidade, canal, usado_em, expira_em, visto_em').eq('token_hash', hash).maybeSingle();
   if (!l) return invalido();
   if (acao === 'codigo') return enviarCodigoDoLink(req, l.user_id, b?.idioma);
-  const invalidoComCodigo = (extra: Record<string, unknown> = {}) => invalido({ ...extra, podeCodigo: true });
+  // rede de seguranca so no link do SMS (o fluxo do e-mail fica como estava: "Saada kood e-postiga" no login)
+  const invalidoComCodigo = (extra: Record<string, unknown> = {}) => invalido(l.canal === 'sms' ? { ...extra, podeCodigo: true, canal: 'sms' } : extra);
   // ja esta logado como o dono: vai direto ao pedido (mesmo com o link gasto)
   const sessao = await getSessionUserId(req);
   const jaLogado = !!sessao && sessao === l.user_id;
