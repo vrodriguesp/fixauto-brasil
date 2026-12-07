@@ -75,7 +75,9 @@ async function main() {
     let r = await auto();
     confere('auto, tudo ok -> enviado', r, { status: 'enviado' });
     confere('para +37251234567', enviados.at(-1)?.to, '+37251234567');
-    const base = (process.env.NEXT_PUBLIC_SITE_URL || 'https://bipfix.com').replace('://www.', '://').replace(/\/$/, '');
+    // base do link do SMS = a mesma do codigo (SMS_LINK_BASE ou o site sem www; revisao Fable M-5)
+    const { baseLinkSms } = await import('../src/lib/link-acesso');
+    const base = baseLinkSms();
     // desde 07/12 o link leva a chave curta do SMS (bipfix.com/s/<10>, lib/link-acesso.ts linkPedidoSms)
     const corpoEt = String(enviados.at(-1)?.body || '');
     confere('texto ET com link curto com chave do SMS', corpoEt.startsWith(`BipFix: sinu päringule saabus uus hinnapakkumine. Vaata ja vali: ${base}/s/`) && /\/s\/[2-9A-HJ-NP-Za-hjkmnp-z]{10}$/.test(corpoEt), true);

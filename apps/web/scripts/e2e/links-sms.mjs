@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
 const reqLocal = createRequire(import.meta.url);
 const { createClient } = reqLocal('@supabase/supabase-js');
 const { chromium } = reqLocal('playwright-core');
@@ -50,6 +51,7 @@ const hashSms = (k) => crypto.createHash('sha256').update(`sms:${k}`).digest('he
 const linha = async (k) => (await admin.from('links_acesso').select('user_id, solicitacao_id, oficina_id, finalidade, canal, token_hash, usado_em, expira_em').eq('token_hash', hashSms(k)).maybeSingle()).data;
 const partes = (t) => { const c = Array.from(t); const gsm = c.every((x) => /[\x20-\x7EäöüÄÖÜõ]/.test(x) && x !== 'õ'); return c.length <= (gsm ? 160 : 70) ? 1 : 2; };
 const dia = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
+const chaveAleat = () => Array.from({ length: 10 }, () => '23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz'[crypto.randomInt(55)]).join('');
 const telAleat = () => `5${String(crypto.randomInt(1000000, 9999999))}`; // estoniano de 8 digitos
 
 const browser = await chromium.launch({ executablePath: path.join(process.env.LOCALAPPDATA, 'ms-playwright/chromium-1223/chrome-win64/chrome.exe') });
@@ -114,6 +116,17 @@ try {
   ok('/s/ com formato errado -> pagina "ver pedido" sem chave (nunca 404/500)', rLixo.status === 302 && /\/ee\/et\/vaata-paringut$/.test(rLixo.headers.get('location') || ''), `${rLixo.status} ${rLixo.headers.get('location')}`);
   const rFalsa = await fetch(`${SITE}/s/AbCdEfGh23`, { redirect: 'manual', headers: { 'accept-language': 'ru-RU,ru' } });
   ok('/s/ chave inexistente -> pagina no idioma do navegador (ru)', rFalsa.status === 302 && (rFalsa.headers.get('location') || '').includes('/ee/ru/') && (rFalsa.headers.get('location') || '').endsWith('?k=AbCdEfGh23'), rFalsa.headers.get('location'));
+  const rEt = await fetch(`${SITE}/s/AbCdEfGh23`, { redirect: 'manual' });
+  ok('/s/ resposta uniforme: chave existente e inexistente -> mesmo formato (nao consulta o banco)', (rEt.headers.get('location') || '').replace('AbCdEfGh23', 'K') === destino.replace(k1, 'K'), `${rEt.headers.get('location')} | ${destino}`);
+  // navegador em russo, perfil em estoniano: a pagina troca para o idioma do perfil (telemovel 360x640)
+  const cRu = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ru-RU', extraHTTPHeaders: { 'x-real-ip': ip() } });
+  const pRu = await cRu.newPage();
+  await pRu.goto(`${SITE}/s/${k1}`, { waitUntil: 'networkidle' });
+  await pRu.getByTestId('ver-pedido-ola').waitFor({ timeout: 20000 }).catch(() => {});
+  await pRu.waitForTimeout(500);
+  ok('navegador ru + perfil et: pagina troca para /ee/et, sem chave na barra, sem gastar (360x640)', pRu.url().includes('/ee/et/vaata-paringut') && !pRu.url().includes('k=') && (await pRu.innerText('body')).includes(T('verPedido.tituloSms')) && !(await linha(k1)).usado_em, pRu.url());
+  await pRu.screenshot({ path: `${OUT}/links-sms-ola-troca-idioma-360.png`, fullPage: true });
+  await cRu.close();
   const vFalsa = await post('/api/link-acesso', { k: 'AbCdEfGh23', acao: 'ver' });
   ok('chave inexistente: 410 sem podeCodigo', vFalsa.status === 410 && !vFalsa.d.podeCodigo, JSON.stringify(vFalsa.d));
   ok('chave inexistente: "codigo" -> 410 (nao manda nada)', (await post('/api/link-acesso', { k: 'AbCdEfGh23', acao: 'codigo' })).status === 410);
@@ -145,6 +158,14 @@ try {
   await page.goto(`${SITE}/s/${k1}`, { waitUntil: 'networkidle' });
   await page.waitForURL(new RegExp(sol.id), { timeout: 20000 }).catch(() => {});
   ok('mesmo aparelho (logado): SMS de novo vai direto ao pedido', page.url().includes(sol.id) && (await page.getByTestId('ver-pedido-invalido').count()) === 0, page.url());
+  // Voltar xN depois de entrar (regra 18/11): nunca o cartao "link usado", nunca preso numa pagina partida
+  const visitadas = [];
+  for (let i = 0; i < 4; i++) { await page.goBack({ waitUntil: 'networkidle' }).catch(() => {}); await page.waitForTimeout(600); visitadas.push(page.url()); }
+  const invalidoNaVolta = await page.getByTestId('ver-pedido-invalido').count();
+  ok('Voltar x4 depois de entrar: sem cartao "link usado"/erro, sai para a pagina anterior', invalidoNaVolta === 0 && visitadas.every((u) => u === 'about:blank' || u.includes(sol.id) || /loo-parool/.test(u)), visitadas.join(' > '));
+  await page.goto(`${SITE}/s/${k1}`, { waitUntil: 'networkidle' });
+  await page.waitForURL(new RegExp(sol.id), { timeout: 20000 }).catch(() => {});
+  ok('depois do Voltar, o SMS ainda entra direto (sessao guardada)', page.url().includes(sol.id), page.url());
   ok('sem erro de pagina', !erros.length, erros.join(' | '));
   await ctx.close();
 
@@ -180,6 +201,13 @@ try {
   await p2.screenshot({ path: `${OUT}/links-sms-codigo-pedido-et-390.png`, fullPage: true });
   await ctx2.close();
 
+  // dois toques ao mesmo tempo na mesma chave: so um entra (UPDATE ... RETURNING num passo so)
+  await sleep(1000);
+  await post('/api/admin/sms', { numero: sol.numero }, tkAdm);
+  const k3 = chaveDe(smsPara(`372${telCli}`).at(-1)?.texto);
+  const [e1, e2] = await Promise.all([post('/api/link-acesso', { k: k3, acao: 'entrar' }), post('/api/link-acesso', { k: k3, acao: 'entrar' })]);
+  ok('dois toques em paralelo na mesma chave: so um entra, o outro 410', !!k3 && [e1, e2].filter((r) => r.status === 200 && r.d.tokenHash).length === 1 && [e1, e2].filter((r) => r.status === 410).length === 1, JSON.stringify([e1.status, e2.status]));
+
   // vencido: novo SMS (chave nova), validade no passado
   await sleep(1000);
   const s2 = await post('/api/admin/sms', { numero: sol.numero }, tkAdm);
@@ -213,7 +241,7 @@ try {
   const lO = kO && await linha(kO);
   ok('links_acesso: canal sms, finalidade oficina, dono e oficina certos', !!lO && lO.canal === 'sms' && lO.finalidade === 'oficina' && lO.user_id === dono.id && lO.oficina_id === of.id && Math.abs((new Date(lO.expira_em) - Date.now()) / 3600e3 - 72) < 0.2, JSON.stringify(lO));
   const rO = await fetch(`${SITE}/s/${kO}`, { redirect: 'manual' });
-  ok('/s/<chave> da oficina -> ver-pedido em modo oficina (o=1)', rO.status === 302 && (rO.headers.get('location') || '').endsWith(`/ee/et/vaata-paringut?k=${kO}&o=1`), rO.headers.get('location'));
+  ok('/s/<chave> da oficina -> ver-pedido com a chave (o modo oficina vem da API)', rO.status === 302 && (rO.headers.get('location') || '').endsWith(`/ee/et/vaata-paringut?k=${kO}`), rO.headers.get('location'));
   const ctx4 = await contexto(390);
   const p4 = await ctx4.newPage();
   await p4.goto(`${SITE}/s/${kO}`, { waitUntil: 'networkidle' });
@@ -243,9 +271,47 @@ try {
   ok('oficina: codigo -> pagina de orcar do pedido', p5.url().includes(sol.id) && !/login/.test(p5.url()), p5.url());
   await ctx5.close();
 
-  // e-mail continua como antes (canal 'email' por omissao)
-  const { data: emailRows } = await admin.from('links_acesso').select('canal').eq('user_id', cli.id);
-  ok('linhas do cliente: so canal sms neste teste (e-mails com default "email")', (emailRows || []).every((r) => r.canal === 'sms' || r.canal === 'email'));
+  // ================= CONTA ADMIN (revisao Fable I-1) =================
+  const telAdm = telAleat();
+  await admin.from('profiles').update({ telefone: `+372 ${telAdm}` }).eq('id', adm.id);
+  const { data: vA } = await admin.from('veiculos').insert({ profile_id: adm.id, fipe_tipo: 'cars', fipe_marca: 'Audi', fipe_modelo: 'A4', fipe_ano: '2016', placa: `AD${tag.slice(0, 3).toUpperCase()}` }).select('id').single();
+  const { data: solA } = await admin.from('solicitacoes').insert({ cliente_id: adm.id, veiculo_id: vA.id, tipo: 'mecanica', descricao: `SMS admin ${tag}`, urgencia: 'media', endereco: 'Pärnu mnt 10, Tallinn', pais: 'EE', latitude: 59.433, longitude: 24.746, status: 'aberta' }).select('id, numero').single();
+  await admin.from('orcamentos').insert({ solicitacao_id: solA.id, oficina_id: of2.id, valor_total: 90, prazo_dias: 1, status: 'enviado', validade: dia(10) });
+  const sA = await post('/api/admin/sms', { numero: solA.numero }, tkAdm);
+  const smsA = smsPara(`372${telAdm}`).at(-1);
+  ok('pedido de conta admin: SMS sai com o link antigo /r/<n>, sem chave', sA.status === 200 && !!smsA && smsA.texto.endsWith(`/r/${solA.numero}`) && !chaveDe(smsA.texto), smsA?.texto);
+  ok('pedido de conta admin: nenhuma linha em links_acesso', !((await admin.from('links_acesso').select('id').eq('user_id', adm.id)).data || []).length);
+  // linha forjada para a conta admin (como um link antigo): ver / entrar / codigo recusados
+  const kA = chaveAleat();
+  await admin.from('links_acesso').insert({ user_id: adm.id, solicitacao_id: solA.id, token_hash: hashSms(kA), canal: 'sms', expira_em: new Date(Date.now() + 3600e3).toISOString() });
+  const vAd = await post('/api/link-acesso', { k: kA, acao: 'ver' });
+  ok('conta admin: "ver" -> 410 (sem dados)', vAd.status === 410 && !vAd.d.numero, JSON.stringify(vAd.d));
+  const eAd = await post('/api/link-acesso', { k: kA, acao: 'entrar' });
+  ok('conta admin: "entrar" -> 403 sem login', eAd.status === 403 && !eAd.d.tokenHash, JSON.stringify(eAd));
+  const cAd = await post('/api/link-acesso', { k: kA, acao: 'codigo' });
+  ok('conta admin: "codigo" -> 403 (nenhum e-mail)', cAd.status === 403 && !emailsDe(adm.email, 0).some((h) => /kood|код|code/i.test(h)), JSON.stringify(cAd));
+
+  // ================= LINK DE E-MAIL + coluna canal =================
+  const tokE = crypto.randomBytes(32).toString('base64url');
+  await admin.from('links_acesso').insert({ user_id: cli.id, solicitacao_id: sol.id, token_hash: crypto.createHash('sha256').update(`acesso:${tokE}`).digest('hex'), expira_em: new Date(Date.now() + 86400e3).toISOString() });
+  const lE = (await admin.from('links_acesso').select('canal').eq('token_hash', crypto.createHash('sha256').update(`acesso:${tokE}`).digest('hex')).maybeSingle()).data;
+  ok('linha gravada sem canal (como o codigo dos e-mails) fica canal=email (default da 126)', lE?.canal === 'email', JSON.stringify(lE));
+  ok('acao "codigo" com chave de e-mail -> 410 (so link de SMS)', (await post('/api/link-acesso', { k: tokE, acao: 'codigo' })).status === 410);
+  // revisao Fable I-2: deploy fora de ordem (coluna canal ausente) nao derruba os links de e-mail. So no banco LOCAL.
+  const MIG = new URL('../../../../supabase/migrations/126_links_acesso_canal_sms.sql', import.meta.url);
+  const psql = (sql) => execSync('docker exec -i supabase_db_bipfix-teste psql -U postgres -v ON_ERROR_STOP=1 -q', { input: sql });
+  let semColuna = null;
+  try {
+    psql("ALTER TABLE links_acesso DROP COLUMN canal; NOTIFY pgrst, 'reload schema';");
+    await sleep(3000);
+    semColuna = await post('/api/link-acesso', { k: tokE, acao: 'ver' });
+  } finally {
+    psql(fs.readFileSync(MIG, 'utf8'));
+    psql("NOTIFY pgrst, 'reload schema';");
+    await sleep(3000);
+  }
+  ok('sem a coluna canal: link do e-mail continua a abrir com o nome (I-2)', semColuna?.status === 200 && semColuna.d.nome === `Salajane Nimi ${tag}`, JSON.stringify(semColuna));
+  ok('coluna canal reposta pela 126 (idempotente)', (await admin.from('links_acesso').select('canal').eq('token_hash', crypto.createHash('sha256').update(`acesso:${tokE}`).digest('hex')).maybeSingle()).data?.canal === 'email');
 } catch (e) {
   falhas++;
   console.log('FALHA excecao', e.stack || e.message);

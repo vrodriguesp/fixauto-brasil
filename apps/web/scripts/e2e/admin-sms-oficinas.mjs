@@ -137,7 +137,8 @@ try {
   await conf.waitFor({ timeout: 5000 }).catch(() => {});
   ok('tela: confirmacao na pagina lista 3 oficinas', (await conf.locator('li').count()) === 3);
   const textos = await conf.locator('[data-testid=sms-texto]').allTextContents();
-  ok('tela: previa mostra o texto com o link do pedido', textos.length === 3 && textos.every((t) => t.includes(`/r/${N}?o=`)), textos);
+  // desde 07/12 a previa mostra o formato do link enviado (/s/ + 10 pontos), sem gerar chave
+  ok('tela: previa mostra o texto com o link /s/•••••••••• (e a nota da chave)', textos.length === 3 && textos.every((t) => t.includes('/s/••••••••••') && !t.includes('/r/')) && await conf.getByTestId('sms-nota-chave').isVisible(), textos);
   ok('nada saiu antes de confirmar', smsPara(`372${tel(1)}`).length === 0);
   await conf.locator('[data-testid=sms-confirmar-enviar]').click();
   await bloco.locator('[data-testid=sms-resultado]').waitFor({ timeout: 20000 }).catch(() => {});
@@ -164,7 +165,8 @@ try {
   ok('RU cabe em 1 SMS (<= 70 caracteres UCS-2 com link de producao)', `BipFix: новая заявка ждёт вашей цены: https://bipfix.com/s/AbCdEfGh23`.length <= 70, `BipFix: новая заявка ждёт вашей цены: https://bipfix.com/s/AbCdEfGh23`.length);
   const chaveA = (smsPara(`372${tel(1)}`)[0]?.texto.match(CHAVE) || [])[1];
   const rr = await fetch(`${SITE}/s/${chaveA}`, { redirect: 'manual' });
-  ok('o link leva a pagina "ver pedido" da oficina (et, modo oficina), sem gastar', rr.status === 302 && /\/ee\/et\/vaata-paringut\?k=[2-9A-Za-z]{10}&o=1$/.test(rr.headers.get('location') || ''), rr.headers.get('location'));
+  // /s/ nao consulta o banco (revisao Fable M-1): idioma do navegador; o modo oficina e o idioma vem da API na pagina
+  ok('o link leva a pagina "ver pedido" com a chave, sem gastar', rr.status === 302 && /\/ee\/et\/vaata-paringut\?k=[2-9A-Za-z]{10}$/.test(rr.headers.get('location') || ''), rr.headers.get('location'));
   const rrAntigo = await fetch(`${SITE}/r/${N}?o=et`, { redirect: 'manual' });
   ok('link antigo /r/<n>?o=et continua levando a pagina de orcar', rrAntigo.status === 302 && (rrAntigo.headers.get('location') || '').includes(`/oficina/enviar-orcamento/${sol.id}`), rrAntigo.headers.get('location'));
   const { data: linhas } = await sb.from('sms_envios').select('profile_id, tipo, status, enviado_por, telefone_final').eq('solicitacao_id', sol.id);

@@ -10,7 +10,7 @@ import { ALFABETO_SMS, CHAVE_SMS, TAMANHO_CHAVE_SMS, LINK_SMS_HORAS, chaveSmsAle
 import { hashChaveLink, hashLinkAcesso, baseLinkSms } from '../src/lib/link-acesso';
 import { partesSms } from '../src/lib/sms-regras';
 import { SMS_I18N, fmt } from '../src/lib/email-i18n';
-import { textoSmsOficina } from '../src/lib/sms-oficinas';
+import { textoSmsOficina, linkSmsOficinaPrevia } from '../src/lib/sms-oficinas';
 import { textoSmsLembrete } from '../src/lib/lembretes-cliente-email';
 
 let falhas = 0;
@@ -56,6 +56,15 @@ confere('hashChaveLink: formato invalido -> null', ['', 'abc', 'x'.repeat(42), '
 confere('mascara: k•••@g•••.com', emailMascarado('kadri.teste@gmail.com'), 'k•••@g•••.com');
 confere('mascara: dominio com subdominio', emailMascarado('a@mail.example.ee'), 'a•••@m•••.ee');
 confere('mascara: sem @ / vazio', [emailMascarado('semarroba'), emailMascarado(null)], ['•••', '•••']);
+
+// producao nao define SMS_LINK_BASE (confirmado 07/12): a base cai no site sem www; aqui sem NEXT_PUBLIC_SITE_URL -> default
+delete process.env.SMS_LINK_BASE;
+confere('sem SMS_LINK_BASE: base = https://bipfix.com (default de SITE_URL)', process.env.NEXT_PUBLIC_SITE_URL ? 'pulado (NEXT_PUBLIC_SITE_URL definido)' : baseLinkSms(), process.env.NEXT_PUBLIC_SITE_URL ? 'pulado (NEXT_PUBLIC_SITE_URL definido)' : 'https://bipfix.com');
+const ruDefault = fmt((SMS_I18N.quoteSms as any).ru, { url: `${baseLinkSms()}/s/${chaveSmsAleatoria()}` });
+confere(`motorista ru com a base default: ${Array.from(ruDefault).length} car. -> 1 SMS`, partesSms(ruDefault), 1);
+const ofRuDefault = textoSmsOficina('100179', 'ru', `${baseLinkSms()}/s/${chaveSmsAleatoria()}`);
+confere(`oficina ru com a base default: ${Array.from(ofRuDefault).length} car. -> 1 SMS`, partesSms(ofRuDefault), 1);
+confere('previa do admin tem o mesmo tamanho do link enviado', linkSmsOficinaPrevia().length, `${baseLinkSms()}/s/${chaveSmsAleatoria()}`.length);
 
 // tamanho dos SMS (1 parte em et/ru/en), com o pior caso: SMS_LINK_BASE de producao + numero de 6 digitos
 process.env.SMS_LINK_BASE = 'https://bipfix.com';
