@@ -16,6 +16,8 @@ async function main() {
   ok('AASA NAO exclui ?p= (app abre o pedido da oficina, 28/11)', !comp.some((c) => c.exclude === true && c['?']?.p));
   ok('exclusoes vem ANTES do /r/* geral (o 1o que casa decide)', comp.findIndex((c) => c.exclude) < comp.findIndex((c) => c['/'] === '/r/*' && !c.exclude));
   ok('/r/* puro e confirmar-email continuam', comp.some((c) => c['/'] === '/r/*' && !c.exclude) && comp.some((c) => c['/'] === '/*/*/confirmar-email*'));
+  ok('/s/* (link curto do SMS, 07/12) no AASA, sem exclusao', comp.some((c) => c['/'] === '/s/*' && !c.exclude) && !comp.some((c) => c['/'] === '/s/*' && c.exclude));
+  ok('/s/* depois das exclusoes do /r/', comp.findIndex((c) => c['/'] === '/s/*') > comp.findIndex((c) => c.exclude));
   ok('mesma lista do app', PARAMS_SO_SITE.join(',') === 's,k,c,g,d,of,l');
   const al = await (await GET(new NextRequest('https://bipfix.com/api/app-links?f=assetlinks'))).json();
   ok('assetlinks: pacote e impressao', al[0].target.package_name === 'com.bipfix.cliente' && al[0].target.sha256_cert_fingerprints.join(',') === 'AA:BB');

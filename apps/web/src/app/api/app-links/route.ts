@@ -10,8 +10,10 @@ const APP_ID = 'com.bipfix.cliente';
 // Caminhos que o app sabe tratar: confirmacao de e-mail em qualquer versao
 // (/ee/et/confirmar-email) e no formato antigo de um nivel (/et/confirmar-email) e, desde 27/11 (app da
 // oficina, versao 1.1.0), o link curto do SMS/e-mail /r/<numero> (app/r/[numero].tsx: oficina -> orcamento,
-// motorista -> pedido). Quem nao tem o app continua caindo no site.
-const CAMINHOS = ['/*/*/confirmar-email*', '/*/confirmar-email*', '/r/*'];
+// motorista -> pedido). Desde 07/12 tambem o link curto dos SMS /s/<chave> (app/s/[chave].tsx: mesma pagina "ver pedido"
+// do site, a chave so e gasta no toque). /s/ nao tem parametros so-site (o site nunca poe query nele): sem exclusoes.
+// Quem nao tem o app continua caindo no site.
+const CAMINHOS = ['/*/*/confirmar-email*', '/*/confirmar-email*', '/r/*', '/s/*'];
 
 export async function GET(req: NextRequest) {
   // No rewrite de /.well-known/... o route handler recebe a URL ORIGINAL (sem o ?f= do destino do
