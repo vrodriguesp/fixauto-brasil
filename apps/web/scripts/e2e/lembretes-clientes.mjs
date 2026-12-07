@@ -136,7 +136,8 @@ try {
   ok('S3 prazo em 30 h: 1 e-mail vencem', lD.length === 1 && tipoDe(lD[0]) === 'vencem', lD.map(tipoDe));
   ok('S3 SMS do lembrete na pasta (1)', smsDe('37255550101').length === 1);
   const txt = smsDe('37255550101').map((f) => JSON.parse(fs.readFileSync(path.join(SMSP, f), 'utf8')).texto)[0] || '';
-  ok('S3 texto do SMS com o link curto /r/<n>', txt.includes(`/r/${D.sol.numero}`) && /BipFix/.test(txt), txt);
+  // desde 07/12: link com a chave curta do SMS (bipfix.com/s/<10>), entra com um toque
+  ok('S3 texto do SMS com o link curto com chave /s/<chave>', /\/s\/[2-9A-HJ-NP-Za-hjkmnp-z]{10}$/.test(txt) && txt.includes(String(D.sol.numero)) && /BipFix/.test(txt), txt);
   const { data: smsRows } = await admin.from('sms_envios').select('tipo, status').eq('solicitacao_id', D.sol.id);
   ok('S3 sms_envios tipo lembrete_cliente enviado', smsRows?.length === 1 && smsRows[0].tipo === 'lembrete_cliente' && smsRows[0].status === 'enviado', smsRows);
   const lDr = await linhas(D.sol.id);

@@ -148,20 +148,25 @@ try {
 
   // ---------- textos e links ----------
   const esperado = {
-    A: [`372${tel(1)}`, `BipFix: uus päring ootab teie hinnapakkumist: ${LINK_BASE}/r/${N}?o=et`],
-    H: [`372${tel(8)}`, `BipFix: новая заявка ждёт вашей цены: ${LINK_BASE}/r/${N}?o=ru`],
-    J: [`372${tel(10)}`, `BipFix: a new request is waiting for your quote: ${LINK_BASE}/r/${N}?o=en`],
+    A: [`372${tel(1)}`, `BipFix: uus päring ootab teie hinnapakkumist: ${LINK_BASE}/s/`],
+    H: [`372${tel(8)}`, `BipFix: новая заявка ждёт вашей цены: ${LINK_BASE}/s/`],
+    J: [`372${tel(10)}`, `BipFix: a new request is waiting for your quote: ${LINK_BASE}/s/`],
   };
+  // desde 07/12 o link leva a chave curta do SMS (bipfix.com/s/<10>, lib/link-acesso.ts linkOficinaSms)
+  const CHAVE = /\/s\/([2-9A-HJ-NP-Za-hjkmnp-z]{10})$/;
   for (const [k, [num, texto]] of Object.entries(esperado)) {
     const s = smsPara(num);
     ok(`${k}: exatamente 1 SMS para +${num.slice(0, 3)}…`, s.length === 1, s.length);
-    ok(`${k}: texto exato no idioma dela`, s[0]?.texto === texto, s[0]?.texto);
+    ok(`${k}: texto exato no idioma dela + chave`, !!s[0]?.texto.startsWith(texto) && CHAVE.test(s[0].texto), s[0]?.texto);
     ok(`${k}: sem dado do cliente nem slug em portugues`, !!s[0] && !/Kriimustus|Narva|Skoda|SM[A-F0-9]{4}|oficina|orcamento|cliente/i.test(s[0].texto), s[0]?.texto);
   }
-  ok('link sem "www" e com o numero do pedido', !LINK_BASE.includes('://www.') && smsPara(`372${tel(1)}`)[0]?.texto.endsWith(`/r/${N}?o=et`));
-  ok('RU cabe em 1 SMS (<= 70 caracteres UCS-2 com link de producao)', `BipFix: новая заявка ждёт вашей цены: https://bipfix.com/r/${N}?o=ru`.length <= 70, `BipFix: новая заявка ждёт вашей цены: https://bipfix.com/r/${N}?o=ru`.length);
-  const rr = await fetch(`${SITE}/r/${N}?o=et`, { redirect: 'manual' });
-  ok('o link leva a pagina de orcar da oficina (et)', rr.status === 302 && (rr.headers.get('location') || '').includes(`/oficina/enviar-orcamento/${sol.id}`), rr.headers.get('location'));
+  ok('link sem "www" e com chave', !LINK_BASE.includes('://www.') && CHAVE.test(smsPara(`372${tel(1)}`)[0]?.texto || ''));
+  ok('RU cabe em 1 SMS (<= 70 caracteres UCS-2 com link de producao)', `BipFix: новая заявка ждёт вашей цены: https://bipfix.com/s/AbCdEfGh23`.length <= 70, `BipFix: новая заявка ждёт вашей цены: https://bipfix.com/s/AbCdEfGh23`.length);
+  const chaveA = (smsPara(`372${tel(1)}`)[0]?.texto.match(CHAVE) || [])[1];
+  const rr = await fetch(`${SITE}/s/${chaveA}`, { redirect: 'manual' });
+  ok('o link leva a pagina "ver pedido" da oficina (et, modo oficina), sem gastar', rr.status === 302 && /\/ee\/et\/vaata-paringut\?k=[2-9A-Za-z]{10}&o=1$/.test(rr.headers.get('location') || ''), rr.headers.get('location'));
+  const rrAntigo = await fetch(`${SITE}/r/${N}?o=et`, { redirect: 'manual' });
+  ok('link antigo /r/<n>?o=et continua levando a pagina de orcar', rrAntigo.status === 302 && (rrAntigo.headers.get('location') || '').includes(`/oficina/enviar-orcamento/${sol.id}`), rrAntigo.headers.get('location'));
   const { data: linhas } = await sb.from('sms_envios').select('profile_id, tipo, status, enviado_por, telefone_final').eq('solicitacao_id', sol.id);
   const enviados = (linhas || []).filter((l) => l.status === 'enviado');
   ok('sms_envios: 3 linhas oficina_manual enviadas pelo admin', enviados.length === 3 && enviados.every((l) => l.tipo === 'oficina_manual' && l.enviado_por === adm.id), JSON.stringify(linhas));
@@ -188,7 +193,7 @@ try {
   ok('lote com B/C/D/G forjado: ninguem recebe (abriu / orcou / dispensou / conta_teste)', mot.B === 'pulado:abriu' && mot.C === 'pulado:orcou' && mot.D === 'pulado:dispensou' && mot.G === 'pulado:conta_teste', JSON.stringify(mot));
   ok('nenhum SMS para B, C, D, G', [2, 3, 4, 7].every((i) => smsPara(`372${tel(i)}`).length === 0));
   const indB = await api('POST', rota, { modo: 'uma', oficinaIds: [O.B] }, tkAdm);
-  ok('individual para a B (abriu, sem orcamento) sai, em russo', indB.j.resultados?.[0]?.status === 'enviado' && smsPara(`372${tel(2)}`)[0]?.texto.includes('?o=ru'), JSON.stringify(indB.j));
+  ok('individual para a B (abriu, sem orcamento) sai, em russo', indB.j.resultados?.[0]?.status === 'enviado' && smsPara(`372${tel(2)}`)[0]?.texto.startsWith('BipFix: новая заявка'), JSON.stringify(indB.j));
   const dois = await api('POST', rota, { modo: 'uma', oficinaIds: [O.A, O.H] }, tkAdm);
   ok('individual com 2 oficinas = 400', dois.status === 400, dois.status);
 

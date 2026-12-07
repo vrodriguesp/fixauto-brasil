@@ -76,7 +76,9 @@ async function main() {
     confere('auto, tudo ok -> enviado', r, { status: 'enviado' });
     confere('para +37251234567', enviados.at(-1)?.to, '+37251234567');
     const base = (process.env.NEXT_PUBLIC_SITE_URL || 'https://bipfix.com').replace('://www.', '://').replace(/\/$/, '');
-    confere('texto ET com link curto do pedido', enviados.at(-1)?.body, `BipFix: sinu päringule saabus uus hinnapakkumine. Vaata ja vali: ${base}/r/${alvo.numero}`);
+    // desde 07/12 o link leva a chave curta do SMS (bipfix.com/s/<10>, lib/link-acesso.ts linkPedidoSms)
+    const corpoEt = String(enviados.at(-1)?.body || '');
+    confere('texto ET com link curto com chave do SMS', corpoEt.startsWith(`BipFix: sinu päringule saabus uus hinnapakkumine. Vaata ja vali: ${base}/s/`) && /\/s\/[2-9A-HJ-NP-Za-hjkmnp-z]{10}$/.test(corpoEt), true);
     const { data: l1 } = await db.from('sms_envios').select('status, tipo, telefone_final, twilio_sid').eq('orcamento_id', orcId).gte('created_at', inicio).single();
     confere('registro: enviado, final 567, sid', l1, { status: 'enviado', tipo: 'orcamento_auto', telefone_final: '567', twilio_sid: 'SMteste1' });
 
@@ -108,7 +110,7 @@ async function main() {
     // russo
     await db.from('profiles').update({ idioma: 'ru' }).eq('id', alvo.cliente_id);
     r = await auto();
-    confere('cliente RU -> texto russo com link curto', enviados.at(-1)?.body.startsWith('BipFix: новая смета') && enviados.at(-1)?.body.endsWith(`/r/${alvo.numero}`), true);
+    confere('cliente RU -> texto russo com link curto', enviados.at(-1)?.body.startsWith('BipFix: новая смета') && /\/s\/[2-9A-HJ-NP-Za-hjkmnp-z]{10}$/.test(enviados.at(-1)?.body || ''), true);
     await db.from('profiles').update({ idioma: 'et' }).eq('id', alvo.cliente_id); await limparRegistro();
 
     // telefones fora da Estonia: nunca saem
