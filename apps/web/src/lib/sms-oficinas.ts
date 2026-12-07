@@ -1,7 +1,7 @@
 import { supabaseAdmin } from './supabase-admin';
 import { SMS_LINK_BASE, sendSmsTexto, smsModoPasta } from './notifications';
 import { perfilDeContaTeste } from './conta-teste-envio';
-import { linkOficinaSms } from './link-acesso';
+import { baseLinkSms, linkOficinaSms } from './link-acesso';
 
 // SMS do admin as oficinas avisadas de um pedido (dono 20/11: "avisei e ninguem abriu" era feito
 // a mao pelo celular). Bloco "Oficinas avisadas" do detalhe do pedido no admin
@@ -33,6 +33,8 @@ export const idiomaSmsOficina = (idioma: string | null | undefined): IdiomaSms =
   return v.startsWith('et') ? 'et' : v.startsWith('ru') ? 'ru' : 'en';
 };
 export const linkSmsOficina = (numero: number | string, idioma: IdiomaSms) => `${SMS_LINK_BASE}/r/${numero}?o=${idioma}`;
+/** link da pre-visualizacao no admin: mesmo formato/tamanho do enviado, sem gerar chave (revisao Fable M-6) */
+export const linkSmsOficinaPrevia = () => `${baseLinkSms()}/s/••••••••••`;
 /** texto do SMS; link = o link com chave (linkOficinaSms); sem ele, o link de antes (pede login) */
 export const textoSmsOficina = (numero: number | string, idioma: IdiomaSms, link?: string) => TXT[idioma].replace('{link}', link || linkSmsOficina(numero, idioma));
 

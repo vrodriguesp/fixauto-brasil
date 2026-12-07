@@ -5,7 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { ehUuid } from '@/lib/validacao';
 import { umDeCadaVez } from '@/lib/triagem-pedido';
 import { smsModoPasta } from '@/lib/notifications';
-import { enviarSmsOficinas, oficinasAvisadasSms, textoSmsOficina, SMS_OFICINA_JANELA_H } from '@/lib/sms-oficinas';
+import { enviarSmsOficinas, oficinasAvisadasSms, textoSmsOficina, linkSmsOficinaPrevia, SMS_OFICINA_JANELA_H } from '@/lib/sms-oficinas';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +23,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     numero: r.pedido.numero, status: r.pedido.status, janelaHoras: SMS_OFICINA_JANELA_H,
     configurado: !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) || smsModoPasta(),
     // previa do texto exato que sai (idioma da oficina, link neutro)
-    oficinas: r.oficinas.map((o) => ({ ...o, texto: textoSmsOficina(r.pedido.numero ?? '', o.idioma) })),
+    oficinas: r.oficinas.map((o) => ({ ...o, texto: textoSmsOficina(r.pedido.numero ?? '', o.idioma, linkSmsOficinaPrevia()) })),
   });
 }
 

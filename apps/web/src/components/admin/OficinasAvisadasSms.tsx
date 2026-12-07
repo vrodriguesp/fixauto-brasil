@@ -93,6 +93,7 @@ export default function OficinasAvisadasSms({ solicitacaoId, numero }: { solicit
               </li>
             ))}
           </ul>
+          <p className="text-xs text-slate-400 mb-3" data-testid="sms-nota-chave">O link real leva uma chave própria de cada oficina, válida 3 dias e de uso único: com um toque ela entra na conta. Não copie o texto para enviar à mão.</p>
           <div className="flex flex-wrap gap-2">
             <button onClick={enviar} disabled={enviando || !confirmar.alvo.length} data-testid="sms-confirmar-enviar" className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg">
               {enviando ? 'Enviando...' : `Confirmar e enviar ${confirmar.alvo.length}`}
