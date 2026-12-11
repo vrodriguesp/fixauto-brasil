@@ -755,7 +755,8 @@ ${d.observacoes}` : d.observacoes));
         </div>
       )}
       <p className="text-gray-600 mb-6">
-        {solicitacao.veiculo?.fipe_marca} {solicitacao.veiculo?.fipe_modelo} - {rotuloTipoPedido(tc, solicitacao.tipo, solicitacao.descricao)}
+        {solicitacao.veiculo?.fipe_marca} {solicitacao.veiculo?.fipe_modelo}{/* matricula quando o motorista escreveu (proposta 5, 11/12): a oficina orca sem perguntar no chat */}
+        {solicitacao.veiculo?.placa ? <span className="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-sm font-mono" data-testid="orcamento-placa">{solicitacao.veiculo.placa}</span> : null} - {rotuloTipoPedido(tc, solicitacao.tipo, solicitacao.descricao)}
       </p>
       {!isRevision && (
         <p role="note" data-testid="passos-orcamento" className="mb-3 rounded-lg border border-primary-200 bg-primary-50 p-3 text-sm text-primary-900">

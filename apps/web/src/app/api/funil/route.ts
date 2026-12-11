@@ -31,6 +31,9 @@ const ETAPAS_PEDIDO = [
   // 25/11 (link do anuncio com ?servico=): chegou com o tipo ja escolhido (uma vez por pedido). 'servico'
   // continua sendo so o toque num cartao; quem chega pre-selecionado e depois troca conta os dois.
   'servico_prefill',
+  // 11/12 (dono, proposta 5 de Conversao_agendamento_2026-12-10): saiu do passo do carro com a matricula escrita
+  // (uma vez por pedido) - comparar com 'carro' para a % de pedidos com matricula
+  'carro_matricula',
 ];
 const FUNIS: Record<string, string[]> = {
   pedido_site: ETAPAS_PEDIDO,

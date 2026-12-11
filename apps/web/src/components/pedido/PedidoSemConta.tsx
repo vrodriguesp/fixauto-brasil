@@ -421,14 +421,17 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
   // (dono, parecer do Fable): basta marca + modelo; ano escrito tem de ser valido.
   const carroDados = !!(carro.marca && carro.modelo);
   const anoOk = anoDoCarroValido(carro.ano);
-  const carroOk = carroDados && placaValida(placa) && anoOk;
+  // matricula/placa (dono 11/12, proposta 5): opcional e NUNCA trava o pedido - escrita errada mostra o aviso
+  // ao lado do campo, mas o Edasi segue e ela nao vai no pedido (o servidor recusaria; item 53)
+  const placaOk = placaValida(placa);
+  const carroOk = carroDados && anoOk;
   const contatoOk = nome.trim().length > 0 && EMAIL_OK.test(email.trim()) && (!querSms || TELEFONE_OK(telefone)) && termos;
   const sugestao = sugestaoEmail(email);
   // o que falta em cada passo (aviso + campo que recebe o foco)
   // diz SO o que falta: "marca, modelo e ano" com marca e modelo ja escolhidos confundia (Clarity 12/11)
   // [aviso, campo, motivo] - o motivo vai ao funil (edasi_bloqueado_carro_marca/_modelo/_ano/_placa)
   const faltaCarro: [string, string, string] = !carro.marca ? [t('faltaMarca'), 'cbbe3-101', 'marca'] : !carro.modelo ? [t('faltaModelo'), 'cbbe3-102', 'modelo']
-    : !anoOk ? [te('ANO_INVALIDO'), 'cbbe3-103', 'ano'] : [te('PLACA_INVALIDA'), 'pedido-placa', 'placa'];
+    : [te('ANO_INVALIDO'), 'cbbe3-103', 'ano'];
   const faltaContato: [string, string] = !nome.trim() ? [t('faltaNome'), 'pedido-nome'] : !EMAIL_OK.test(email.trim()) ? [t('faltaEmail'), 'pedido-email']
     : querSms && !TELEFONE_OK(telefone) ? [t('faltaTelefone'), 'pedido-telefone'] : [t('faltaTermos'), 'pedido-termos'];
   // corrigiu: o aviso some. No carro, pelo motivo (16/11): antes dependia de carroOk, que nao muda ao
@@ -443,7 +446,7 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
   const faltasPasso = (): Record<string, string> => {
     const f: Record<string, string> = {};
     if (etapa === 'detalhe' || etapa === 'lista') { if (!servicoOk) f['pedido-descricao'] = faltaDetalhe; }
-    else if (etapa === 'carro') { if (!carro.marca) f['cbbe3-101'] = t('faltaMarca'); if (!carro.modelo) f['cbbe3-102'] = t('faltaModelo'); if (!anoOk) f['cbbe3-103'] = te('ANO_INVALIDO'); if (!placaValida(placa)) f['pedido-placa'] = te('PLACA_INVALIDA'); }
+    else if (etapa === 'carro') { if (!carro.marca) f['cbbe3-101'] = t('faltaMarca'); if (!carro.modelo) f['cbbe3-102'] = t('faltaModelo'); if (!anoOk) f['cbbe3-103'] = te('ANO_INVALIDO'); }
     else if (etapa === 'local') { if (endereco.trim().length <= 2) f['pedido-endereco'] = t('faltaEndereco'); }
     else if (etapa === 'contato') { if (!nome.trim()) f['pedido-nome'] = t('faltaNome'); if (!EMAIL_OK.test(email.trim())) f['pedido-email'] = t('faltaEmail'); if (querSms && !TELEFONE_OK(telefone)) f['pedido-telefone'] = t('faltaTelefone'); if (!termos) f['pedido-termos'] = t('faltaTermos'); }
     return f;
@@ -482,7 +485,7 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
       form.append('dados', JSON.stringify({
         origem: 'site', site, idioma: locale, nome: nome.trim(), email: email.trim(), querSms, telefone: querSms ? telefone.trim() : '', aceitouTermos: termos,
         tipo, descricao: descricaoFinal(), urgencia: URGENCIA_PADRAO, endereco, latitude: local.lat, longitude: local.lon, pais: local.pais,
-        veiculo: { tipo: carro.tipo, marca: carro.marca, modelo: carro.modelo, ano: carro.ano, codigo: carro.codigo || null, placa: placa.trim() || null },
+        veiculo: { tipo: carro.tipo, marca: carro.marca, modelo: carro.modelo, ano: carro.ano, codigo: carro.codigo || null, placa: placaOk ? placa.trim() || null : null },
       }));
       for (const f of fotos) form.append('fotos', f.file);
       const res = await fetch('/api/pedido-sem-conta', { method: 'POST', body: form }).catch(() => null);
@@ -756,13 +759,14 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
               {/* placa opcional: diz o que ela da a oficina (Fable 16/11) */}
               <div className="pedido-placa mt-4">
                 <label htmlFor="pedido-placa" className="block text-sm font-medium text-gray-700 mb-1">{t('placaRotulo')}</label>
-                <input id="pedido-placa" className={`input-field ${placaValida(placa) ? '' : 'border-red-500 focus:border-red-500 focus:ring-red-500'}`} maxLength={10} aria-invalid={!placaValida(placa)} aria-describedby="pedido-placa-ajuda" placeholder={exemploPlaca(locale)} value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} />
-                {!placaValida(placa) && <p role="alert" className="mt-1 text-sm text-red-700" data-testid="placa-invalida">{te('PLACA_INVALIDA')}</p>}
+                <input id="pedido-placa" className={`input-field ${placaOk ? '' : 'border-red-500 focus:border-red-500 focus:ring-red-500'}`} maxLength={10} aria-invalid={!placaOk} aria-describedby="pedido-placa-ajuda" placeholder={exemploPlaca(locale)} value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} />
+                {!placaOk && <p role="alert" className="mt-1 text-sm text-red-700" data-testid="placa-invalida">{te('PLACA_INVALIDA')}</p>}
               </div>
               {/* no celular esta linha fica sob a dupla ano + placa (grade em globals.css) */}
               <p id="pedido-placa-ajuda" className="pedido-ajuda pedido-placa-ajuda text-xs text-gray-500 mt-1">{t('placaAjuda')}</p>
             </div>
-            <Navegar voltar="fotos" ok={carroOk} avancar={() => setEtapa('local')} falta={faltaCarro[0]} campo={faltaCarro[1]} motivo={faltaCarro[2]} />
+            {/* funil: saiu do passo do carro COM matricula (uma vez por pedido) - % de pedidos com matricula (proposta 5) */}
+            <Navegar voltar="fotos" ok={carroOk} avancar={() => { if (placaOk && placa.trim()) contarUmaVez('carro_matricula'); setEtapa('local'); }} falta={faltaCarro[0]} campo={faltaCarro[1]} motivo={faltaCarro[2]} />
           </div>
         )}
 
