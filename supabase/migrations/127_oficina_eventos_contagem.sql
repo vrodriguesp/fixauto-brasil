@@ -44,3 +44,6 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
 $$;
 REVOKE ALL ON FUNCTION oficina_eventos_totais(uuid[], int) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION oficina_eventos_totais(uuid[], int) TO service_role;
+
+-- Fable 11/12: recarregar o cache do PostgREST para as funcoes novas aparecerem no rpc() (como 117/120/121/123/124)
+NOTIFY pgrst, 'reload schema';
