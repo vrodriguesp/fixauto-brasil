@@ -123,7 +123,7 @@ export default function AdminOficinasPage() {
           ))}
           {oficinas.length === 0 && <p className="text-center text-slate-500 py-8">Nenhuma oficina encontrada</p>}
         </div>
-        <div className="hidden md:block bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
+        <div className="hidden md:block bg-slate-800 rounded-xl border border-slate-700 overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-slate-700">
@@ -145,8 +145,8 @@ export default function AdminOficinasPage() {
                 <th className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider px-6 py-3">
                   Online
                 </th>
-                <th className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider px-6 py-3" title="Aberturas da página pública / toques em Ligar, últimos 30 dias">
-                  Visitas / Ligar 30d
+                <th className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider px-3 py-3" title="Aberturas da página pública / toques em Ligar, últimos 30 dias">
+                  30d vis./ligar
                 </th>
                 <th className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider px-6 py-3">
                   Ações
@@ -199,7 +199,7 @@ export default function AdminOficinasPage() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <Presenca vistoEm={presenca.oficinas[oficina.id]} />
                   </td>
-                  <td className="px-6 py-4 text-slate-300 text-sm tabular-nums whitespace-nowrap" data-testid="admin-visitas-30d">
+                  <td className="px-3 py-4 text-slate-300 text-sm tabular-nums whitespace-nowrap" data-testid="admin-visitas-30d" title="Aberturas da página pública / toques em Ligar, últimos 30 dias">
                     {eventos ? `${eventos[oficina.id]?.ver || 0} / ${somaLigar(eventos[oficina.id])}` : '–'}
                   </td>
                   <td className="px-6 py-4">
