@@ -4,6 +4,7 @@ import { dataHora, dataJanela } from './notif-agenda';
 import { janelaDoSlot, slotAindaVale } from './turnos';
 import { prazoDoOrcamento, type SlotLembrete, type TipoLembrete } from './lembretes-cliente-regras';
 import { TEXTOS_LEMBRETE } from './lembretes-cliente-textos';
+import { RESPOSTAS_RESOLVEU, type RespostaResolveu } from './resolveu-regras';
 
 // Corpo dos e-mails de lembrete ao motorista (115). Puro (sem banco): o cron (lib/lembrar-clientes.ts) e o
 // script que desenha os e-mails nos 6 idiomas (scripts/teste-lembretes-clientes.ts) usam o mesmo codigo.
@@ -46,6 +47,8 @@ export function montarEmailLembrete(p: {
   orcamentos: OrcEmail[]; checkin?: CheckinEmail | null; agora: number; link: string;
   /** link "parar lembretes"; sem ele (vespera do check-in, que a pausa nao cala) o rodape nao o mostra */
   linkPausa?: string | null;
+  /** so no "venceram": os 4 links da pergunta "Ja resolveu o carro?" (128; lib/resolveu-regras.ts linkResolveu) */
+  linksResolveu?: Record<RespostaResolveu, string> | null;
 }): { assunto: string; html: string } {
   const l = resolveEmailLocale(p.idioma);
   const t = TEXTOS_LEMBRETE[l];
@@ -95,6 +98,13 @@ export function montarEmailLembrete(p: {
       c.endereco ? linha(escapeHtml(fmt(t.endereco, { endereco: c.endereco })), 'margin:4px 0 0;color:#374151;') : ''], ' data-checkin="1"'));
   }
 
+  // "Ja resolveu o carro?" (128): 4 links de 1 toque dentro do e-mail "venceram" (nada de e-mail novo)
+  const resolveu = p.tipo === 'venceram' && p.linksResolveu ? `
+        <div style="margin:20px 0 0;padding:16px;border:1px solid #e5e7eb;border-radius:8px;" data-resolveu="1">
+          <p style="margin:0;font-weight:bold;color:#111827;">${escapeHtml(t.resolveuPergunta)}</p>
+          <p style="margin:4px 0 8px;font-size:13px;color:#6b7280;">${escapeHtml(t.resolveuNota)}</p>
+          ${RESPOSTAS_RESOLVEU.map((r) => `<a href="${p.linksResolveu![r]}" data-resposta="${r}" style="display:block;margin:6px 0 0;padding:10px 14px;border:1px solid #1e40af;border-radius:8px;color:#1e40af;text-decoration:none;">${escapeHtml(t.resolveuOpcoes[r])}</a>`).join('')}
+        </div>` : '';
   const ola = p.nome ? fmt(t.ola, { nome: escapeHtml(p.nome) }) : t.olaSemNome;
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;" data-lembrete="${p.tipo}">
@@ -105,6 +115,7 @@ export function montarEmailLembrete(p: {
         ${caixas.join('')}
         ${depois ? `<p style="margin:12px 0 0;color:#374151;">${escapeHtml(depois)}</p>` : ''}
         <p style="margin:20px 0 0;"><a href="${p.link}" data-botao="pedido" style="display:inline-block;background:#1e40af;color:white;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:bold;">${escapeHtml(botao)}</a></p>
+        ${resolveu}
         <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0 12px;">
         <p style="margin:0;font-size:12px;color:#6b7280;">${escapeHtml(fmt(t.rodape, v))}</p>
         ${p.linkPausa ? `<p style="margin:4px 0 0;font-size:12px;color:#6b7280;">${escapeHtml(t.pausa)} <a href="${p.linkPausa}" data-link="pausar" style="color:#4b5563;">${escapeHtml(t.pausaLink)}</a></p>` : ''}

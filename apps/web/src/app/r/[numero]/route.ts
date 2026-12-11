@@ -4,6 +4,7 @@ import { SITE_URL, urlNoIdioma } from '@/lib/site-url';
 import { TOKEN_ACESSO } from '@/lib/link-acesso';
 import { TOKEN_LEMBRETE, pausaPorToken } from '@/lib/lembrar-clientes';
 import { limitarPorIp } from '@/lib/rate-limit';
+import { ehResposta } from '@/lib/resolveu-regras';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -29,6 +30,10 @@ export async function GET(req: NextRequest, { params }: { params: { numero: stri
   const s = req.nextUrl.searchParams.get('s');
   if (s && TOKEN_LEMBRETE.test(s)) {
     const l = req.nextUrl.searchParams.get('l') || ((sol as any).cliente?.idioma ?? 'et');
+    // &q=<resposta>: "Ja resolveu o carro?" do e-mail "venceram" (128) -> pagina /resolveu, que grava a resposta
+    // tocada (token tambem no fragmento); resposta desconhecida cai na pagina de lembretes de sempre
+    const q = req.nextUrl.searchParams.get('q');
+    if (ehResposta(q)) return NextResponse.redirect(`${urlNoIdioma(l, '/resolveu')}#k=${s}&n=${numero}&q=${q}`, 302);
     return NextResponse.redirect(`${urlNoIdioma(l, '/lembretes')}#k=${s}&n=${numero}`, 302);
   }
   // ?o=<idioma>&k=<token>: link de acesso da oficina (089, lib/link-acesso.ts) -> pagina "ver pedido"

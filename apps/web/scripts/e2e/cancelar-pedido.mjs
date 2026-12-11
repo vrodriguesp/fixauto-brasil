@@ -4,6 +4,9 @@
 //    nos orcamentos, o pedido some da lista da oficina;
 //  - "Reabrir pedido" -> volta a em_orcamento com os orcamentos;
 //  - carro ja na oficina (check-in) -> a API recusa (409 CARRO_NA_OFICINA).
+//  - 11/12 (128): o motivo virou "Ja resolveu o carro?" (4 respostas, opcional): "fui a outra oficina" grava
+//    pedido_resolveu (origem cancelamento) e vira o motivo outra_oficina das oficinas; "so queria o preco" grava
+//    sem motivo; sem resposta cancela igual; o app ainda manda { motivo } e continua valendo.
 //   HOST_LAN=<ip-da-rede> node cancelar-pedido.mjs <.env.local>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +21,7 @@ if (!/localhost|127.0.0.1/.test(env.NEXT_PUBLIC_SUPABASE_URL || '')) throw new E
 const SITE = process.env.SITE || `http://${process.env.HOST_LAN || 'localhost'}:3100`;
 const RAIZ = 'C:/Users/vitor/Documents/Sites - Progetos/fixauto-brasil/Documentos/_teste_local';
 const OUT = `${RAIZ}/resultados/cancelar-pedido`; fs.mkdirSync(OUT, { recursive: true });
-const WEBMSG = `${RAIZ}/site/apps/web/messages`;
+const WEBMSG = process.env.WEBMSG || `${RAIZ}/site/apps/web/messages`;
 const msgWeb = (l) => {
   const base = JSON.parse(fs.readFileSync(`${WEBMSG}/${l}.json`, 'utf8'));
   for (const area of ['cliente', 'oficina', 'misc', 'auth']) Object.assign(base, JSON.parse(fs.readFileSync(`${WEBMSG}/${l}.${area}.json`, 'utf8')));
@@ -74,15 +77,18 @@ try {
     ok('1: botao "Cancelar pedido" no pedido', (await p.getByTestId('cancelar-pedido').count()) === 1);
     await p.getByTestId('cancelar-pedido').click(); await p.waitForTimeout(500);
     const dlg = await p.getByTestId('confirmar-cancelamento').innerText().catch(() => '');
-    ok('1: confirmacao na tela (sem confirm do navegador), com motivos', dlg.includes(T('clienteOrcamentoDetalhe.cancelamento.titulo')) && dlg.includes(T('clienteOrcamentoDetalhe.cancelamento.motivos.outra_oficina')), dlg);
+    ok('1: confirmacao na tela (sem confirm do navegador), com a pergunta "ja resolveu" e as 4 respostas', dlg.includes(T('clienteOrcamentoDetalhe.cancelamento.titulo')) && dlg.includes(T('resolveuCarro.perguntaOpcional'))
+      && ['oficina_bipfix', 'outra_oficina', 'ainda_nao', 'so_preco'].every((r) => dlg.includes(T(`resolveuCarro.respostas.${r}`))), dlg);
     await p.screenshot({ path: path.join(OUT, 'confirmar_390.png'), fullPage: true });
-    await p.getByTestId('motivo-outra_oficina').click();
+    await p.getByTestId('resolveu-outra_oficina').click();
     await p.getByTestId('confirmar-cancelar-pedido').click(); await p.waitForTimeout(3500);
     ok('1: aviso "pedido cancelado" com "Reabrir pedido"', (await p.getByTestId('pedido-cancelado').count()) === 1 && (await p.getByTestId('reabrir-pedido-cancelado').count()) === 1);
     ok('1: sem aceitar/recusar nos orcamentos do pedido cancelado', !(await p.innerText('main')).includes(T('clienteOrcamentoDetalhe.acceptAndSchedule')));
     await p.screenshot({ path: path.join(OUT, 'cancelado_390.png'), fullPage: true });
     const { data: s } = await admin.from('solicitacoes').select('status, motivo_cancelamento, cancelada_em').eq('id', P.sol.id).single();
     ok('1: banco: cancelada, com motivo e hora', s.status === 'cancelada' && s.motivo_cancelamento === 'outra_oficina' && !!s.cancelada_em, JSON.stringify(s));
+    const { data: pr } = await admin.from('pedido_resolveu').select('resposta, origem').eq('solicitacao_id', P.sol.id).maybeSingle();
+    ok('1: resposta "ja resolveu" gravada (128)', pr?.resposta === 'outra_oficina' && pr?.origem === 'cancelamento', JSON.stringify(pr));
     const { data: ns } = await admin.from('notificacoes').select('profile_id, titulo, mensagem, dados').eq('tipo', 'pedido_cancelado').eq('dados->>solicitacao_id', P.sol.id);
     const tx = ns?.[0]?.dados?.textos || {};
     ok('1: as 2 oficinas avisadas', new Set((ns || []).map((n) => n.profile_id)).size === 2, JSON.stringify((ns || []).map((n) => n.titulo)));
@@ -125,6 +131,23 @@ try {
     const rr = await post(`/api/solicitacoes/${R.sol.id}/reabrir`, R.cli, {});
     const { data: s3 } = await admin.from('solicitacoes').select('status').eq('id', R.sol.id).single();
     ok('3: reabrir depois de agendado: volta a receber orcamentos', rr.s === 200 && ['em_orcamento', 'aberta'].includes(s3.status), JSON.stringify([rr, s3]));
+    // 128: resposta pela API (o site manda { resolveu }); "so queria o preco" nao vira motivo das oficinas
+    const S = await novoPedido(4);
+    const rs = await post(`/api/solicitacoes/${S.sol.id}/cancelar`, S.cli, { resolveu: 'so_preco' });
+    const { data: s4 } = await admin.from('solicitacoes').select('status, motivo_cancelamento').eq('id', S.sol.id).single();
+    const { data: pr4 } = await admin.from('pedido_resolveu').select('resposta, origem').eq('solicitacao_id', S.sol.id).maybeSingle();
+    ok('3: { resolveu: so_preco } -> cancela, sem motivo as oficinas, resposta gravada', rs.s === 200 && s4.status === 'cancelada' && s4.motivo_cancelamento === null && pr4?.resposta === 'so_preco' && pr4?.origem === 'cancelamento', JSON.stringify([rs, s4, pr4]));
+    const { data: n4 } = await admin.from('notificacoes').select('mensagem').eq('tipo', 'pedido_cancelado').eq('dados->>solicitacao_id', S.sol.id);
+    ok('3: aviso as oficinas sem a resposta', (n4 || []).length === 2 && !(n4 || []).some((n) => /preço|price|hinda|цену|prezzo/i.test(n.mensagem)), JSON.stringify(n4));
+    const U = await novoPedido(5);
+    const ru = await post(`/api/solicitacoes/${U.sol.id}/cancelar`, U.cli, {});
+    const { data: s5 } = await admin.from('solicitacoes').select('status').eq('id', U.sol.id).single();
+    const { count: c5 } = await admin.from('pedido_resolveu').select('solicitacao_id', { count: 'exact', head: true }).eq('solicitacao_id', U.sol.id);
+    ok('3: sem resposta -> cancela igual e nada gravado', ru.s === 200 && s5.status === 'cancelada' && c5 === 0, JSON.stringify([ru, s5, c5]));
+    const V = await novoPedido(6);
+    const rv = await post(`/api/solicitacoes/${V.sol.id}/cancelar`, V.cli, { resolveu: 'resolvido_inventado' });
+    const { count: c6 } = await admin.from('pedido_resolveu').select('solicitacao_id', { count: 'exact', head: true }).eq('solicitacao_id', V.sol.id);
+    ok('3: resposta desconhecida -> ignorada, cancela igual', rv.s === 200 && c6 === 0, JSON.stringify([rv, c6]));
   }
 } catch (e) {
   falhas++; console.log('FALHA excecao', (e.stack || e.message).split('\n').slice(0, 4).join(' | '));

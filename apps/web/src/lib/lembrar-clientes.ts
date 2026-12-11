@@ -15,6 +15,7 @@ import {
   type OrcLembrete, type RegistroLembrete, type TipoLembrete,
 } from './lembretes-cliente-regras';
 import { montarEmailLembrete, textoSmsLembrete, type OrcEmail } from './lembretes-cliente-email';
+import { RESPOSTAS_RESOLVEU, linkResolveu } from './resolveu-regras';
 
 // Lembretes ao MOTORISTA (migracao 115; regras em lib/lembretes-cliente-regras.ts). Chamado de hora em hora
 // pela tarefa limpar-pendentes. Tudo por pedido: no maximo 1 e-mail por tipo, juntando os orcamentos
@@ -172,6 +173,10 @@ async function processarPedido(id: string, ctx: Contexto) {
   const { assunto, html } = montarEmailLembrete({
     tipo, idioma, nome: cli!.nome || null, numero: s.numero, orcamentos: lista, agora,
     link: await linkPedido(s.numero, s.cliente_id, id, `l=${idioma}`), linkPausa: linkPausa(s.numero, res.token, idioma),
+    // "venceram": pergunta "Ja resolveu o carro?" (128) com o mesmo token do e-mail (o do "parar lembretes")
+    linksResolveu: tipo === 'venceram'
+      ? Object.fromEntries(RESPOSTAS_RESOLVEU.map((r) => [r, linkResolveu(site(), s.numero, res.token, idioma, r)])) as Record<(typeof RESPOSTAS_RESOLVEU)[number], string>
+      : null,
   });
   const ok = await enviarEmail({ para: cli!.email as string, assunto, html, cabecalhos: cabecalhosPausa(s.numero, res.token, idioma) }).catch(() => false);
   await fechar(res.id, ok, agora, ok ? undefined : 'email_recusado');

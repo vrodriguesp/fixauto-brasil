@@ -1,4 +1,5 @@
 import type { EmailLocale } from './email-i18n';
+import type { RespostaResolveu } from './resolveu-regras';
 
 // Textos dos lembretes ao MOTORISTA (115; lib/lembrar-clientes.ts), nos 6 idiomas do site.
 // Regras do dono: curtos, so factos do proprio pedido; nunca "sem cadastro", "verificado",
@@ -15,6 +16,8 @@ export type TextosLembrete = {
   acoes: string; botao1: string; botaoN: string; botaoPedido: string;
   rodape: string; pausa: string; pausaLink: string;
   smsVencem: string;
+  /** "Ja resolveu o carro?" no e-mail "venceram" (128) */
+  resolveuPergunta: string; resolveuNota: string; resolveuOpcoes: Record<RespostaResolveu, string>;
 };
 
 export const TEXTOS_LEMBRETE: Record<EmailLocale, TextosLembrete> = {
@@ -41,6 +44,8 @@ export const TEXTOS_LEMBRETE: Record<EmailLocale, TextosLembrete> = {
     rodape: 'See meeldetuletus on sinu BipFixi päringu {numero} kohta.',
     pausa: 'Ei soovi selle päringu kohta rohkem meeldetuletusi?', pausaLink: 'Peata meeldetuletused',
     smsVencem: 'BipFix: päringu {numero} hinnapakkumine aegub peagi. Vaata: {link}',
+    resolveuPergunta: 'Kas auto on juba korras?', resolveuNota: 'Vasta ühe klikiga (soovi korral) - see aitab meil teenust paremaks teha:',
+    resolveuOpcoes: { oficina_bipfix: 'Broneerisin aja BipFixi töökojas', outra_oficina: 'Läksin teise töökotta', ainda_nao: 'Veel mitte', so_preco: 'Tahtsin ainult hinda teada' },
   },
   ru: {
     ola: 'Здравствуйте, {nome}!', olaSemNome: 'Здравствуйте!',
@@ -65,6 +70,8 @@ export const TEXTOS_LEMBRETE: Record<EmailLocale, TextosLembrete> = {
     rodape: 'Это напоминание о вашей заявке {numero} в BipFix.',
     pausa: 'Не хотите больше напоминаний по этой заявке?', pausaLink: 'Остановить напоминания',
     smsVencem: 'BipFix: срок сметы по заявке {numero} скоро истекает: {link}',
+    resolveuPergunta: 'Машина уже в порядке?', resolveuNota: 'Ответьте одним нажатием (необязательно) - это поможет нам улучшить сервис:',
+    resolveuOpcoes: { oficina_bipfix: 'Записался в автосервис из BipFix', outra_oficina: 'Поехал в другой автосервис', ainda_nao: 'Ещё нет', so_preco: 'Хотел только узнать цену' },
   },
   en: {
     ola: 'Hi {nome},', olaSemNome: 'Hi,',
@@ -89,6 +96,8 @@ export const TEXTOS_LEMBRETE: Record<EmailLocale, TextosLembrete> = {
     rodape: 'This is a reminder about your request {numero} on BipFix.',
     pausa: 'Don’t want more reminders for this request?', pausaLink: 'Stop reminders',
     smsVencem: 'BipFix: the quote for request {numero} expires soon. View: {link}',
+    resolveuPergunta: 'Is your car sorted?', resolveuNota: 'Answer with one tap (optional) - it helps us improve the service:',
+    resolveuOpcoes: { oficina_bipfix: 'I booked with a BipFix repair shop', outra_oficina: 'I went to another repair shop', ainda_nao: 'Not yet', so_preco: 'I only wanted to know the price' },
   },
   it: {
     ola: 'Ciao {nome},', olaSemNome: 'Ciao,',
@@ -113,6 +122,8 @@ export const TEXTOS_LEMBRETE: Record<EmailLocale, TextosLembrete> = {
     rodape: 'Questo promemoria riguarda la tua richiesta {numero} su BipFix.',
     pausa: 'Non vuoi altri promemoria per questa richiesta?', pausaLink: 'Ferma i promemoria',
     smsVencem: 'BipFix: il preventivo della richiesta {numero} scade presto. Vedi: {link}',
+    resolveuPergunta: 'Hai già sistemato l’auto?', resolveuNota: 'Rispondi con un tocco (facoltativo) - ci aiuta a migliorare il servizio:',
+    resolveuOpcoes: { oficina_bipfix: 'Ho prenotato con un’officina di BipFix', outra_oficina: 'Sono andato in un’altra officina', ainda_nao: 'Non ancora', so_preco: 'Volevo solo sapere il prezzo' },
   },
   pt: {
     ola: 'Olá, {nome}!', olaSemNome: 'Olá!',
@@ -137,6 +148,8 @@ export const TEXTOS_LEMBRETE: Record<EmailLocale, TextosLembrete> = {
     rodape: 'Este lembrete é sobre o seu pedido {numero} na BipFix.',
     pausa: 'Não quer mais lembretes deste pedido?', pausaLink: 'Parar lembretes',
     smsVencem: 'BipFix: o orçamento do pedido {numero} está perto de vencer. Veja: {link}',
+    resolveuPergunta: 'Já resolveu o carro?', resolveuNota: 'Responda com um toque (opcional) - isso nos ajuda a melhorar o serviço:',
+    resolveuOpcoes: { oficina_bipfix: 'Marquei com uma oficina do BipFix', outra_oficina: 'Fui a outra oficina', ainda_nao: 'Ainda não', so_preco: 'Só queria saber o preço' },
   },
   'pt-PT': {
     ola: 'Olá, {nome}!', olaSemNome: 'Olá!',
@@ -161,5 +174,7 @@ export const TEXTOS_LEMBRETE: Record<EmailLocale, TextosLembrete> = {
     rodape: 'Este lembrete é sobre o seu pedido {numero} na BipFix.',
     pausa: 'Não quer mais lembretes deste pedido?', pausaLink: 'Parar lembretes',
     smsVencem: 'BipFix: o orçamento do pedido {numero} está perto de expirar. Veja: {link}',
+    resolveuPergunta: 'Já resolveu o carro?', resolveuNota: 'Responda com um toque (opcional) - ajuda-nos a melhorar o serviço:',
+    resolveuOpcoes: { oficina_bipfix: 'Marquei com uma oficina do BipFix', outra_oficina: 'Fui a outra oficina', ainda_nao: 'Ainda não', so_preco: 'Só queria saber o preço' },
   },
 };

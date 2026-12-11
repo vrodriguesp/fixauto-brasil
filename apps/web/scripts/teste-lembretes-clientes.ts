@@ -15,6 +15,7 @@ import { montarEmailLembrete, textoSmsLembrete, type OrcEmail } from '../src/lib
 import { TEXTOS_LEMBRETE } from '../src/lib/lembretes-cliente-textos';
 import { partesSms } from '../src/lib/sms-regras';
 import { aplicarIdentidade } from '../src/lib/email-marca';
+import { RESPOSTAS_RESOLVEU, linkResolveu, type RespostaResolveu } from '../src/lib/resolveu-regras';
 
 let falhas = 0, oks = 0;
 function confere(nome: string, obtido: unknown, esperado: unknown) {
@@ -126,7 +127,9 @@ confere('resolvidos: enviado/pulado/enviando contam; falhou < 3 nao', Array.from
 // ---------- textos ----------
 const PROIBIDO = /sem cadastro|sem conta|no account|without (an )?account|ilma konto|ilma registreerimata|без регистрац|без аккаунт|senza account|senza registrazione|verific|kontrollitud|провер|várias|varios|several|multiple|mitu |несколько|diversi|molti preventivi| \d+ ?(h|horas|hours|tundi|часа?|ore)\b/i;
 for (const [l, t] of Object.entries(TEXTOS_LEMBRETE)) {
-  const ruim = Object.entries(t).filter(([, v]) => PROIBIDO.test(v)).map(([k]) => k);
+  // (128) resolveuOpcoes e um objeto com as 4 respostas: confere cada uma
+  const planos = Object.entries(t).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : Object.entries(v).map(([k2, v2]) => [`${k}.${k2}`, v2])));
+  const ruim = planos.filter(([, v]) => PROIBIDO.test(v)).map(([k]) => k);
   confere(`textos ${l}: sem "sem cadastro"/"verificado"/"varias ofertas"/prazo em horas`, ruim, []);
   const sms = textoSmsLembrete(l, 100123, 'https://bipfix.com/r/100123');
   confere(`sms ${l}: ${partesSms(sms)} parte(s) - "${sms}"`, partesSms(sms) <= (['ru', 'pt', 'pt-PT'].includes(l) ? 2 : 1), true); // ç, á e cirilico nao sao GSM-7 (70 por parte)
@@ -144,7 +147,9 @@ for (const l of Object.keys(TEXTOS_LEMBRETE)) {
   const casos = {
     nao_decidiu: montarEmailLembrete({ ...comum, tipo: 'nao_decidiu', orcamentos: [of1, of2] }),
     vencem: montarEmailLembrete({ ...comum, tipo: 'vencem', orcamentos: [of1, of2] }),
-    venceram: montarEmailLembrete({ ...comum, tipo: 'venceram', orcamentos: [of1, of2] }),
+    // 128: "Ja resolveu o carro?" so no venceram, com o token do proprio e-mail
+    venceram: montarEmailLembrete({ ...comum, tipo: 'venceram', orcamentos: [of1, of2],
+      linksResolveu: Object.fromEntries(RESPOSTAS_RESOLVEU.map((r) => [r, linkResolveu('https://bipfix.com', 100123, 'EXEMPLO', l, r)])) as Record<RespostaResolveu, string> }),
     checkin: montarEmailLembrete({ ...comum, linkPausa: null, tipo: 'checkin', orcamentos: [], checkin: { oficina: of1.oficina, inicio: '2026-12-08T07:00:00Z', fim: '2026-12-08T09:00:00Z', pais: 'EE', endereco: 'Tartu mnt 50, Tallinn' } }),
   };
   for (const [tipo, e] of Object.entries(casos)) {
@@ -154,6 +159,8 @@ for (const l of Object.keys(TEXTOS_LEMBRETE)) {
     confere(`e-mail ${tipo} ${l}: sem chave crua nem data invalida`, restos, []);
     if (tipo === 'checkin') confere(`e-mail ${tipo} ${l}: botao do pedido, SEM link de pausa (aviso da marcacao)`, html.includes('data-botao="pedido"') && !html.includes('data-link="pausar"'), true);
     else confere(`e-mail ${tipo} ${l}: botao do pedido + link de pausa`, html.includes('data-botao="pedido"') && html.includes('data-link="pausar"') && html.includes('/r/100123?s='), true);
+    confere(`e-mail ${tipo} ${l}: pergunta "ja resolveu" ${tipo === 'venceram' ? 'com as 4 respostas' : 'ausente'}`, (html.match(/data-resposta="/g) || []).length, tipo === 'venceram' ? 4 : 0);
+    if (tipo === 'venceram') confere(`e-mail venceram ${l}: links das respostas = /r/<n>?s=<token>&l=&q=`, RESPOSTAS_RESOLVEU.every((r) => html.includes(`href="https://bipfix.com/r/100123?s=EXEMPLO&amp;l=${encodeURIComponent(l)}&amp;q=${r}"`) || html.includes(`href="https://bipfix.com/r/100123?s=EXEMPLO&l=${encodeURIComponent(l)}&q=${r}"`)), true);
     if (tipo !== 'checkin') confere(`e-mail ${tipo} ${l}: os 2 orcamentos no mesmo e-mail`, (html.match(/data-orcamento="1"/g) || []).length, 2);
   }
 }

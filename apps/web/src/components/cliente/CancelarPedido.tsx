@@ -3,23 +3,26 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { textoErroApi } from '@/lib/erro-api';
-
-const MOTIVOS = ['resolvido', 'outra_oficina', 'desisti', 'outro'] as const;
+import { RESPOSTAS_RESOLVEU, type RespostaResolveu } from '@/lib/resolveu-regras';
 
 // O cliente cancela o proprio pedido (dono 09/11, item 52): confirmacao na propria tela (nao o
-// confirm do navegador) com motivo opcional. As oficinas com orcamento sao avisadas pelo servidor.
+// confirm do navegador). 11/12 (dono, migracao 128): o motivo opcional virou a pergunta de 1 toque
+// "Ja resolveu o carro?" (4 respostas, a mesma do e-mail "venceram"); 7 de 11 cancelamentos ficavam
+// sem motivo. Continua opcional: cancelar sem responder funciona como antes. As oficinas com orcamento
+// sao avisadas pelo servidor (o motivo que elas leem sai da resposta: lib/resolveu-regras.ts).
 export function CancelarPedido({ solicitacaoId, aoCancelar }: { solicitacaoId: string; aoCancelar: () => void }) {
   const t = useTranslations('clienteOrcamentoDetalhe.cancelamento');
+  const tr = useTranslations('resolveuCarro');
   const tErr = useTranslations('erros');
   const [aberto, setAberto] = useState(false);
-  const [motivo, setMotivo] = useState<string | null>(null);
+  const [resposta, setResposta] = useState<RespostaResolveu | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
 
   const cancelar = async () => {
     setEnviando(true); setErro('');
     const r = await fetch(`/api/solicitacoes/${solicitacaoId}/cancelar`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ motivo }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resolveu: resposta }),
     }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     setEnviando(false);
@@ -40,12 +43,12 @@ export function CancelarPedido({ solicitacaoId, aoCancelar }: { solicitacaoId: s
     <div role="alertdialog" aria-labelledby="cancelar-pedido-titulo" className="w-full rounded-lg border border-red-300 bg-white p-4 shadow-sm" data-testid="confirmar-cancelamento">
       <p id="cancelar-pedido-titulo" className="font-semibold text-gray-900">{t('titulo')}</p>
       <p className="mt-1 text-sm text-gray-700">{t('texto')}</p>
-      <p className="mt-3 text-sm font-medium text-gray-700">{t('motivoOpcional')}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {MOTIVOS.map((m) => (
-          <button key={m} type="button" onClick={() => setMotivo(motivo === m ? null : m)} aria-pressed={motivo === m} data-testid={`motivo-${m}`}
-            className={`min-h-[40px] rounded-full border px-3 py-1.5 text-sm ${motivo === m ? 'border-red-500 bg-red-50 text-red-800 font-medium' : 'border-gray-300 text-gray-700'}`}>
-            {t(`motivos.${m}`)}
+      <p id="cancelar-resolveu" className="mt-3 text-sm font-medium text-gray-700">{tr('perguntaOpcional')}</p>
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="cancelar-resolveu">
+        {RESPOSTAS_RESOLVEU.map((m) => (
+          <button key={m} type="button" onClick={() => setResposta(resposta === m ? null : m)} aria-pressed={resposta === m} data-testid={`resolveu-${m}`}
+            className={`min-h-[40px] rounded-full border px-3 py-1.5 text-sm ${resposta === m ? 'border-red-500 bg-red-50 text-red-800 font-medium' : 'border-gray-300 text-gray-700'}`}>
+            {tr(`respostas.${m}`)}
           </button>
         ))}
       </div>

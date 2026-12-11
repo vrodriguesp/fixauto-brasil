@@ -138,6 +138,11 @@ export const PATHNAMES = {
     pt: '/lembretes', 'pt-PT': '/lembretes', en: '/reminders',
     et: '/meeldetuletused', it: '/promemoria', ru: '/napominaniya',
   },
+  // pagina da pergunta "Ja resolveu o carro?" do e-mail "venceram" (/r/<numero>?s=...&q=...; 128)
+  '/resolveu': {
+    pt: '/resposta', 'pt-PT': '/resposta', en: '/answer',
+    et: '/vastus', it: '/risposta', ru: '/otvet',
+  },
 } as const;
 
 export const routing = defineRouting({

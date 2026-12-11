@@ -73,6 +73,8 @@ async function PrivacidadeLgpd({ locale }: { locale: string }) {
             <li>{t.rich('list2_10', { strong })}</li>
             {/* 115: lembretes do pedido ao motorista (parar com 1 clique; vespera do check-in faz parte da marcacao) */}
             <li>{t.rich('list2_11', { strong })}</li>
+            {/* 128: resposta opcional a "Ja resolveu o carro?" (e-mail "venceram" e cancelamento) */}
+            <li>{t.rich('list2_12', { strong })}</li>
           </ul>
         </section>
 

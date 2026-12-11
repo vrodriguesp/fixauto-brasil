@@ -185,7 +185,7 @@
     "metaDescription": "How BipFix processes the personal data of drivers, repair shops and parts stores in the European Union, in accordance with the GDPR.",
     "pageTitle": "Privacy Policy",
     "lastUpdatedLabel": "Last updated:",
-    "updatedDate": "November 23, 2026",
+    "updatedDate": "December 11, 2026",
     "secoes": [
       {
         "titulo": "1. Who is responsible for your data",
@@ -328,7 +328,8 @@
         "titulo": "3.14 Reminders about your request",
         "subsecao": true,
         "itens": [
-          "While your request is open, we send a few e-mail reminders about it and the quotes you received (for example, when a quote is about to expire) and, if you chose to receive SMS, at most one SMS. Each e-mail has a link to stop these reminders with one click. The notice on the day before you take your car in is part of the booking and is still sent. <strong>Legal basis:</strong> performance of a contract (Art. 6(1)(b))."
+          "While your request is open, we send a few e-mail reminders about it and the quotes you received (for example, when a quote is about to expire) and, if you chose to receive SMS, at most one SMS. Each e-mail has a link to stop these reminders with one click. The notice on the day before you take your car in is part of the booking and is still sent. <strong>Legal basis:</strong> performance of a contract (Art. 6(1)(b)).",
+          "<strong>“Is your car sorted?”:</strong> in the e-mail sent when your quotes have expired and when you cancel a request, you can answer this question with one tap, if you wish. We store only the answer and when it was given, linked to the request, to improve the service. <strong>Legal basis:</strong> our legitimate interest in improving the service (Art. 6(1)(f))."
         ]
       },
       {
@@ -1678,6 +1679,25 @@
     "pausado": "Done: we won’t send more reminders for this request.",
     "ligado": "Reminders for this request are on again.",
     "retomar": "Turn reminders back on",
+    "verPedido": "View the request",
+    "inicio": "Go to BipFix",
+    "invalido": "This link no longer works. You can open your request here:",
+    "erro": "Could not save. Please try again."
+  },
+  "resolveuCarro": {
+    "titulo": "Request {numero}",
+    "pergunta": "Is your car sorted?",
+    "perguntaOpcional": "Is your car sorted? (optional)",
+    "respostas": {
+      "oficina_bipfix": "I booked with a BipFix repair shop",
+      "outra_oficina": "I went to another repair shop",
+      "ainda_nao": "Not yet",
+      "so_preco": "I only wanted to know the price"
+    },
+    "explica": "Answering is optional and helps us improve the service.",
+    "obrigado": "Thank you! We saved your answer.",
+    "mudar": "Wrong answer? Tap another one.",
+    "gravando": "Saving...",
     "verPedido": "View the request",
     "inicio": "Go to BipFix",
     "invalido": "This link no longer works. You can open your request here:",

@@ -7,6 +7,8 @@ import { avisarCancelamentoPeloCliente } from '@/lib/email-cancelamento-cliente'
 import { emTodasAsLinguas } from '@/lib/notif-textos';
 import { dentroDoLimite } from '@/lib/rate-limit';
 import { cancelarPedidosDatasPendentes } from '@/lib/pedido-datas';
+import { ehResposta, motivoDoCancelamento } from '@/lib/resolveu-regras';
+import { gravarResolveu } from '@/lib/resolveu';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +23,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!userId) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
   if (!ehUuid(params.id)) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
   const b = await req.json().catch(() => ({}));
-  const motivo = typeof b?.motivo === 'string' && b.motivo.trim() ? b.motivo.trim().slice(0, 200) : null;
+  // 11/12 (128): o site manda a resposta a "Ja resolveu o carro?" (opcional); o motivo das oficinas sai dela.
+  // O app (e versoes antigas do site) ainda mandam { motivo }: continua valendo como antes.
+  const resolveu = ehResposta(b?.resolveu) ? b.resolveu : null;
+  const motivo = typeof b?.motivo === 'string' && b.motivo.trim() ? b.motivo.trim().slice(0, 200) : motivoDoCancelamento(resolveu);
 
   const { data: sol } = await supabaseAdmin.from('solicitacoes')
     .select('id, numero, status, cliente_id, cliente:profiles!solicitacoes_cliente_id_fkey(idioma)')
@@ -51,6 +56,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     .update({ status: 'cancelada', cancelada_em: new Date().toISOString(), motivo_cancelamento: motivo })
     .eq('id', sol.id).in('status', ['aberta', 'em_orcamento', 'aceita']).select('id');
   if (!mudou?.length) return NextResponse.json({ error: 'Pedido não pode ser cancelado', codigo: 'PEDIDO_NAO_CANCELAVEL' }, { status: 409 });
+  // resposta gravada so depois do cancelamento valer; falha (ex.: 128 ainda nao aplicada) nao atrapalha o cancelamento
+  if (resolveu) await gravarResolveu(sol.id, resolveu, 'cancelamento').catch(() => false);
 
   for (const a of ags || []) {
     if (a.status !== 'agendado') continue;

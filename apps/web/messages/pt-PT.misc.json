@@ -185,7 +185,7 @@
     "metaDescription": "Como a BipFix trata os dados pessoais de condutores, oficinas e lojas de peças na União Europeia, em conformidade com o RGPD.",
     "pageTitle": "Política de Privacidade",
     "lastUpdatedLabel": "Última atualização:",
-    "updatedDate": "23 de novembro de 2026",
+    "updatedDate": "11 de dezembro de 2026",
     "secoes": [
       {
         "titulo": "1. Quem é responsável pelos seus dados",
@@ -328,7 +328,8 @@
         "titulo": "3.14 Lembretes sobre o seu pedido",
         "subsecao": true,
         "itens": [
-          "Enquanto o seu pedido estiver aberto, enviamos alguns lembretes por e-mail sobre ele e os orçamentos recebidos (por exemplo, quando um orçamento está perto de expirar) e, se escolheu receber SMS, no máximo um SMS. Cada e-mail tem um link para parar estes lembretes com um clique. O aviso na véspera do dia de levar o carro faz parte da marcação e continua a ser enviado. <strong>Fundamento jurídico:</strong> execução de um contrato (art. 6.º, n.º 1, alínea b))."
+          "Enquanto o seu pedido estiver aberto, enviamos alguns lembretes por e-mail sobre ele e os orçamentos recebidos (por exemplo, quando um orçamento está perto de expirar) e, se escolheu receber SMS, no máximo um SMS. Cada e-mail tem um link para parar estes lembretes com um clique. O aviso na véspera do dia de levar o carro faz parte da marcação e continua a ser enviado. <strong>Fundamento jurídico:</strong> execução de um contrato (art. 6.º, n.º 1, alínea b)).",
+          "<strong>«Já resolveu o carro?»:</strong> no e-mail que enviamos quando os orçamentos expiraram e quando cancela um pedido, pode responder a esta pergunta com um toque, se quiser. Guardamos só a resposta e quando foi dada, ligadas ao pedido, para melhorar o serviço. <strong>Fundamento jurídico:</strong> o nosso interesse legítimo em melhorar o serviço (art. 6.º, n.º 1, alínea f))."
         ]
       },
       {
@@ -1678,6 +1679,25 @@
     "pausado": "Pronto: não vamos enviar mais lembretes deste pedido.",
     "ligado": "Os lembretes deste pedido estão ligados de novo.",
     "retomar": "Voltar a receber lembretes",
+    "verPedido": "Ver o pedido",
+    "inicio": "Ir para a BipFix",
+    "invalido": "Este link já não funciona. Pode abrir o seu pedido por aqui:",
+    "erro": "Não foi possível guardar. Tente de novo."
+  },
+  "resolveuCarro": {
+    "titulo": "Pedido {numero}",
+    "pergunta": "Já resolveu o carro?",
+    "perguntaOpcional": "Já resolveu o carro? (opcional)",
+    "respostas": {
+      "oficina_bipfix": "Marquei com uma oficina do BipFix",
+      "outra_oficina": "Fui a outra oficina",
+      "ainda_nao": "Ainda não",
+      "so_preco": "Só queria saber o preço"
+    },
+    "explica": "Responder é opcional e ajuda-nos a melhorar o serviço.",
+    "obrigado": "Obrigado! Guardámos a sua resposta.",
+    "mudar": "Enganou-se? Toque noutra resposta.",
+    "gravando": "A guardar...",
     "verPedido": "Ver o pedido",
     "inicio": "Ir para a BipFix",
     "invalido": "Este link já não funciona. Pode abrir o seu pedido por aqui:",

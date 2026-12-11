@@ -185,7 +185,7 @@
     "metaDescription": "Kuidas BipFix töötleb Euroopa Liidus autojuhtide, autotöökodade ja varuosade müüjate isikuandmeid kooskõlas isikuandmete kaitse üldmäärusega (GDPR).",
     "pageTitle": "Privaatsuspoliitika",
     "lastUpdatedLabel": "Viimati uuendatud:",
-    "updatedDate": "23. november 2026",
+    "updatedDate": "11. detsember 2026",
     "secoes": [
       {
         "titulo": "1. Kes vastutab sinu andmete eest",
@@ -328,7 +328,8 @@
         "titulo": "3.14 Meeldetuletused sinu päringu kohta",
         "subsecao": true,
         "itens": [
-          "Kuni sinu päring on avatud, saadame selle ja saadud hinnapakkumiste kohta mõne meeldetuletuse e-postiga (näiteks kui hinnapakkumine hakkab aeguma) ja, kui valisid SMS-teated, kõige rohkem ühe SMS-i. Igas e-kirjas on link, millega saad need meeldetuletused ühe klikiga peatada. Teade auto toomise eelmisel päeval on osa broneeringust ja seda saadame ikka. <strong>Õiguslik alus:</strong> lepingu täitmine (art 6 lg 1 p b)."
+          "Kuni sinu päring on avatud, saadame selle ja saadud hinnapakkumiste kohta mõne meeldetuletuse e-postiga (näiteks kui hinnapakkumine hakkab aeguma) ja, kui valisid SMS-teated, kõige rohkem ühe SMS-i. Igas e-kirjas on link, millega saad need meeldetuletused ühe klikiga peatada. Teade auto toomise eelmisel päeval on osa broneeringust ja seda saadame ikka. <strong>Õiguslik alus:</strong> lepingu täitmine (art 6 lg 1 p b).",
+          "<strong>„Kas auto on juba korras?“:</strong> e-kirjas, mille saadame, kui hinnapakkumised on aegunud, ja päringu tühistamisel saad soovi korral sellele küsimusele ühe klikiga vastata. Salvestame ainult vastuse ja selle aja koos päringuga, et teenust paremaks teha. <strong>Õiguslik alus:</strong> meie õigustatud huvi teenust parandada (art 6 lg 1 p f)."
         ]
       },
       {
@@ -1678,6 +1679,25 @@
     "pausado": "Valmis: me ei saada selle päringu kohta rohkem meeldetuletusi.",
     "ligado": "Selle päringu meeldetuletused on jälle sees.",
     "retomar": "Lülita meeldetuletused uuesti sisse",
+    "verPedido": "Vaata päringut",
+    "inicio": "Mine BipFixi",
+    "invalido": "See link enam ei tööta. Oma päringu saad avada siit:",
+    "erro": "Salvestamine ei õnnestunud. Proovi uuesti."
+  },
+  "resolveuCarro": {
+    "titulo": "Päring {numero}",
+    "pergunta": "Kas auto on juba korras?",
+    "perguntaOpcional": "Kas auto on juba korras? (soovi korral)",
+    "respostas": {
+      "oficina_bipfix": "Broneerisin aja BipFixi töökojas",
+      "outra_oficina": "Läksin teise töökotta",
+      "ainda_nao": "Veel mitte",
+      "so_preco": "Tahtsin ainult hinda teada"
+    },
+    "explica": "Vastamine on vabatahtlik ja aitab meil teenust paremaks teha.",
+    "obrigado": "Aitäh! Sinu vastus on salvestatud.",
+    "mudar": "Vale vastus? Vali teine.",
+    "gravando": "Salvestan...",
     "verPedido": "Vaata päringut",
     "inicio": "Mine BipFixi",
     "invalido": "See link enam ei tööta. Oma päringu saad avada siit:",

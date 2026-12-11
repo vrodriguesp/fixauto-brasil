@@ -185,7 +185,7 @@
     "metaDescription": "Come BipFix tratta i dati personali di automobilisti, officine e rivenditori di ricambi nell'Unione europea, in conformità al GDPR.",
     "pageTitle": "Informativa sulla privacy",
     "lastUpdatedLabel": "Ultimo aggiornamento:",
-    "updatedDate": "23 novembre 2026",
+    "updatedDate": "11 dicembre 2026",
     "secoes": [
       {
         "titulo": "1. Chi è responsabile dei tuoi dati",
@@ -328,7 +328,8 @@
         "titulo": "3.14 Promemoria sulla tua richiesta",
         "subsecao": true,
         "itens": [
-          "Finché la tua richiesta è aperta, inviamo alcuni promemoria via e-mail su di essa e sui preventivi ricevuti (per esempio, quando un preventivo sta per scadere) e, se hai scelto di ricevere SMS, al massimo un SMS. Ogni e-mail contiene un link per fermare questi promemoria con un clic. L’avviso il giorno prima di portare l’auto fa parte della prenotazione e viene comunque inviato. <strong>Base giuridica:</strong> esecuzione di un contratto (art. 6, par. 1, lett. b)."
+          "Finché la tua richiesta è aperta, inviamo alcuni promemoria via e-mail su di essa e sui preventivi ricevuti (per esempio, quando un preventivo sta per scadere) e, se hai scelto di ricevere SMS, al massimo un SMS. Ogni e-mail contiene un link per fermare questi promemoria con un clic. L’avviso il giorno prima di portare l’auto fa parte della prenotazione e viene comunque inviato. <strong>Base giuridica:</strong> esecuzione di un contratto (art. 6, par. 1, lett. b).",
+          "<strong>«Hai già sistemato l’auto?»:</strong> nell’e-mail che inviamo quando i preventivi sono scaduti e quando annulli una richiesta, puoi rispondere a questa domanda con un tocco, se vuoi. Conserviamo solo la risposta e quando è stata data, collegate alla richiesta, per migliorare il servizio. <strong>Base giuridica:</strong> il nostro legittimo interesse a migliorare il servizio (art. 6, par. 1, lett. f)."
         ]
       },
       {
@@ -1678,6 +1679,25 @@
     "pausado": "Fatto: non invieremo altri promemoria per questa richiesta.",
     "ligado": "I promemoria di questa richiesta sono di nuovo attivi.",
     "retomar": "Riattiva i promemoria",
+    "verPedido": "Vedi la richiesta",
+    "inicio": "Vai a BipFix",
+    "invalido": "Questo link non funziona più. Puoi aprire la tua richiesta da qui:",
+    "erro": "Non è stato possibile salvare. Riprova."
+  },
+  "resolveuCarro": {
+    "titulo": "Richiesta {numero}",
+    "pergunta": "Hai già sistemato l’auto?",
+    "perguntaOpcional": "Hai già sistemato l’auto? (facoltativo)",
+    "respostas": {
+      "oficina_bipfix": "Ho prenotato con un’officina di BipFix",
+      "outra_oficina": "Sono andato in un’altra officina",
+      "ainda_nao": "Non ancora",
+      "so_preco": "Volevo solo sapere il prezzo"
+    },
+    "explica": "Rispondere è facoltativo e ci aiuta a migliorare il servizio.",
+    "obrigado": "Grazie! Abbiamo salvato la tua risposta.",
+    "mudar": "Risposta sbagliata? Toccane un’altra.",
+    "gravando": "Salvataggio...",
     "verPedido": "Vedi la richiesta",
     "inicio": "Vai a BipFix",
     "invalido": "Questo link non funziona più. Puoi aprire la tua richiesta da qui:",

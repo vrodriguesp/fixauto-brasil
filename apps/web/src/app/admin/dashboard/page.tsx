@@ -3,6 +3,32 @@
 import { useEffect, useState } from 'react';
 import type { PlataformaMetricas } from '@fixauto/shared';
 
+// "Ja resolveu o carro?" (128): respostas do e-mail "venceram" e do cancelamento, desde o inicio
+const ROTULO_RESOLVEU: Record<string, string> = {
+  oficina_bipfix: 'marcou com oficina do BipFix', outra_oficina: 'foi a outra oficina', ainda_nao: 'ainda não', so_preco: 'só queria saber o preço',
+};
+type Resolveu = { total: number; porResposta: Record<string, number>; porOrigem: Record<string, number> };
+
+function LinhaResolveu() {
+  const [r, setR] = useState<Resolveu | null>(null);
+  const [falhou, setFalhou] = useState(false);
+  useEffect(() => {
+    fetch('/api/admin/resolveu').then((x) => (x.ok ? x.json() : Promise.reject())).then(setR, () => setFalhou(true));
+  }, []);
+  if (falhou) return null;
+  return (
+    <div className="mt-6 rounded-xl border border-slate-700 bg-slate-800/50 p-4 text-sm text-slate-300" data-testid="admin-resolveu">
+      <span className="font-medium text-white">Já resolveu o carro?</span>{' '}
+      {!r ? '…' : r.total === 0 ? 'nenhuma resposta ainda' : (
+        <>
+          {Object.entries(ROTULO_RESOLVEU).map(([k, rot]) => `${rot}: ${r.porResposta[k] || 0}`).join(' · ')}
+          <span className="text-slate-400"> ({r.total} pedidos; {r.porOrigem.email || 0} pelo e-mail, {r.porOrigem.cancelamento || 0} no cancelamento)</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 function formatMoedaMap(porMoeda: Record<string, number> | undefined): string {
   const entries = Object.entries(porMoeda || {});
   if (entries.length === 0) {
@@ -119,6 +145,7 @@ export default function AdminDashboardPage() {
           </div>
         ))}
       </div>
+      <LinhaResolveu />
     </div>
   );
 }
