@@ -33,6 +33,7 @@ import RecusarOrcamento from '@/components/cliente/RecusarOrcamento';
 import PreferenciaHorario from '@/components/cliente/PreferenciaHorario';
 import { TelefoneDepoisDoAceite, CompartilharTelefone } from '@/components/cliente/TelefoneOficina';
 import { orcamentoVencido } from '@/lib/orcamento-validade';
+import { contarEventoOficina, type EventoOficina } from '@/lib/oficina-eventos';
 
 function formatExecTime(hours: number | null, t: (key: string, values?: Record<string, string | number | Date>) => string): string {
   if (!hours) return '-';
@@ -56,6 +57,20 @@ const semDatasFuturas = (orc: any) => !(orc.disponibilidade || []).some((s: any)
 // janela do horario oferecido ("09:00–11:00"; 30 min = so a hora; linha antiga = 08:00–12:00 / 13:00–17:00)
 // janela num span sem quebra (QA D13)
 const janelaTxt = (s: any) => <span className="whitespace-nowrap">{formatarJanela(janelaDoSlot(s))}</span>;
+
+// contador anonimo por oficina (dono 11/12; migracao 127): o que o motorista tocou no cartao do
+// orcamento. Um ouvinte so no cartao (fase de captura): o elemento marcado com data-evento, ou os botoes
+// que abrem "outra data" / "recusar" (componentes proprios). Nunca impede o clique.
+const EVENTO_POR_TESTID: Record<string, EventoOficina> = {
+  'abrir-pedir-datas': 'orc_outra_data', 'recusar-pedir-data': 'orc_outra_data', 'abrir-recusar': 'orc_recusar',
+};
+function contarToqueOrcamento(alvo: EventTarget, oficinaId: string | null | undefined) {
+  if (!(alvo instanceof Element)) return;
+  const marcado = alvo.closest('[data-evento]')?.getAttribute('data-evento') as EventoOficina | null | undefined;
+  const botao = alvo.closest(Object.keys(EVENTO_POR_TESTID).map((k) => `[data-testid="${k}"]`).join(','))?.getAttribute('data-testid');
+  const evento = marcado || (botao ? EVENTO_POR_TESTID[botao] : undefined);
+  if (evento) contarEventoOficina(oficinaId, evento);
+}
 
 // horario que o cliente escolheu no aceite (antes mostrava sempre o primeiro oferecido)
 const slotEscolhido = (orc: any) => orc.disponibilidade.find((d: any) => d.id === orc.disponibilidade_escolhida_id) ?? orc.disponibilidade[0];
@@ -466,6 +481,7 @@ export default function OrcamentoDetalhePage() {
             <div
               key={orc.id}
               id={`orc-${orc.id}`}
+              onClickCapture={(e) => contarToqueOrcamento(e.target, orc.oficina?.id ?? orc.oficina_id)}
               className={`card border-2 scroll-mt-24 transition-all ${
                 orc.status === 'aceito' ? 'border-emerald-500 bg-emerald-50/40' :
                 orc.status === 'recusado' || orc.status === 'expirado' ? 'border-transparent opacity-60' :
@@ -490,7 +506,7 @@ export default function OrcamentoDetalhePage() {
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-semibold text-gray-900 break-words">
-                      <Link href={rota('/oficinas/[id]', { id: orc.oficina?.id })} className="hover:text-primary-600 hover:underline">
+                      <Link href={rota('/oficinas/[id]', { id: orc.oficina?.id })} data-evento="orc_ver_oficina" className="hover:text-primary-600 hover:underline">
                         {orc.oficina?.nome_fantasia}
                       </Link>
                     </h3>
@@ -503,13 +519,13 @@ export default function OrcamentoDetalhePage() {
                       <p className="text-xs text-gray-600 mt-1">🛡️ {(orc as any).garantia_dias > 0 ? tg('noOrcamento', { dias: (orc as any).garantia_dias }) : tg('sem')}</p>
                     )}
                     {orc.oficina?.id && (
-                      <Link href={rota('/oficinas/[id]', { id: orc.oficina.id })} className="block text-xs font-medium text-primary-700 hover:underline py-1">
+                      <Link href={rota('/oficinas/[id]', { id: orc.oficina.id })} data-evento="orc_ver_oficina" className="block text-xs font-medium text-primary-700 hover:underline py-1">
                         {t('verOficina')} ›
                       </Link>
                     )}
                     {/* orcamento escolhido: a conversa ja esta no quadro do agendamento abaixo (nao repetir) */}
                     {orc.oficina?.id && orc.status !== 'aceito' && (
-                      <Link href={`/cliente/mensagens/${solicitacao.id}?oficina=${orc.oficina.id}`}
+                      <Link href={`/cliente/mensagens/${solicitacao.id}?oficina=${orc.oficina.id}`} data-evento="orc_mensagem"
                         className="inline-flex items-center gap-1 text-xs font-medium text-primary-700 hover:underline py-1">
                         {t('messageToWorkshop')}
                       </Link>
@@ -822,6 +838,7 @@ export default function OrcamentoDetalhePage() {
                   <div className="flex w-full flex-col gap-2 sm:max-w-sm sm:ml-auto" data-testid="acoes-orcamento">
                     <button
                       onClick={() => handleStartScheduling(orc.id)}
+                      data-evento="orc_aceitar"
                       className="btn-success min-h-[48px] w-full text-base flex items-center justify-center gap-2"
                       data-testid="aceitar-agendar"
                     >

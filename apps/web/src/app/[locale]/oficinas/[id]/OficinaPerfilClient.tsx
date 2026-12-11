@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Link } from '@/i18n/navigation';
+import { Link, rota } from '@/i18n/navigation';
+import { useAuth } from '@/lib/auth-context';
+import { contarEventoOficina, type EventoOficina } from '@/lib/oficina-eventos';
 import StarRating from '@/components/ui/StarRating';
 import { formatDate, INTL_LOCALE } from '@/lib/utils';
 import { TIPOS_SERVICO } from '@fixauto/shared';
@@ -56,6 +58,23 @@ export default function OficinaPerfilClient({ dados }: { dados: PerfilOficina })
   // descricao na lingua da pagina (traducao guardada) com "ver original"
   const descr = descricaoParaLocale(oficina.descricao, oficina.descricao_traducoes, locale);
   const [verOriginal, setVerOriginal] = useState(false);
+
+  // contador anonimo da pagina (dono 11/12; migracao 127): aberturas e toques por oficina e dia.
+  // Nao conta a propria oficina (dono ou equipe logados), o admin e a oficina de teste
+  // (aparelho do admin: lib/oficina-eventos.ts; oficina de teste: tambem o servidor descarta).
+  const { oficina: minhaOficina, user, loading: carregandoLogin } = useAuth();
+  const naoContar = dados.teste || minhaOficina?.id === oficina.id || user?.tipo === 'admin';
+  const contar = (evento: EventoOficina) => { if (!naoContar) contarEventoOficina(oficina.id, evento); };
+  // 'ver' uma vez por abertura, depois de saber quem esta logado (so a memoria da pagina, nada gravado)
+  const contouVer = useRef<string | null>(null);
+  useEffect(() => {
+    if (carregandoLogin || contouVer.current === oficina.id) return;
+    contouVer.current = oficina.id;
+    if (!naoContar) contarEventoOficina(oficina.id, 'ver');
+  }, [carregandoLogin, oficina.id, naoContar]);
+  // "Pedir orcamento" leva ?oficina=<id> so como informacao de origem (fica no endereco); o pedido
+  // continua indo para todas as oficinas da zona - o /pedido nao le esse parametro
+  const linkPedido = rota('/pedido', undefined, { oficina: oficina.id });
 
   // barra fixa do CTA no celular: o botao redondo do chat e o aviso de cookies sobem pela altura MEDIDA da
   // barra (73 px: 48 do botao + 2x12 + borda; as regras genericas body.com-barra-inferior do globals.css
@@ -172,11 +191,11 @@ export default function OficinaPerfilClient({ dados }: { dados: PerfilOficina })
 
         {/* CTA principal: pedir orcamento (o pedido vai a esta e as outras oficinas da zona) + ligar */}
         <div className="mt-5 flex flex-col sm:flex-row gap-3 sm:items-center" data-testid="oficina-cta">
-          <Link href="/pedido" className="btn-primary text-center min-h-[48px] inline-flex items-center justify-center sm:px-8" data-testid="cta-pedir-orcamento">
+          <Link href={linkPedido} onClick={() => contar('pedir_topo')} className="btn-primary text-center min-h-[48px] inline-flex items-center justify-center sm:px-8" data-testid="cta-pedir-orcamento">
             {t('ctaPedirOrcamento')}
           </Link>
           {telefone && (
-            <a href={`tel:${telefone.href}`} className="btn-secondary text-center min-h-[48px] inline-flex items-center justify-center gap-2" data-testid="cta-ligar">
+            <a href={`tel:${telefone.href}`} onClick={() => contar('ligar_topo')} className="btn-secondary text-center min-h-[48px] inline-flex items-center justify-center gap-2" data-testid="cta-ligar">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
               {t('ligar')}
             </a>
@@ -193,7 +212,7 @@ export default function OficinaPerfilClient({ dados }: { dados: PerfilOficina })
           {descr.traduzida && (
             <p className="mt-2 text-xs text-gray-500" data-testid="oficina-descricao-aviso">
               {verOriginal ? '' : `${t('traduzidoAutomaticamente')} · `}
-              <button type="button" onClick={() => setVerOriginal((v) => !v)} className="underline hover:text-gray-700 min-h-[32px]" data-testid="oficina-descricao-toggle">
+              <button type="button" onClick={() => { if (!verOriginal) contar('descricao_original'); setVerOriginal((v) => !v); }} className="underline hover:text-gray-700 min-h-[32px]" data-testid="oficina-descricao-toggle">
                 {verOriginal ? t('verTraducao') : t('verOriginal')}
               </button>
             </p>
@@ -234,7 +253,7 @@ export default function OficinaPerfilClient({ dados }: { dados: PerfilOficina })
           <h2 className="font-semibold text-gray-900 mb-3">{t('photosTitle')}</h2>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
             {fotos.map((foto) => (
-              <a key={foto.id} href={foto.foto_url} target="_blank" rel="noopener noreferrer" className="aspect-square rounded-lg overflow-hidden block bg-gray-100">
+              <a key={foto.id} href={foto.foto_url} target="_blank" rel="noopener noreferrer" onClick={() => contar('foto')} className="aspect-square rounded-lg overflow-hidden block bg-gray-100">
                 <img src={foto.foto_url} alt={foto.tipo} loading="lazy" className="w-full h-full object-cover hover:opacity-90 transition-opacity" />
               </a>
             ))}
@@ -261,7 +280,7 @@ export default function OficinaPerfilClient({ dados }: { dados: PerfilOficina })
             allowFullScreen
             src={mapaSrc}
           />
-          <a href={mapaLink} target="_blank" rel="noopener noreferrer"
+          <a href={mapaLink} target="_blank" rel="noopener noreferrer" onClick={() => contar('mapa')}
             className="flex items-center justify-center text-sm text-primary-600 hover:underline min-h-[44px] bg-gray-50" data-testid="link-google-maps">
             {t('openInMapsLink')}
           </a>
@@ -275,7 +294,7 @@ export default function OficinaPerfilClient({ dados }: { dados: PerfilOficina })
           <div>
             <p className="text-sm text-gray-500 mb-1">{t('phoneLabel')}</p>
             {telefone ? (
-              <a href={`tel:${telefone.href}`} className="inline-flex items-center min-h-[44px] text-primary-600 font-medium text-lg hover:underline" data-testid="oficina-telefone">
+              <a href={`tel:${telefone.href}`} onClick={() => contar('ligar_contato')} className="inline-flex items-center min-h-[44px] text-primary-600 font-medium text-lg hover:underline" data-testid="oficina-telefone">
                 {telefone.visivel}
               </a>
             ) : (
@@ -354,11 +373,11 @@ export default function OficinaPerfilClient({ dados }: { dados: PerfilOficina })
       {/* Barra fixa no celular: o CTA sempre a mao (o cabecalho sai de vista ao rolar) */}
       <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur border-t border-gray-200 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" data-testid="cta-fixo">
         <div className="flex gap-3">
-          <Link href="/pedido" className="btn-primary flex-1 text-center min-h-[48px] inline-flex items-center justify-center">
+          <Link href={linkPedido} onClick={() => contar('pedir_barra')} className="btn-primary flex-1 text-center min-h-[48px] inline-flex items-center justify-center">
             {t('ctaPedirOrcamento')}
           </Link>
           {telefone && (
-            <a href={`tel:${telefone.href}`} aria-label={t('ligar')} className="btn-secondary min-h-[48px] min-w-[48px] inline-flex items-center justify-center px-4">
+            <a href={`tel:${telefone.href}`} aria-label={t('ligar')} onClick={() => contar('ligar_barra')} className="btn-secondary min-h-[48px] min-w-[48px] inline-flex items-center justify-center px-4">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
             </a>
           )}
