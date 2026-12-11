@@ -139,3 +139,5 @@ apontando a geral (aguarda resposta do dono); a regiao no russo continua "Harjum
   `site-pedido-sem-conta.mjs` **TUDO OK (154 ok)**.
 
 **Deploy:** sem migracao; build + restart. Conferir depois: um guia em ru no celular e a consulta do funil acima.
+
+**DEPLOY 11/12 19:10 Tallinn (17:10 UTC)** - OK do dono por e-mail 17:34 PC ("faca a correcao sugerida pelo fable... deploy aconselhado pelo fable"); revisao Fable APROVADO sem ajustes (Documentos/Analises/FABLE_REVISAO_seo_guias_emergencia_2026-12-11.md). Site vazio (so um painel de oficina aberto consultando o banco a cada 2 min, nenhuma navegacao em 20 min). Branch seo-guias-1112 @ 093ffb0e no servidor; sem migracao; build YjvSbpW2g_XI3EBbOmF4X + pm2 restart (deploy-hotfix.sh). Pos-deploy: titles et/ru/en das listas ok; /ee/ru/avtoservisy?cidade=tallinn = "Автосервисы: Таллинн" com canonical ?cidade=tallinn; perfil ru "CARVEX OÜ — автосервис, Таллинн" com addressLocality "Tallinn"; guia ru de pneus com o convite; prod-publico TUDO OK; prod-release-2111 TUDO OK; 0 5xx; PM2 sem erro novo. Pendente: primeiro toque real no convite (funil guia_site).
