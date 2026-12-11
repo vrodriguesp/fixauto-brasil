@@ -4,8 +4,9 @@
 // B) Guias et/ru/en em 390 e 1280: convite do assunto logo depois da 1a parte (antes do 2o titulo),
 //    destino certo (?servico=/?tema= ou /emergencia), sem transbordo, toque leva ao pedido e soma 1 no
 //    funil guia_site/cta_<chave>_<idioma>; etapa fora da lista nao conta; title/description do guia de pneus.
-// C) Lista de oficinas (titles et/ru/en) e cidade em russo ("Таллинн") na lista e num perfil; filtro e
-//    canonical da lista por cidade continuam com o valor salvo (?cidade=tallinn).
+// C) Lista de oficinas (titles et/ru/en) e cidade em russo ("Таллинн") na lista e num perfil; filtro da
+//    lista por cidade continua com o valor salvo (?cidade=tallinn); o canonical dela e a lista geral desde
+//    11/12 (lista Tallinn consolidada na geral, OK do dono - caminhoListaCidade em lib/seo-utils).
 //   SITE=http://localhost:3100 node seo-guias-emergencia-1112.mjs <.env.local>
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -214,11 +215,11 @@ try {
     ok('C: ru lista - nenhum "Tallinn" em letras latinas na pagina', !/Tallinn/.test(ru.texto), (ru.texto.match(/.{0,40}Tallinn.{0,40}/) || [''])[0]);
     ok('C: ru filtro - opcao "Таллинн" com valor tallinn', ru.opcoes.some(([v, t]) => v === 'tallinn' && /^Таллинн \(\d+\)$/.test(t)), JSON.stringify(ru.opcoes));
     ok('C: ru lista sem transbordo em 390', ru.larg <= ru.jan);
-    // lista por cidade: filtro pelo valor salvo, title com Таллинн, canonical inalterado
+    // lista por cidade: filtro pelo valor salvo, title com Таллинн, canonical = lista geral (11/12)
     await page.goto(`${SITE}/ee/ru/avtoservisy?cidade=tallinn`, { waitUntil: 'networkidle' });
     const can = await page.locator('link[rel="canonical"]').getAttribute('href');
     ok('C: ru ?cidade=tallinn - title "Автосервисы: Таллинн"', (await page.title()) === 'Автосервисы: Таллинн | BipFix', await page.title());
-    ok('C: ru ?cidade=tallinn - canonical continua ?cidade=tallinn', can === 'https://bipfix.com/ee/ru/avtoservisy?cidade=tallinn', can);
+    ok('C: ru ?cidade=tallinn - canonical = lista geral', can === 'https://bipfix.com/ee/ru/avtoservisy', can);
     ok('C: ru ?cidade=tallinn - filtro acha oficinas', (await page.locator('a[href*="/ee/ru/avtoservisy/"]').count()) > 0);
     // perfil de uma oficina de Tallinn: ru com Таллинн (title, description, texto), et com Tallinn
     const href = await page.locator('a[href*="/ee/ru/avtoservisy/"]').first().getAttribute('href');

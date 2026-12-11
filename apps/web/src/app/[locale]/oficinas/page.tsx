@@ -6,7 +6,7 @@ import { Link, rota } from '@/i18n/navigation';
 import { TIPOS_SERVICO } from '@fixauto/shared';
 import StarRating from '@/components/ui/StarRating';
 import StructuredData from '@/components/seo/StructuredData';
-import { cidadeNoIdioma, hreflangAlternates, slugCidade, imagemCompartilhamento } from '@/lib/seo-utils';
+import { caminhoListaCidade, cidadeNoIdioma, hreflangAlternates, slugCidade, imagemCompartilhamento } from '@/lib/seo-utils';
 import { MIN_HISTORICO_SELOS, cidadeRegiao, ordenarEspecialidades } from '@/lib/oficina-publica';
 import { OG_LOCALE, localePrefix as prefixoDoIdioma, type Locale } from '@/i18n/routing';
 import { perfisDeTeste } from '@/lib/oficinas-teste';
@@ -116,9 +116,10 @@ export async function generateMetadata({
   const description = cidade ? t('metaDescriptionCidade', { cidade: cidade.nome }) : t('metaDescription');
 
   // Pagina por cidade e a URL de cauda longa que vale indexar ("oficina em
-  // Tallinn"); o filtro de servico e so conveniencia, entao aponta o
-  // canonical pra versao sem ele.
-  const alternates = hreflangAlternates(locale, cidade ? `/oficinas?cidade=${cidade.slug}` : '/oficinas');
+  // Loo"); o filtro de servico e so conveniencia, entao aponta o canonical
+  // pra versao sem ele. Cidade consolidada na lista geral (Tallinn, ver
+  // caminhoListaCidade): canonical e hreflang da lista geral.
+  const alternates = hreflangAlternates(locale, caminhoListaCidade(cidade?.slug));
 
   // Listagem vazia e "thin content" pro Google - enquanto nao houver
   // oficinas ativas (ou o filtro nao achar nenhuma), fica fora do indice.

@@ -100,6 +100,25 @@ export function slugCidade(cidade: string): string {
     .replace(/^-|-$/g, '');
 }
 
+// Cidades cuja lista (/oficinas?cidade=<slug>) e consolidada na lista geral
+// (Fable 11/12, secao 3.2 e item 9; OK do dono 11/12): enquanto quase todas as
+// oficinas estao em Tallinn, "?cidade=tallinn" e quase a mesma pagina que a lista
+// geral (13 x 14 oficinas) e o Google nao indexa nenhuma das duas. A pagina continua
+// funcionando (filtro, title), mas o canonical e o hreflang apontam pra lista geral e
+// ela sai do sitemap. As outras cidades (ex.: Loo, decisao do dono 24/11) seguem com
+// canonical proprio. Rever quando outras cidades tiverem oficinas proprias.
+const CIDADES_NA_LISTA_GERAL = new Set(['tallinn']);
+
+/** Caminho canonico da lista de oficinas filtrada por `slug` de cidade (slugCidade). */
+export function caminhoListaCidade(slug: string | null | undefined): string {
+  return slug && !CIDADES_NA_LISTA_GERAL.has(slug) ? `/oficinas?cidade=${slug}` : '/oficinas';
+}
+
+/** A cidade tem pagina propria (canonical + sitemap) ou esta consolidada na lista geral? */
+export function cidadeTemListaPropria(slug: string): boolean {
+  return Boolean(slug) && !CIDADES_NA_LISTA_GERAL.has(slug);
+}
+
 /**
  * Gera Schema.org JSON-LD para AutoRepair / LocalBusiness
  */

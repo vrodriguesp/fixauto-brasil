@@ -141,3 +141,40 @@ apontando a geral (aguarda resposta do dono); a regiao no russo continua "Harjum
 **Deploy:** sem migracao; build + restart. Conferir depois: um guia em ru no celular e a consulta do funil acima.
 
 **DEPLOY 11/12 19:10 Tallinn (17:10 UTC)** - OK do dono por e-mail 17:34 PC ("faca a correcao sugerida pelo fable... deploy aconselhado pelo fable"); revisao Fable APROVADO sem ajustes (Documentos/Analises/FABLE_REVISAO_seo_guias_emergencia_2026-12-11.md). Site vazio (so um painel de oficina aberto consultando o banco a cada 2 min, nenhuma navegacao em 20 min). Branch seo-guias-1112 @ 093ffb0e no servidor; sem migracao; build YjvSbpW2g_XI3EBbOmF4X + pm2 restart (deploy-hotfix.sh). Pos-deploy: titles et/ru/en das listas ok; /ee/ru/avtoservisy?cidade=tallinn = "Автосервисы: Таллинн" com canonical ?cidade=tallinn; perfil ru "CARVEX OÜ — автосервис, Таллинн" com addressLocality "Tallinn"; guia ru de pneus com o convite; prod-publico TUDO OK; prod-release-2111 TUDO OK; 0 5xx; PM2 sem erro novo. Pendente: primeiro toque real no convite (funil guia_site).
+
+## Canonical da lista Tallinn (11/12)
+
+Base: `Documentos/Analises/FABLE_analise_site_SEO_2026-12-11.md` secao 3.2 e item 9 (OK do dono: "enquanto quase todas
+as oficinas estao em Tallinn, a lista de Tallinn aponta para a lista geral"). Branch `canonical-tallinn-1112` (a partir de
+`seo-guias-1112`). So o site; sem migracao.
+
+**O que mudou.** `?cidade=tallinn` (qualquer caixa: `Tallinn`, `TALLINN`) era quase a mesma pagina que a lista geral
+(13 x 14 oficinas) e o Google nao indexava nenhuma das duas. Agora:
+- canonical de `/ee/<idioma>/<lista>?cidade=tallinn` = lista geral do mesmo idioma (sem query); hreflang e `og:url` iguais
+  aos da lista geral (nunca hreflang para uma URL cujo canonical aponta para outra);
+- `?cidade=tallinn` saiu do sitemap; as outras cidades (Loo, decisao do dono 24/11) seguem com canonical, hreflang e
+  sitemap proprios;
+- a pagina continua funcionando: filtro, title ("Autoremonditöökojad: Tallinn", "Автосервисы: Таллинн"), `index, follow`.
+- Regra num lugar so: `CIDADES_NA_LISTA_GERAL = ['tallinn']` em `lib/seo-utils.ts` (`caminhoListaCidade`,
+  `cidadeTemListaPropria`), usada pela pagina e pelo sitemap. Rever quando outras cidades tiverem oficinas proprias.
+
+**Arquivos:** `apps/web/src/lib/seo-utils.ts`, `apps/web/src/app/[locale]/oficinas/page.tsx`, `apps/web/src/app/sitemap.ts`,
+`apps/web/scripts/e2e/seo-guias-emergencia-1112.mjs` (expectativa antiga "canonical continua ?cidade=tallinn" trocada por
+"canonical = lista geral"). `paginas-publicas.mjs` nao tinha expectativa de canonical de Tallinn: sem mudanca.
+
+**Links internos para `?cidade=tallinn`:** nenhum link explicito no codigo, nas mensagens ou nos guias. O unico caminho e o
+filtro (formulario GET com `select name="cidade"`) da propria lista - continua funcionando.
+
+**Testes (local, banco Docker + site do worktree em :3100 com `TRADUCAO_FAKE=1`)**
+- `npx tsc --noEmit` limpo; `next build` OK.
+- curl et/ru/en: lista geral com canonical inalterado; `?cidade=tallinn` e `?cidade=Tallinn` -> canonical e hreflang da
+  lista geral, title de cidade, `index, follow`; `?cidade=TALLINN&servico=funilaria` -> canonical lista geral, noindex
+  (filtro de servico, como antes); `?cidade=tartu` inalterado. Loo: o banco local nao tem oficina em Loo - uma oficina de
+  teste local foi posta em "Loo" so durante a checagem e voltou para "Tartu": `?cidade=loo` com title "...: Loo"/"Лоо",
+  canonical `?cidade=loo`, hreflang `?cidade=loo`, 3 URLs de Loo no sitemap.
+- Sitemap local: antes 103 `<loc>` (3 de `cidade=tallinn`, 18 ocorrencias contando hreflang); depois 100 `<loc>`, 0 de
+  `cidade=tallinn`; demais cidades (kuressaare, tartu, maardu) inalteradas.
+- `paginas-publicas.mjs` **391 ok, 0 falha**; `seo-guias-emergencia-1112.mjs` **189 ok, 0 falha**.
+
+**Deploy:** nao feito (aguarda OK). Sem migracao; build + restart. Conferir depois: canonical de
+`/ee/ru/avtoservisy?cidade=tallinn` = `/ee/ru/avtoservisy`, Loo inalterado, sitemap sem `cidade=tallinn`.

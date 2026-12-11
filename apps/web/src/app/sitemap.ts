@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { indexavel } from '@/lib/mercados';
 import { MetadataRoute } from 'next';
 import { routing } from '@/i18n/routing';
-import { hreflangAlternates, localizedUrl, slugCidade } from '@/lib/seo-utils';
+import { cidadeTemListaPropria, hreflangAlternates, localizedUrl, slugCidade } from '@/lib/seo-utils';
 import { alternatesDoGuia, caminhoDoGuia, todosOsGuias } from '@/lib/guias';
 import { perfisDeTeste } from '@/lib/oficinas-teste';
 import { fetchSemCache } from '@/lib/fetch-sem-cache';
@@ -94,7 +94,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // A lista muda quando entra uma oficina: data da mais recente (consulta ja
   // vem ordenada por created_at desc).
   const oficinaMaisRecente = oficinas?.[0]?.created_at ? new Date(oficinas[0].created_at) : MUDOU.paginas;
-  const cidadeSlugs = Array.from(new Set((oficinas || []).map((o) => slugCidade(o.cidade || '')).filter(Boolean)));
+  // Cidades consolidadas na lista geral (Tallinn) ficam de fora: o canonical delas e a lista geral.
+  const cidadeSlugs = Array.from(new Set((oficinas || []).map((o) => slugCidade(o.cidade || '')).filter(cidadeTemListaPropria)));
   const listagemPages: MetadataRoute.Sitemap =
     (oficinas || []).length > 0
       ? [
