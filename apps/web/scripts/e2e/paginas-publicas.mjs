@@ -31,6 +31,8 @@ const contas = []; const oficinas = [];
 const PREFIXO = { pt: '/br/pt', 'pt-PT': '/pt/pt', en: '/ee/en', et: '/ee/et', it: '/it/it', ru: '/ee/ru' };
 const SEG = { pt: 'oficinas', 'pt-PT': 'oficinas', en: 'repair-shops', et: 'tookojad', it: 'officine', ru: 'avtoservisy' };
 const REGIAO = { et: 'Harju maakond', en: 'Harju County', ru: 'Harjumaa', pt: 'Harjumaa', 'pt-PT': 'Harjumaa', it: 'Harjumaa' };
+// 11/12 (Fable item 9): cidade na lingua da pagina so no russo (lib/seo-utils cidadeNoIdioma)
+const CIDADE = (l) => (l === 'ru' ? 'Таллинн' : 'Tallinn');
 const h = (n) => new Date(Date.now() - n * 3600e3).toISOString();
 
 const conta = async (tipo, nome, idioma = 'et') => {
@@ -142,7 +144,7 @@ try {
       ok(`${n}: 200, sem erro de console, sem 4xx/5xx do site`, r.status === 200 && !r.erros.length && !r.ruins.length, `${r.status} ${r.erros.join(' | ')} ${r.ruins.join(' | ')}`);
       ok(`${n}: sem transbordo horizontal`, i.scrollW <= i.clientW, `${i.scrollW}/${i.clientW}`);
       ok(`${n}: logo carregado (nao a inicial)`, i.logo?.ok && !i.inicial, JSON.stringify(i.logo));
-      ok(`${n}: regiao na lingua da pagina "${REGIAO[l]}" (nem "Harju County" cru fora do en)`, i.texto.includes(`Tallinn, ${REGIAO[l]}`) && (l === 'en' || !i.texto.includes('Harju County')), i.texto.slice(0, 400));
+      ok(`${n}: regiao na lingua da pagina "${REGIAO[l]}" (nem "Harju County" cru fora do en)`, i.texto.includes(`${CIDADE(l)}, ${REGIAO[l]}`) && (l === 'en' || !i.texto.includes('Harju County')), i.texto.slice(0, 400));
       ok(`${n}: endereco "Akadeemia tee 45" sem virgula e complemento 1x`, i.endereco.includes('Akadeemia tee 45') && !i.endereco.includes('tee, 45') && (i.endereco.match(/AKADEEMIA KESKUS/g) || []).length === 1, i.endereco);
       ok(`${n}: telefone com +372 e tel: sem espacos`, i.telTexto === '+372 5457 2188' && i.telHref === 'tel:+37254572188', `${i.telTexto} ${i.telHref}`);
       ok(`${n}: horario com 7 dias, alinhados, 1 linha por dia, hoje marcado, sab/dom fechados`,

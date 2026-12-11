@@ -1152,7 +1152,7 @@
     "recordAudio": "Record audio"
   },
   "oficinasLista": {
-    "metaTitle": "Partner car repair shops",
+    "metaTitle": "Car repair shops in Tallinn: services and quotes",
     "metaTitleCidade": "Car repair shops in {cidade}",
     "metaDescription": "Find mechanic, body and paint shops: services, address and opening hours. Request a quote online and book through BipFix.",
     "metaDescriptionCidade": "Mechanic, body and paint shops in {cidade}: services, address and opening hours. Request a quote online on BipFix.",
@@ -1204,6 +1204,11 @@
         "texto": "Get quote requests from drivers in your area.",
         "botao": "Become a partner"
       }
+    },
+    "ctaMeio": {
+      "titulo": "Need a car repair?",
+      "texto": "Describe the problem and ask Tallinn repair shops for a price.",
+      "botao": "Ask for a price"
     },
     "leiaTambem": "Read also"
   },

@@ -69,3 +69,73 @@ ORDER BY o.nome_fantasia, c.evento;
   agora a caixa rola de lado.
 
 **DEPLOY 11/12 12:26 Tallinn (10:26 UTC)** - site vazio (ultimo humano 10:08 UTC); backup /root/schema-antes-127-20261211.sql; branch medir-oficinas-1112 @ 25196396 no servidor; migracao 127 ok (com NOTIFY); varredura prod 200 selects, so o falso positivo pedido-datas.ts; build ok + pm2 restart na hora. Pos-deploy: paginas 200, prod-publico TUDO OK, prod-release-2111 TUDO OK, 0 5xx, PM2 sem erro novo, rpc oficina_eventos_totais 200 (service) / 42501 (anon), admin ficha "Ultimos 30 dias" e coluna da lista ok. Pendente: toque real em Ligar pelo dono (celular sem admin).
+
+## Lote SEO + emergencia (11/12)
+
+Base: `Documentos/Analises/FABLE_analise_site_SEO_2026-12-11.md` (itens 2, 3 e 9 parcial) + bug do `/api/emergencia`.
+Branch `seo-guias-1112`. So o site; sem migracao (a contagem usa a `funil_contagem` da 073). Nada no app.
+
+**1. `/api/emergencia` dava 500 para login pendente.** Quem fez um pedido sem conta e ainda nao digitou o codigo tem
+conta so no auth (sem perfil). O acidente com o mesmo e-mail caia no `createUser` -> "already registered" -> 500 "Erro ao
+registrar o acidente". Agora `garantirContaCliente` reconhece o "ja existe" pelo codigo do GoTrue (`email_exists` /
+`user_already_exists`; o texto da mensagem so como reserva) e lanca `ContaSoNoAuth`; a rota da emergencia responde
+**409 `CONTA_EXISTENTE`**, igual a conta com perfil (a tela do site e o app ja mostram "Entre na sua conta"; o site guarda o
+rascunho do acidente).
+- Outro chamador: `avisarOutroMotorista` (`/api/emergencia/[id]/outro-veiculo`, e-mail do outro motorista). Com login
+  pendente ele tambem falhava (antes `Error`, agora `ContaSoNoAuth`, que e um `Error`): a rota ja engole o erro (`.catch` +
+  log), entao o comportamento nao muda - o outro motorista com login pendente fica sem o aviso por e-mail/WhatsApp e sem o
+  acesso ligado. Nao mexido (fora do pedido).
+- Atencao: a pessoa com login pendente nao tem senha nem perfil, entao "entrar" so funciona depois de confirmar o codigo do
+  pedido (o login por codigo procura o perfil). Antes era 500; agora a mensagem e a mesma da conta existente.
+
+**2. Convite do assunto logo depois da 1a parte de cada guia** (`guias/[slug]/page.tsx`, `components/guias/GuiaCtaMeio.tsx`,
+`lib/guia-cta.ts`, campo `ctaMeio` nos `content/guias/*.json`; textos genericos em `guias.ctaMeio` dos 6 `*.misc.json`).
+Leva ao pedido ja no tipo certo, como os anuncios: inspecao -> `/paring?servico=mecanica&tema=ulevaatus` (com a dica do
+tema), pneus -> `?servico=pneu`, seguro -> `?servico=colisao`, precos/comparar/escolher -> `/paring`, acidente -> `/emergencia`.
+O caixa de sempre no fim continua. Toque contado em `/api/funil` (funil `guia_site`, etapa `cta_<chave>_<idioma>`, lista
+fechada; robos e aparelho do admin nao contam). Relatorio:
+```sql
+SELECT dia, etapa, total FROM funil_contagem WHERE funil = 'guia_site' ORDER BY dia DESC, etapa;
+```
+Textos (sem "gratis", sem prazos, sem "varias propostas", sem selos):
+- Inspecao: et "Ülevaatus ei läinud läbi?" / "Kirjelda, mida ülevaatusel leiti, ja küsi hinda Tallinna töökodadelt." / "Küsi remondi hinda";
+  ru "Не прошли техосмотр?" / "Опишите, что нашли на техосмотре, и запросите цену у автосервисов Таллинна." / "Узнать цену ремонта";
+  en "Failed the inspection?" / "Describe what the inspection found and ask Tallinn repair shops for a price." / "Ask for a repair price".
+- Pneus: et "Vaja rehve vahetada?" / "Kirjelda, mida vaja on, ja küsi hinda Tallinna töökodadelt." / "Küsi rehvivahetuse hinda";
+  ru "Нужно поменять шины?" / "Опишите, что нужно, и запросите цену у автосервисов Таллинна." / "Узнать цену шиномонтажа";
+  en "Need your tyres changed?" / "Say what you need and ask Tallinn repair shops for a price." / "Ask for a tyre change price".
+- Acidente, seguro e precos: textos proprios (ver os JSON); comparar e escolher: o generico
+  (et "Vajad autole remonti?" / "Kirjelda muret ja küsi hinda Tallinna töökodadelt." / "Küsi hinnapakkumist";
+  ru "Нужен ремонт машины?" / "Опишите проблему и запросите цену у автосервисов Таллинна." / "Узнать цену";
+  en "Need a car repair?" / "Describe the problem and ask Tallinn repair shops for a price." / "Ask for a price"; pt/pt-PT/it sem "Tallinn").
+
+**3. Guia de pneus (so et):** `tituloSeo` "Talverehvide kohustus 2026/27: kuupäevad, erandid ja trahv" e description
+"Talverehvid on kohustuslikud 1.12.2026–1.03.2027. Kas lamellrehv sobib, mis saab kaskost vale rehviga ja millal tuleb
+naastrehvid alt võtta? Kuupäevad ühes tabelis." Conferido com o texto: datas 1.12.2026–1.3.2027 (resumo, 1a secao, FAQ),
+lamellrehv/3PMSF (secao 4 + FAQ M+S), kasko com rehv errado (secao 7 + FAQ), quando tirar os pregos (31.3 / ate 30.4 com
+tempo de inverno, secao 3), erandid (pregos 1.10–30.4, POR, O1, moto), trahv (secao 6), "kuupäevad ühes tabelis" = 1a secao
+(e uma lista por data, nao uma tabela HTML). Nada a ajustar. O h1 e a data "atualizado" (09/10) nao mudaram. A description
+tem ~170 caracteres: o Google pode cortar o fim ("Kuupäevad ühes tabelis.").
+
+**4. Lista de oficinas e Таллинн no russo:** title da lista (o layout poe " | BipFix"): et "Autoremonditöökojad Tallinnas:
+teenused ja hinnapakkumine", ru "Автосервисы в Таллинне: услуги, адреса и смета онлайн", en "Car repair shops in Tallinn:
+services and quotes" (h1 e description nao mudaram). `cidadeNoIdioma()` em `lib/seo-utils.ts` (ru: Tallinn->Таллинн, Tartu,
+Pärnu, Narva, Maardu, Saue, Loo, Keila, Viljandi, Rakvere, Haapsalu, Sillamäe, Kohtla-Järve; nominativo e preposicional) so
+para exibir: cartoes e filtro da lista, title/description/texto do perfil, title da lista por cidade ("Автосервисы:
+Таллинн"). URL, valor do filtro (`?cidade=tallinn`), canonical, sitemap, banco, link do Maps e dados estruturados
+(`addressLocality`) continuam com "Tallinn". **Nao feito:** paragrafo de 80-120 palavras no topo da lista; lista "Tallinn"
+apontando a geral (aguarda resposta do dono); a regiao no russo continua "Harjumaa" em letras latinas (fora do pedido).
+
+**Testes (local, banco Docker + site do worktree em :3100 com `TRADUCAO_FAKE=1`)**
+- `npx tsc --noEmit` limpo; `next build` OK; `checar-traducoes.mjs`: completas nos 6 idiomas.
+- `scripts/e2e/seo-guias-emergencia-1112.mjs` (novo): **189 ok, 0 falha** - emergencia (login pendente do pedido sem conta
+  -> 409 CONTA_EXISTENTE, sem acidente nem perfil gravado, pedido pendente intacto, tambem com e-mail em maiusculas; e-mail
+  novo -> 200 com conta criada; perfil existente -> 409); guias pneus/inspecao/acidente/comparar em et/ru/en, 390 e 1280
+  (convite entre o 1o e o 2o titulo, textos, destino, botao inteiro >= 44 px e branco, sem transbordo, sem erro de JS, toque
+  leva ao destino e soma +1 na etapa certa; headless e aparelho do admin nao contam; etapa fora da lista nao grava; title e
+  description do guia de pneus); titles da lista et/ru/en; ru: Таллинн nos cartoes, no filtro (valor tallinn), na lista por
+  cidade (canonical inalterado) e no perfil (title, description, texto), JSON-LD com "Tallinn"; perfil et com "Tallinn".
+- Regressao: `paginas-publicas.mjs` **391 ok** (expectativa da cidade no russo ajustada para "Таллинн, Harjumaa");
+  `site-pedido-sem-conta.mjs` **TUDO OK (154 ok)**.
+
+**Deploy:** sem migracao; build + restart. Conferir depois: um guia em ru no celular e a consulta do funil acima.

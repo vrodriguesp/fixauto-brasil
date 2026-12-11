@@ -1205,6 +1205,11 @@
         "botao": "Tornar-se parceiro"
       }
     },
+    "ctaMeio": {
+      "titulo": "Precisa de reparar o carro?",
+      "texto": "Descreva o problema e peça o preço às oficinas.",
+      "botao": "Pedir orçamento"
+    },
     "leiaTambem": "Leia também"
   },
   "tutorialHub": {

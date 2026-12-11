@@ -3,6 +3,10 @@
   "pais": "EE",
   "publicado": "2026-10-09",
   "atualizado": "2026-10-09",
+  "ctaMeio": {
+    "chave": "seguro",
+    "servico": "colisao"
+  },
   "versoes": {
     "et": {
       "slug": "kasko-ja-liikluskindlustus-remont-parast-avariid",
@@ -191,7 +195,12 @@
           "url": "https://www.riigiteataja.ee/akt/129062024012"
         }
       ],
-      "cta": "emergencia"
+      "cta": "emergencia",
+      "ctaMeio": {
+        "titulo": "Auto vajab pärast avariid remonti?",
+        "texto": "Lisa kahjustuste fotod ja küsi hinda Tallinna kere- ja värvitöökodadelt.",
+        "botao": "Küsi remondi hinda"
+      }
     },
     "ru": {
       "slug": "remont-posle-dtp-po-kasko-i-strahovke",
@@ -380,7 +389,12 @@
           "url": "https://www.riigiteataja.ee/akt/129062024012"
         }
       ],
-      "cta": "emergencia"
+      "cta": "emergencia",
+      "ctaMeio": {
+        "titulo": "Нужен ремонт после ДТП?",
+        "texto": "Добавьте фото повреждений и запросите цену у кузовных мастерских Таллинна.",
+        "botao": "Узнать цену ремонта"
+      }
     }
   }
 }

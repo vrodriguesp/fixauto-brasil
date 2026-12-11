@@ -5,7 +5,7 @@ import { getSessionUserId } from '@/lib/api-auth';
 import { limitarPorIp } from '@/lib/rate-limit';
 import { ErroValidacao, texto, email as validarEmail, numero, umDe, validarImagens, extensaoDe, placaCarro, anoCarro } from '@/lib/validacao';
 import { tokenAleatorio, hashToken } from '@/lib/segredos';
-import { garantirContaCliente } from '@/lib/conta-convite';
+import { garantirContaCliente, ContaSoNoAuth } from '@/lib/conta-convite';
 import { avisarOficinasDoAcidente } from '@/lib/emergencia-oficinas';
 import { notifNovaSolicitacaoColisao } from '@/lib/notif-i18n';
 import { avisarAdminSeSemOficinas } from '@/lib/concierge';
@@ -79,7 +79,15 @@ export async function POST(req: NextRequest) {
       const { data: jaExiste } = await supabaseAdmin.from('profiles').select('id')
         .ilike('email', email.replace(/[%_\\]/g, '\\$&')).maybeSingle();
       if (jaExiste) return NextResponse.json({ error: 'Entre na sua conta', codigo: 'CONTA_EXISTENTE' }, { status: 409 });
-      const conta = await garantirContaCliente({ email, nome, telefone, idioma });
+      // login que ja existe so no auth (ex.: pedido sem conta esperando o codigo):
+      // mesma resposta de conta existente (antes: 500 "Erro ao registrar o acidente")
+      let conta: Awaited<ReturnType<typeof garantirContaCliente>>;
+      try {
+        conta = await garantirContaCliente({ email, nome, telefone, idioma });
+      } catch (e) {
+        if (e instanceof ContaSoNoAuth) return NextResponse.json({ error: 'Entre na sua conta', codigo: 'CONTA_EXISTENTE' }, { status: 409 });
+        throw e;
+      }
       clienteId = conta.id;
       contaCriada = conta.criada;
     }

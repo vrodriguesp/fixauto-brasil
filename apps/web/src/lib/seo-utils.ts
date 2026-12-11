@@ -61,6 +61,33 @@ export function capitalizarCidade(cidade: string): string {
     .join(' ');
 }
 
+// Nome da cidade na lingua da pagina (Fable 11/12, item 9): quem busca em russo escreve
+// "автосервис Таллинн", e o cadastro guarda "Tallinn". SO PARA EXIBIR (texto, title, description):
+// URL, filtro (?cidade=) e banco continuam com o valor salvo. Chave = slugCidade (sem acento).
+// nom = nominativo ("Таллинн"), prep = preposicional, para textos com "в ..." ("в Таллинне").
+const CIDADES_NO_IDIOMA: Record<string, Record<string, { nom: string; prep: string }>> = {
+  ru: {
+    tallinn: { nom: 'Таллинн', prep: 'Таллинне' },
+    tartu: { nom: 'Тарту', prep: 'Тарту' },
+    parnu: { nom: 'Пярну', prep: 'Пярну' },
+    narva: { nom: 'Нарва', prep: 'Нарве' },
+    maardu: { nom: 'Маарду', prep: 'Маарду' },
+    saue: { nom: 'Сауэ', prep: 'Сауэ' },
+    loo: { nom: 'Лоо', prep: 'Лоо' },
+    keila: { nom: 'Кейла', prep: 'Кейле' },
+    viljandi: { nom: 'Вильянди', prep: 'Вильянди' },
+    rakvere: { nom: 'Раквере', prep: 'Раквере' },
+    haapsalu: { nom: 'Хаапсалу', prep: 'Хаапсалу' },
+    sillamae: { nom: 'Силламяэ', prep: 'Силламяэ' },
+    'kohtla-jarve': { nom: 'Кохтла-Ярве', prep: 'Кохтла-Ярве' },
+  },
+};
+
+export function cidadeNoIdioma(cidade: string, locale: string, caso: 'nom' | 'prep' = 'nom'): string {
+  const nome = capitalizarCidade(cidade || '');
+  return CIDADES_NO_IDIOMA[locale]?.[slugCidade(nome)]?.[caso] || nome;
+}
+
 // Chave estavel de cidade pra filtro/URL (?cidade=sao-paulo): "São Paulo",
 // "sao paulo" e "SAO PAULO " viram a mesma cidade.
 export function slugCidade(cidade: string): string {

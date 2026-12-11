@@ -897,6 +897,11 @@
         "botao": "Quero ser parceiro"
       }
     },
+    "ctaMeio": {
+      "titulo": "Precisa consertar o carro?",
+      "texto": "Descreva o problema e peça o preço às oficinas.",
+      "botao": "Pedir orçamento"
+    },
     "leiaTambem": "Leia também"
   },
   "tutorialHub": {

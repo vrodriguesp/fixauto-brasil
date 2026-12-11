@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { limitarPorIp } from '@/lib/rate-limit';
 import { contarEtapa } from '@/lib/pedido-sem-conta';
 import { ehRobo } from '@/lib/robo';
+import { FUNIL_GUIA, ETAPAS_GUIA } from '@/lib/guia-cta';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +37,8 @@ const FUNIS: Record<string, string[]> = {
   pedido_app: ETAPAS_PEDIDO,
   // 16/11: chegou ao 2o passo (dados da oficina), tocou "criar" sem a declaracao / sem servico
   cadastro_site: ['abriu', 'edasi_bloqueado', 'passo2', 'declaracao_bloqueada', 'servicos_bloqueado', 'enviado'],
+  // 11/12 (Fable item 2): toque no convite do assunto no meio do guia - cta_<chave>_<idioma> (lib/guia-cta.ts)
+  [FUNIL_GUIA]: ETAPAS_GUIA,
 };
 
 export async function POST(req: NextRequest) {

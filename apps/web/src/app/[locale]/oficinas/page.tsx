@@ -6,7 +6,7 @@ import { Link, rota } from '@/i18n/navigation';
 import { TIPOS_SERVICO } from '@fixauto/shared';
 import StarRating from '@/components/ui/StarRating';
 import StructuredData from '@/components/seo/StructuredData';
-import { capitalizarCidade, hreflangAlternates, slugCidade, imagemCompartilhamento } from '@/lib/seo-utils';
+import { cidadeNoIdioma, hreflangAlternates, slugCidade, imagemCompartilhamento } from '@/lib/seo-utils';
 import { MIN_HISTORICO_SELOS, cidadeRegiao, ordenarEspecialidades } from '@/lib/oficina-publica';
 import { OG_LOCALE, localePrefix as prefixoDoIdioma, type Locale } from '@/i18n/routing';
 import { perfisDeTeste } from '@/lib/oficinas-teste';
@@ -69,22 +69,23 @@ const buscarOficinasAtivas = cache(async (): Promise<OficinaResumo[]> => {
   );
 });
 
-function listarCidades(oficinas: OficinaResumo[]) {
+// nome na lingua da pagina so para exibir (ru: Таллинн); o slug do filtro/URL vem do valor salvo
+function listarCidades(oficinas: OficinaResumo[], locale: string) {
   const porSlug = new Map<string, { slug: string; nome: string; total: number }>();
   for (const o of oficinas) {
     const slug = slugCidade(o.cidade);
     if (!slug) continue;
     const atual = porSlug.get(slug);
     if (atual) atual.total++;
-    else porSlug.set(slug, { slug, nome: capitalizarCidade(o.cidade), total: 1 });
+    else porSlug.set(slug, { slug, nome: cidadeNoIdioma(o.cidade, locale), total: 1 });
   }
   return Array.from(porSlug.values()).sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome));
 }
 
-async function resolverFiltros(searchParams: Promise<SearchParams>) {
+async function resolverFiltros(searchParams: Promise<SearchParams>, locale: string) {
   const sp = await searchParams;
   const oficinas = await buscarOficinasAtivas();
-  const cidades = listarCidades(oficinas);
+  const cidades = listarCidades(oficinas, locale);
 
   const cidadeSlug = slugCidade(primeiro(sp.cidade));
   const cidade = cidades.find((c) => c.slug === cidadeSlug) || null;
@@ -109,7 +110,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'oficinasLista' });
-  const { cidade, servico, filtradas } = await resolverFiltros(searchParams);
+  const { cidade, servico, filtradas } = await resolverFiltros(searchParams, locale);
 
   const title = cidade ? t('metaTitleCidade', { cidade: cidade.nome }) : t('metaTitle');
   const description = cidade ? t('metaDescriptionCidade', { cidade: cidade.nome }) : t('metaDescription');
@@ -150,7 +151,7 @@ export default async function OficinasPage({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'oficinasLista' });
   const tc = await getTranslations({ locale, namespace: 'constants' });
-  const { oficinas, cidades, cidade, servico, filtradas } = await resolverFiltros(searchParams);
+  const { oficinas, cidades, cidade, servico, filtradas } = await resolverFiltros(searchParams, locale);
 
   const filtrando = Boolean(cidade || servico);
   const localePrefix = prefixoDoIdioma(locale);
@@ -280,7 +281,7 @@ export default async function OficinasPage({
                         <div className="min-w-0">
                           <h2 className="font-semibold text-gray-900 truncate">{o.nome_fantasia}</h2>
                           <p className="text-sm text-gray-500 truncate">
-                            {cidadeRegiao(capitalizarCidade(o.cidade), o.estado, locale, o.pais)}
+                            {cidadeRegiao(cidadeNoIdioma(o.cidade, locale), o.estado, locale, o.pais)}
                           </p>
                         </div>
                       </div>

@@ -1205,6 +1205,11 @@
         "botao": "Diventa partner"
       }
     },
+    "ctaMeio": {
+      "titulo": "Devi riparare l'auto?",
+      "texto": "Descrivi il problema e chiedi il prezzo alle officine.",
+      "botao": "Chiedi un preventivo"
+    },
     "leiaTambem": "Leggi anche"
   },
   "tutorialHub": {

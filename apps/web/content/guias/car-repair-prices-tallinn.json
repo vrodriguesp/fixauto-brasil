@@ -3,6 +3,9 @@
   "pais": "EE",
   "publicado": "2026-10-09",
   "atualizado": "2026-11-06",
+  "ctaMeio": {
+    "chave": "precos"
+  },
   "versoes": {
     "et": {
       "slug": "autoremondi-hinnad-tallinnas",
@@ -159,7 +162,12 @@
           "url": "https://ttja.ee/eraklient/tarbija-oigused/tarbija-oigused-ja-kohustused/kaebuse-esitamine"
         }
       ],
-      "cta": "pedido"
+      "cta": "pedido",
+      "ctaMeio": {
+        "titulo": "Tahad teada oma auto remondi hinda?",
+        "texto": "Kirjelda muret ja küsi hinda Tallinna töökodadelt.",
+        "botao": "Küsi hinnapakkumist"
+      }
     },
     "ru": {
       "slug": "ceny-na-remont-avto-v-talline",
@@ -316,7 +324,12 @@
           "url": "https://ttja.ee/eraklient/tarbija-oigused/tarbija-oigused-ja-kohustused/kaebuse-esitamine"
         }
       ],
-      "cta": "pedido"
+      "cta": "pedido",
+      "ctaMeio": {
+        "titulo": "Хотите узнать цену ремонта своей машины?",
+        "texto": "Опишите проблему и запросите цену у автосервисов Таллинна.",
+        "botao": "Узнать цену"
+      }
     }
   }
 }

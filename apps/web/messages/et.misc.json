@@ -1152,7 +1152,7 @@
     "recordAudio": "Lindista häälsõnum"
   },
   "oficinasLista": {
-    "metaTitle": "BipFixi partnertöökojad",
+    "metaTitle": "Autoremonditöökojad Tallinnas: teenused ja hinnapakkumine",
     "metaTitleCidade": "Autoremonditöökojad: {cidade}",
     "metaDescription": "Leia autoremondi-, kere- ja värvitöökojad BipFixis: teenused, aadress ja lahtiolekuajad. Küsi hinnapakkumist veebis ja broneeri aeg.",
     "metaDescriptionCidade": "Autoremondi-, kere- ja värvitöökojad – {cidade}: teenused, aadress ja lahtiolekuajad. Küsi hinnapakkumist veebis BipFixis.",
@@ -1204,6 +1204,11 @@
         "texto": "Saa hinnapäringuid oma piirkonna autojuhtidelt.",
         "botao": "Hakka partneriks"
       }
+    },
+    "ctaMeio": {
+      "titulo": "Vajad autole remonti?",
+      "texto": "Kirjelda muret ja küsi hinda Tallinna töökodadelt.",
+      "botao": "Küsi hinnapakkumist"
     },
     "leiaTambem": "Loe ka"
   },

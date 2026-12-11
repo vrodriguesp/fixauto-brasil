@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import OficinaPerfilClient from './OficinaPerfilClient';
 import { carregarPerfilOficina } from './perfil-dados';
 import { OG_LOCALE, type Locale } from '@/i18n/routing';
-import { capitalizarCidade, hreflangAlternates, imagemCompartilhamento } from '@/lib/seo-utils';
+import { cidadeNoIdioma, hreflangAlternates, imagemCompartilhamento } from '@/lib/seo-utils';
 import { descricaoParaLocale, tipoOficinaTitulo } from '@/lib/oficina-publica';
 
 // Dados da oficina mudam (aprovacao, fotos): sem isto a pagina ficava guardada
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!dados) return { title: t('metaNotFoundTitle') };
 
   const { oficina } = dados;
-  const cidade = capitalizarCidade(oficina.cidade);
+  const cidade = cidadeNoIdioma(oficina.cidade, locale); // ru: Таллинн (so exibicao)
   // title/description pelo tipo da oficina (auditoria 18/11: uma vidraria aparecia como
   // "autoremonditöökoda"); description = a descricao do dono na lingua da pagina, se houver
   const tipo = tipoOficinaTitulo(oficina.especialidades);

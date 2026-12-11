@@ -3,6 +3,10 @@
   "pais": "EE",
   "publicado": "2026-09-29",
   "atualizado": "2026-09-30",
+  "ctaMeio": {
+    "chave": "acidente",
+    "destino": "emergencia"
+  },
   "versoes": {
     "et": {
       "slug": "liiklusonnetus-eestis-mida-teha",
@@ -160,7 +164,12 @@
           "url": "https://www.lkf.ee/sites/default/files/Teade_liiklusonnetusest_2015_A4.pdf"
         }
       ],
-      "cta": "emergencia"
+      "cta": "emergencia",
+      "ctaMeio": {
+        "titulo": "Auto sai avariis kannatada?",
+        "texto": "Registreeri õnnetus ja küsi remondi hinda lähedal asuvatelt töökodadelt.",
+        "botao": "Registreeri õnnetus"
+      }
     },
     "en": {
       "slug": "car-accident-estonia-what-to-do",
@@ -317,7 +326,12 @@
           "url": "https://www.lkf.ee/sites/default/files/Teade_liiklusonnetusest_2015_A4.pdf"
         }
       ],
-      "cta": "emergencia"
+      "cta": "emergencia",
+      "ctaMeio": {
+        "titulo": "Car damaged in an accident?",
+        "texto": "Report the accident and ask repair shops near you for a repair price.",
+        "botao": "Report the accident"
+      }
     },
     "ru": {
       "slug": "dtp-v-estonii-chto-delat",
@@ -475,7 +489,12 @@
           "url": "https://www.lkf.ee/sites/default/files/Teade_liiklusonnetusest_2015_A4.pdf"
         }
       ],
-      "cta": "emergencia"
+      "cta": "emergencia",
+      "ctaMeio": {
+        "titulo": "Машина пострадала в ДТП?",
+        "texto": "Сообщите о ДТП и запросите цену ремонта у автосервисов рядом с вами.",
+        "botao": "Сообщить о ДТП"
+      }
     }
   }
 }

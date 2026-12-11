@@ -3,12 +3,16 @@
   "pais": "EE",
   "publicado": "2026-09-29",
   "atualizado": "2026-10-09",
+  "ctaMeio": {
+    "chave": "pneus",
+    "servico": "pneu"
+  },
   "versoes": {
     "et": {
       "slug": "talverehvid-eestis",
       "titulo": "Talverehvid ja naastrehvid Eestis 2026/27: millal kohustuslikud, millal lubatud ja mis maksab rehvivahetus Tallinnas",
-      "tituloSeo": "Talverehvid kohustuslikud 2026/27: tähtajad, naastrehvid",
-      "descricao": "Talverehvid kohustuslikud 1.12.2026–1.3.2027, naastrehvid 15.10.2026–31.3.2027. 3 mm muster, 3PMSF, trahv kuni 160 €, kasko ja rehvivahetuse hinnad Tallinnas.",
+      "tituloSeo": "Talverehvide kohustus 2026/27: kuupäevad, erandid ja trahv",
+      "descricao": "Talverehvid on kohustuslikud 1.12.2026–1.03.2027. Kas lamellrehv sobib, mis saab kaskost vale rehviga ja millal tuleb naastrehvid alt võtta? Kuupäevad ühes tabelis.",
       "resumo": "Hooajal 2026/27 on talverehvid Eestis kohustuslikud <strong>1. detsembrist 2026 kuni 1. märtsini 2027</strong> ja naastrehve tohib kasutada <strong>15. oktoobrist 2026 kuni 31. märtsini 2027</strong>; talviste tee- ja ilmastikuolude korral erandina 1. oktoobrist kuni 30. aprillini. Talverehvi mustri jääksügavus peab kohustuslikul perioodil olema vähemalt 3 mm ja naastudeta talverehvil peab olema kolme mäetipu ja lumehelbe (3PMSF) märgis. Vale rehvidega sõitmise eest on trahv üldjuhul kuni 160 €, kuid suurem risk on kaskohüvitise vähendamine pärast õnnetust. Nelja rehvi täisvahetus maksab Tallinnas seisuga oktoober 2026 enamasti 55–100 € olenevalt velje suurusest. Reeglid ei ole võrreldes eelmise talvega muutunud.",
       "secoes": [
         {
@@ -211,7 +215,12 @@
           "url": "https://abcabi.ee/hinnakiri/"
         }
       ],
-      "cta": "pedido"
+      "cta": "pedido",
+      "ctaMeio": {
+        "titulo": "Vaja rehve vahetada?",
+        "texto": "Kirjelda, mida vaja on, ja küsi hinda Tallinna töökodadelt.",
+        "botao": "Küsi rehvivahetuse hinda"
+      }
     },
     "en": {
       "slug": "winter-tyres-estonia",
@@ -424,7 +433,12 @@
           "url": "https://abcabi.ee/hinnakiri/"
         }
       ],
-      "cta": "pedido"
+      "cta": "pedido",
+      "ctaMeio": {
+        "titulo": "Need your tyres changed?",
+        "texto": "Say what you need and ask Tallinn repair shops for a price.",
+        "botao": "Ask for a tyre change price"
+      }
     },
     "ru": {
       "slug": "zimnie-shiny-v-estonii",
@@ -637,7 +651,12 @@
           "url": "https://abcabi.ee/hinnakiri/"
         }
       ],
-      "cta": "pedido"
+      "cta": "pedido",
+      "ctaMeio": {
+        "titulo": "Нужно поменять шины?",
+        "texto": "Опишите, что нужно, и запросите цену у автосервисов Таллинна.",
+        "botao": "Узнать цену шиномонтажа"
+      }
     }
   }
 }

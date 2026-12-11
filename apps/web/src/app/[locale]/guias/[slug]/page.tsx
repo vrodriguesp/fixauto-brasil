@@ -7,6 +7,8 @@ import { OG_LOCALE, HREFLANG, hrefNoIdioma, type Locale } from '@/i18n/routing';
 import { localizedUrl, imagemCompartilhamento } from '@/lib/seo-utils';
 import { alternatesDoGuia, caminhoDoGuia, guiaPorSlug, guiasDoIdioma } from '@/lib/guias';
 import { formatDate } from '@/lib/utils';
+import { etapaCtaGuia } from '@/lib/guia-cta';
+import GuiaCtaMeio from '@/components/guias/GuiaCtaMeio';
 
 // Pais pelo nome (e sameAs no Wikidata), nao pelo codigo ISO - schema.org
 // espera o nome do pais em Country.name.
@@ -117,6 +119,16 @@ export default async function GuiaPage({ params }: Params) {
   const cta = v.cta || 'pedido';
   const ctaHref = cta === 'emergencia' ? '/emergencia' : cta === 'parceiro' ? '/seja-parceiro' : rota('/pedido');
 
+  // Convite do assunto depois da 1a parte (Fable 11/12, item 2): texto do guia ou o generico;
+  // o pedido ja abre no tipo certo (?servico=, ?tema= como nos anuncios)
+  const meio = guia.ctaMeio;
+  const meioQuery = Object.fromEntries(Object.entries({ servico: meio?.servico, tema: meio?.tema }).filter(([, x]) => x)) as Record<string, string>;
+  const meioHref = meio?.destino === 'emergencia' ? '/emergencia' : rota('/pedido', undefined, Object.keys(meioQuery).length ? meioQuery : undefined);
+  const meioTextos = v.ctaMeio || { titulo: t('ctaMeio.titulo'), texto: t('ctaMeio.texto'), botao: t('ctaMeio.botao') };
+  const ctaMeio = (
+    <GuiaCtaMeio href={meioHref} etapa={etapaCtaGuia(meio?.chave || 'geral', locale)} {...meioTextos} />
+  );
+
   return (
     <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <StructuredData data={artigo} />
@@ -136,7 +148,7 @@ export default async function GuiaPage({ params }: Params) {
       <p className="text-lg text-gray-700 leading-relaxed mt-6" dangerouslySetInnerHTML={html(v.resumo)} />
 
       <div className="mt-8 text-gray-700 leading-relaxed [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-gray-900 [&_h2]:mt-10 [&_h2]:mb-3 [&_p]:mb-3 [&_li]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_a]:text-primary-600 [&_a:hover]:underline">
-        {v.secoes.map((s) => (
+        {v.secoes.map((s, n) => (
           <section key={s.titulo}>
             <h2>{s.titulo}</h2>
             {s.paragrafos?.map((p, i) => <p key={i} dangerouslySetInnerHTML={html(p)} />)}
@@ -145,6 +157,7 @@ export default async function GuiaPage({ params }: Params) {
                 {s.itens.map((item, i) => <li key={i} dangerouslySetInnerHTML={html(item)} />)}
               </ul>
             )}
+            {n === 0 && ctaMeio}
           </section>
         ))}
 

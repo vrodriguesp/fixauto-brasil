@@ -3,6 +3,11 @@
   "pais": "EE",
   "publicado": "2026-09-29",
   "atualizado": "2026-09-30",
+  "ctaMeio": {
+    "chave": "inspecao",
+    "servico": "mecanica",
+    "tema": "ulevaatus"
+  },
   "versoes": {
     "et": {
       "slug": "tehnoulevaatus-eestis",
@@ -158,7 +163,12 @@
           "url": "https://www.riigiteataja.ee/akt/129062024005"
         }
       ],
-      "cta": "pedido"
+      "cta": "pedido",
+      "ctaMeio": {
+        "titulo": "Ülevaatus ei läinud läbi?",
+        "texto": "Kirjelda, mida ülevaatusel leiti, ja küsi hinda Tallinna töökodadelt.",
+        "botao": "Küsi remondi hinda"
+      }
     },
     "en": {
       "slug": "roadworthiness-inspection-estonia",
@@ -318,7 +328,12 @@
           "url": "https://www.riigiteataja.ee/akt/129062024005"
         }
       ],
-      "cta": "pedido"
+      "cta": "pedido",
+      "ctaMeio": {
+        "titulo": "Failed the inspection?",
+        "texto": "Describe what the inspection found and ask Tallinn repair shops for a price.",
+        "botao": "Ask for a repair price"
+      }
     },
     "ru": {
       "slug": "tehosmotr-v-estonii",
@@ -482,7 +497,12 @@
           "url": "https://www.riigiteataja.ee/akt/129062024005"
         }
       ],
-      "cta": "pedido"
+      "cta": "pedido",
+      "ctaMeio": {
+        "titulo": "Не прошли техосмотр?",
+        "texto": "Опишите, что нашли на техосмотре, и запросите цену у автосервисов Таллинна.",
+        "botao": "Узнать цену ремонта"
+      }
     }
   }
 }

@@ -5,6 +5,21 @@ import { EMAIL_I18N, resolveEmailLocale, fmt, escapeHtml } from './email-i18n';
 import { urlNoIdioma, idiomaDoSite } from './site-url';
 
 /**
+ * O e-mail ja tem login no auth mas ainda sem perfil (ex.: pedido sem conta
+ * aguardando o codigo - o perfil so nasce na confirmacao). Antes virava 500.
+ */
+export class ContaSoNoAuth extends Error {
+  constructor() { super('email ja registrado no auth (sem perfil)'); this.name = 'ContaSoNoAuth'; }
+}
+
+/** createUser recusou porque o e-mail ja existe (codigo do GoTrue; texto como reserva). */
+export function eEmailJaRegistrado(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === 'email_exists' || error.code === 'user_already_exists') return true;
+  return /already (been )?registered|already exists/i.test(error.message || '');
+}
+
+/**
  * Conta de cliente para quem registrou (ou foi citado em) um acidente sem
  * estar logado. Se o e-mail ja tem conta, devolve a existente. Se nao, cria
  * com senha aleatoria que NINGUEM recebe e manda um link de uso unico para a
@@ -32,6 +47,7 @@ export async function garantirContaCliente(p: {
     email_confirm: true,
     user_metadata: { primeiro_login: true },
   });
+  if (eEmailJaRegistrado(error)) throw new ContaSoNoAuth();
   if (error || !auth.user) throw new Error(error?.message || 'Erro ao criar conta');
 
   const id = auth.user.id;

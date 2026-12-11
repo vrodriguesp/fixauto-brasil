@@ -26,6 +26,8 @@ export interface GuiaVersao {
   faq?: { pergunta: string; resposta: string }[];
   fontes?: { nome: string; url: string }[];
   cta?: 'pedido' | 'emergencia' | 'parceiro';
+  // convite do assunto depois da 1a parte (Fable 11/12); sem ele vale o generico (guias.ctaMeio)
+  ctaMeio?: { titulo: string; texto: string; botao: string };
 }
 
 export interface Guia {
@@ -33,6 +35,8 @@ export interface Guia {
   pais?: string; // ISO 3166-1 alpha-2 a que as regras se referem (ex: EE)
   publicado: string; // AAAA-MM-DD
   atualizado: string; // AAAA-MM-DD
+  // convite depois da 1a parte: chave da contagem (lib/guia-cta.ts), destino e ?servico=/?tema= do pedido
+  ctaMeio?: { chave: string; destino?: 'pedido' | 'emergencia'; servico?: string; tema?: string };
   versoes: Partial<Record<Locale, GuiaVersao>>;
 }
 

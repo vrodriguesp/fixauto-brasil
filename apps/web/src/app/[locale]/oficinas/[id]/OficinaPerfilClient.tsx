@@ -9,7 +9,7 @@ import StarRating from '@/components/ui/StarRating';
 import { formatDate, INTL_LOCALE } from '@/lib/utils';
 import { TIPOS_SERVICO } from '@fixauto/shared';
 import StructuredData from '@/components/seo/StructuredData';
-import { generateAutoRepairSchema, generateReviewSchema } from '@/lib/seo-utils';
+import { cidadeNoIdioma, generateAutoRepairSchema, generateReviewSchema } from '@/lib/seo-utils';
 import { countryNameForCode } from '@/lib/currency';
 import {
   cidadeRegiao, complementoVisivel, descricaoParaLocale, formatarEndereco, formatarTelefone,
@@ -47,7 +47,8 @@ export default function OficinaPerfilClient({ dados }: { dados: PerfilOficina })
   const mostrarAvaliacoes = temHistorico && totalAvaliacoes > 0;
   const tierVolume = temHistorico ? TIERS_VOLUME.find((v) => totalServicosConcluidos >= v) : undefined;
 
-  const regiao = cidadeRegiao(oficina.cidade, oficina.estado, locale, oficina.pais);
+  // cidade na lingua da pagina (ru: Таллинн) so no texto; Maps e dados estruturados usam o valor salvo
+  const regiao = cidadeRegiao(cidadeNoIdioma(oficina.cidade, locale), oficina.estado, locale, oficina.pais);
   const endereco = formatarEndereco(oficina.endereco, oficina.pais);
   const complemento = complementoVisivel(oficina.endereco, oficina.complemento);
   const telefone = formatarTelefone(oficina.profile?.telefone, oficina.pais);
