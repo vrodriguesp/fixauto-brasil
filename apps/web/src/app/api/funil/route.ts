@@ -32,7 +32,8 @@ const ETAPAS_PEDIDO = [
   // continua sendo so o toque num cartao; quem chega pre-selecionado e depois troca conta os dois.
   'servico_prefill',
   // 11/12 (dono, proposta 5 de Conversao_agendamento_2026-12-10): saiu do passo do carro com a matricula escrita
-  // (uma vez por pedido) - comparar com 'carro' para a % de pedidos com matricula
+  // (uma vez por pedido) - % de pedidos com matricula = carro_matricula / local (quem saiu do passo do carro;
+  // 'carro' conta a entrada e inclui quem desistiu ali). Conferir com veiculos.placa nos pedidos enviados
   'carro_matricula',
 ];
 const FUNIS: Record<string, string[]> = {

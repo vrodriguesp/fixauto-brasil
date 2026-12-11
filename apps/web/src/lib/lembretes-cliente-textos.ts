@@ -71,7 +71,7 @@ export const TEXTOS_LEMBRETE: Record<EmailLocale, TextosLembrete> = {
     pausa: 'Не хотите больше напоминаний по этой заявке?', pausaLink: 'Остановить напоминания',
     smsVencem: 'BipFix: срок сметы по заявке {numero} скоро истекает: {link}',
     resolveuPergunta: 'Машина уже в порядке?', resolveuNota: 'Ответьте одним нажатием (необязательно) - это поможет нам улучшить сервис:',
-    resolveuOpcoes: { oficina_bipfix: 'Записался в автосервис из BipFix', outra_oficina: 'Поехал в другой автосервис', ainda_nao: 'Ещё нет', so_preco: 'Хотел только узнать цену' },
+    resolveuOpcoes: { oficina_bipfix: 'Уже есть запись в автосервис из BipFix', outra_oficina: 'Ремонт делаю в другом автосервисе', ainda_nao: 'Ещё нет', so_preco: 'Мне нужна была только цена' },
   },
   en: {
     ola: 'Hi {nome},', olaSemNome: 'Hi,',
@@ -123,7 +123,7 @@ export const TEXTOS_LEMBRETE: Record<EmailLocale, TextosLembrete> = {
     pausa: 'Non vuoi altri promemoria per questa richiesta?', pausaLink: 'Ferma i promemoria',
     smsVencem: 'BipFix: il preventivo della richiesta {numero} scade presto. Vedi: {link}',
     resolveuPergunta: 'Hai già sistemato l’auto?', resolveuNota: 'Rispondi con un tocco (facoltativo) - ci aiuta a migliorare il servizio:',
-    resolveuOpcoes: { oficina_bipfix: 'Ho prenotato con un’officina di BipFix', outra_oficina: 'Sono andato in un’altra officina', ainda_nao: 'Non ancora', so_preco: 'Volevo solo sapere il prezzo' },
+    resolveuOpcoes: { oficina_bipfix: 'Ho prenotato con un’officina di BipFix', outra_oficina: 'Ho scelto un’altra officina', ainda_nao: 'Non ancora', so_preco: 'Volevo solo sapere il prezzo' },
   },
   pt: {
     ola: 'Olá, {nome}!', olaSemNome: 'Olá!',

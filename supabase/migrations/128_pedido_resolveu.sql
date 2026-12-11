@@ -14,8 +14,12 @@ CREATE TABLE IF NOT EXISTS pedido_resolveu (
   solicitacao_id uuid PRIMARY KEY REFERENCES solicitacoes(id) ON DELETE CASCADE,
   resposta text NOT NULL CHECK (resposta IN ('oficina_bipfix', 'outra_oficina', 'ainda_nao', 'so_preco')),
   origem text NOT NULL CHECK (origem IN ('email', 'cancelamento')),
+  -- true = gravada pela pagina ao abrir o link do e-mail (o toque foi no e-mail); false = toque na pagina ou no cancelamento
+  automatica boolean NOT NULL DEFAULT false,
   respondido_em timestamptz NOT NULL DEFAULT now()
 );
+-- banco local que recebeu a 1.a versao desta migracao (sem a coluna): acrescenta
+ALTER TABLE pedido_resolveu ADD COLUMN IF NOT EXISTS automatica boolean NOT NULL DEFAULT false;
 -- contagem do admin por periodo
 CREATE INDEX IF NOT EXISTS pedido_resolveu_respondido_idx ON pedido_resolveu (respondido_em);
 -- so o servidor (service role) le e grava: RLS ligada e nenhuma politica para os papeis publicos

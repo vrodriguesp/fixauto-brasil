@@ -1085,6 +1085,7 @@
     "jaEnviadoVer": "View the request",
     "placaRotulo": "Number plate (optional)",
     "placaAjuda": "With the number plate, the repair shop can give the right price faster.",
+    "placaNaoVai": "As it is, it won’t be sent with the request – you can also leave it empty.",
     "listaTitulo": "All common problems",
     "fotosTexto": "A photo helps the workshop give a more accurate price. You can continue without one.",
     "semFotos": "Continue without photos",

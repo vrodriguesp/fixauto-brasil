@@ -1091,6 +1091,7 @@
     "jaEnviadoVer": "Vaata päringut",
     "placaRotulo": "Numbrimärk (soovi korral)",
     "placaAjuda": "Numbrimärgiga annab töökoda täpsema hinna kiiremini.",
+    "placaNaoVai": "Nii seda päringuga ei saadeta – võid välja ka tühjaks jätta.",
     "listaTitulo": "Kõik levinud probleemid",
     "fotosTexto": "Foto aitab töökojal hinda täpsemalt öelda. Võid ka ilma jätkata.",
     "semFotos": "Jätka ilma fotota",

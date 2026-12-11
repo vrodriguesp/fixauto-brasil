@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUserId } from '@/lib/api-auth';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { apagarResolveuDoCancelamento } from '@/lib/resolveu';
 import { ehUuid } from '@/lib/validacao';
 import { notifPedidoReabertoOficina } from '@/lib/notif-i18n';
 import { emTodasAsLinguas } from '@/lib/notif-textos';
@@ -35,6 +36,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     .update({ status: valendo?.length ? 'em_orcamento' : 'aberta', reaberta_em: new Date().toISOString(), cancelada_em: null, motivo_cancelamento: null })
     .eq('id', sol.id).eq('status', 'cancelada').select('status');
   if (!mudou?.length) return NextResponse.json({ error: 'Pedido não pode ser reaberto', codigo: 'PEDIDO_NAO_REABRIVEL' }, { status: 409 });
+  // a resposta "Ja resolveu o carro?" dada ao cancelar deixa de valer (128; revisao Fable N3)
+  await apagarResolveuDoCancelamento(sol.id);
 
   const numero = String(sol.numero ?? '');
   const vistos = new Set<string>();

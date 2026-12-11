@@ -3,6 +3,9 @@
 //  R1 link do e-mail "venceram": /r/<n>?s=<token>&l=et&q=ainda_nao -> 302 -> /ee/et/vastus (token so no fragmento);
 //     abrir grava "ainda_nao" (origem email) e agradece; token sai da barra; trocar para "so_preco" -> a ultima vale (1 linha)
 //  R2 RU: /r/<n>?...&l=ru&q=oficina_bipfix -> /ee/ru/otvet, texto em russo; prints 390 px ET/RU
+//  R1b (revisao Fable M1) verificador de e-mail que roda JavaScript: abre os 4 links em seguida -> a 2.a resposta diferente
+//     apaga a do e-mail e bloqueia as automaticas do token; a pagina mostra as opcoes sem "obrigado"; o TOQUE grava
+//     (automatica=false); UA de robo (HeadlessChrome) nao grava; falha de rede -> opcoes + aviso de erro (N1)
 //  R3 API: token de outro lembrete (vencem) 410; numero trocado 410; resposta desconhecida 410; token desconhecido 410;
 //     q desconhecido no link -> pagina "parar lembretes" de sempre; admin sem login 401/403; anon nao le a tabela (RLS)
 //  P1 pedido sem conta (ET e RU, 390 px): passo do carro com a dica nova da matricula; matricula ERRADA nao trava o Edasi;
@@ -44,6 +47,7 @@ const abrirLink = async (p, url) => {
   await p.goto(destino.toString(), { waitUntil: 'networkidle' });
 };
 const linha = async (solId) => (await admin.from('pedido_resolveu').select('resposta, origem').eq('solicitacao_id', solId)).data || [];
+const auto = async (solId) => (await admin.from('pedido_resolveu').select('automatica').eq('solicitacao_id', solId).maybeSingle()).data?.automatica;
 const contas = []; const sols = [];
 const browser = await chromium.launch({ executablePath: path.join(process.env.LOCALAPPDATA, 'ms-playwright/chromium-1223/chrome-win64/chrome.exe') });
 const ctxNovo = async (locale) => {
@@ -90,15 +94,14 @@ try {
     ok('R1: token fora da barra de endereco', !p.url().includes(A.kV) && !p.url().includes('#'), p.url());
     ok('R1: resposta tocada marcada', (await p.getByTestId('resolveu-ainda_nao').getAttribute('aria-pressed')) === 'true');
     ok('R1: banco: ainda_nao, origem email', JSON.stringify(await linha(A.sol.id)) === JSON.stringify([{ resposta: 'ainda_nao', origem: 'email' }]), await linha(A.sol.id));
+    ok('R1: gravada ao abrir -> automatica=true', (await auto(A.sol.id)) === true);
     const tela = await p.innerText('body');
     ok('R1: 4 respostas em estoniano na tela', Object.values(t.respostas).every((x) => tela.includes(x)), tela.slice(0, 300));
     await p.screenshot({ path: path.join(OUT, 'obrigado_et_390.png'), fullPage: true });
     await p.getByTestId('resolveu-so_preco').click(); await sleep(1500);
     ok('R1: trocar -> a ultima vale (1 linha, so_preco)', JSON.stringify(await linha(A.sol.id)) === JSON.stringify([{ resposta: 'so_preco', origem: 'email' }]), await linha(A.sol.id));
     ok('R1: a nova resposta fica marcada', (await p.getByTestId('resolveu-so_preco').getAttribute('aria-pressed')) === 'true' && (await p.getByTestId('resolveu-ainda_nao').getAttribute('aria-pressed')) === 'false');
-    // o mesmo link de novo (2.o toque no e-mail): idempotente
-    await abrirLink(p, `${SITE}/r/${A.sol.numero}?s=${A.kV}&l=et&q=so_preco`); await sleep(1500);
-    ok('R1: mesmo link 2x -> continua 1 linha', (await linha(A.sol.id)).length === 1);
+    ok('R1: tocada na pagina -> automatica=false', (await auto(A.sol.id)) === false);
     ok('R1: sem erro de JavaScript', erros.length === 0, erros.join(' | '));
     await ctx.close();
   }
@@ -113,6 +116,31 @@ try {
     ok('R2: banco oficina_bipfix', (await linha(B.sol.id))[0]?.resposta === 'oficina_bipfix');
     await p.screenshot({ path: path.join(OUT, 'obrigado_ru_390.png'), fullPage: true });
     await ctx.close();
+  }
+  // ---------- R1b verificador / robo / rede ----------
+  {
+    const C = await pedidoComLembrete('scan', 'et');
+    const ctx = await ctxNovo('et-EE'); let p;
+    // cada link numa aba nova, como o verificador (na mesma aba so o # mudaria e a pagina nao recarrega)
+    for (const q of ['oficina_bipfix', 'outra_oficina', 'ainda_nao', 'so_preco']) { p = await ctx.newPage(); await abrirLink(p, `${SITE}/r/${C.sol.numero}?s=${C.kV}&l=et&q=${q}`); await sleep(900); }
+    ok('R1b: verificador abriu os 4 links -> nenhuma resposta fica gravada', (await linha(C.sol.id)).length === 0, await linha(C.sol.id));
+    ok('R1b: a pagina mostra as opcoes, sem "obrigado"', (await p.getByTestId('resolveu-obrigado').count()) === 0 && (await p.getByTestId('resolveu-ainda_nao').isVisible()));
+    p = await ctx.newPage(); await abrirLink(p, `${SITE}/r/${C.sol.numero}?s=${C.kV}&l=et&q=ainda_nao`); await sleep(1200);
+    ok('R1b: a pessoa abre depois o link -> automatica recusada (token bloqueado), so opcoes', (await linha(C.sol.id)).length === 0 && (await p.getByTestId('resolveu-obrigado').count()) === 0);
+    await p.getByTestId('resolveu-ainda_nao').click(); await sleep(1500);
+    ok('R1b: o toque na pagina grava (automatica=false) e agradece', (await linha(C.sol.id))[0]?.resposta === 'ainda_nao' && (await auto(C.sol.id)) === false && (await p.getByTestId('resolveu-obrigado').isVisible()), await linha(C.sol.id));
+    await p.screenshot({ path: path.join(OUT, 'verificador_et_390.png'), fullPage: true });
+    await ctx.close();
+    // robo pela user-agent
+    const D = await pedidoComLembrete('robo', 'et');
+    const rr = await fetch(`${SITE}/api/resolveu`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-real-ip': ip(), 'user-agent': 'Mozilla/5.0 HeadlessChrome/131.0' }, body: JSON.stringify({ k: D.kV, n: String(D.sol.numero), r: 'ainda_nao', a: 1 }) });
+    ok('R1b: UA de robo -> 200 sem gravar', rr.status === 200 && (await linha(D.sol.id)).length === 0, rr.status);
+    // falha de rede ao abrir: opcoes + erro, nao "link ja nao funciona"
+    const c2 = await ctxNovo('et-EE'); const p2 = await c2.newPage();
+    await p2.route('**/api/resolveu', (r) => r.abort('internetdisconnected'));
+    await abrirLink(p2, `${SITE}/r/${D.sol.numero}?s=${D.kV}&l=et&q=ainda_nao`); await sleep(1200);
+    ok('R1b: sem rede -> opcoes + aviso de erro (nao "invalido")', (await p2.getByTestId('resolveu-invalido').count()) === 0 && (await p2.getByTestId('resolveu-ainda_nao').isVisible()) && (await p2.locator('p[role=alert]').innerText().catch(() => '')) === M.et.resolveuCarro.erro);
+    await c2.close();
   }
   // ---------- R3 API e regras ----------
   {
@@ -162,7 +190,7 @@ try {
     const antes = await funil('carro_matricula');
     // matricula errada: aviso ao lado, mas o Edasi segue (nunca trava o pedido)
     await p.locator('#pedido-placa').fill('12€!');
-    ok(`P1 ${l}: matricula errada -> aviso ao lado do campo`, await p.getByTestId('placa-invalida').isVisible());
+    ok(`P1 ${l}: matricula errada -> aviso ao lado do campo, diz que nao segue no pedido`, await p.getByTestId('placa-invalida').isVisible() && (await p.getByTestId('placa-invalida').innerText()).includes(ps.placaNaoVai));
     await p.getByTestId('passo-carro').getByTestId('edasi').click(); await sleep(800);
     ok(`P1 ${l}: matricula errada NAO trava: foi para o passo do local`, await p.getByTestId('passo-local').isVisible().catch(() => false), await p.locator('.pedido-pagina').getAttribute('data-etapa').catch(() => ''));
     await sleep(800);

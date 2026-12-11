@@ -1082,6 +1082,7 @@
     "jaEnviadoVer": "Ver o pedido",
     "placaRotulo": "Placa (opcional)",
     "placaAjuda": "Com a placa, a oficina dá o preço certo mais rápido.",
+    "placaNaoVai": "Assim ela não segue no pedido – você também pode deixar o campo vazio.",
     "listaTitulo": "Todos os problemas comuns",
     "fotosTexto": "A foto ajuda a oficina a dar um preço mais exato. Você pode continuar sem ela.",
     "semFotos": "Continuar sem foto",

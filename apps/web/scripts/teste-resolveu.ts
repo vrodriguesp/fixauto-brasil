@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {
-  RESPOSTAS_RESOLVEU, ehResposta, lerPedidoResolveu, responderPorToken, linkResolveu, motivoDoCancelamento,
+  RESPOSTAS_RESOLVEU, ehResposta, GuardaAutomatica, JANELA_VERIFICADOR_MS, lerPedidoResolveu, responderPorToken, linkResolveu, motivoDoCancelamento,
   type DepsResolveu, type RespostaResolveu, type OrigemResolveu,
 } from '../src/lib/resolveu-regras';
 import { TEXTOS_LEMBRETE } from '../src/lib/lembretes-cliente-textos';
@@ -30,7 +30,9 @@ confere('ehResposta: nao string', ehResposta(1), false);
 
 // ---------- corpo da rota ----------
 const K = tok();
-confere('corpo: token de 43 car. + numero + resposta', lerPedidoResolveu({ k: K, n: '100123', r: 'so_preco' }), { k: K, n: '100123', r: 'so_preco' });
+confere('corpo: token de 43 car. + numero + resposta', lerPedidoResolveu({ k: K, n: '100123', r: 'so_preco' }), { k: K, n: '100123', r: 'so_preco', a: false });
+confere('corpo: a=1 = gravacao automatica (ao abrir)', lerPedidoResolveu({ k: K, r: 'so_preco', a: 1 })?.a, true);
+confere('corpo: sem a = toque na pagina', lerPedidoResolveu({ k: K, r: 'so_preco' })?.a, false);
 confere('corpo: numero como numero e com lixo -> so digitos', lerPedidoResolveu({ k: K, n: 100123, r: 'ainda_nao' })?.n, '100123');
 confere('corpo: sem resposta = so ver', lerPedidoResolveu({ k: K, n: '1' })?.r, null);
 confere('corpo: resposta vazia = so ver', lerPedidoResolveu({ k: K, r: '' })?.r, null);
@@ -41,17 +43,21 @@ confere('corpo: sem corpo -> invalido', lerPedidoResolveu(null), null);
 confere('corpo: sem numero -> n null', lerPedidoResolveu({ k: K, r: 'so_preco' })?.n, null);
 
 // ---------- decisao da rota com banco falso ----------
-type Linha = { resposta: RespostaResolveu; origem: OrigemResolveu };
+type Linha = { resposta: RespostaResolveu; origem: OrigemResolveu; automatica: boolean };
 function bancoFalso(opts: { gravarFalha?: boolean } = {}) {
+  let relogio = 1_000_000;
   const tokens = new Map<string, { solicitacaoId: string; numero: number; tipo: string }>();
   const tabela = new Map<string, Linha>();
   let gravacoes = 0;
   const deps: DepsResolveu = {
     async pedidoDoToken(k) { const t = tokens.get(k); return t && t.tipo === 'venceram' ? { solicitacaoId: t.solicitacaoId, numero: t.numero } : null; },
     async respostaAtual(id) { return tabela.get(id)?.resposta ?? null; },
-    async gravar(id, resposta, origem) { gravacoes++; if (opts.gravarFalha) return false; tabela.set(id, { resposta, origem }); return true; },
+    async gravar(id, resposta, origem, automatica) { gravacoes++; if (opts.gravarFalha) return false; tabela.set(id, { resposta, origem, automatica }); return true; },
+    async apagarEmail(id) { if (tabela.get(id)?.origem === 'email') tabela.delete(id); },
+    guarda: new GuardaAutomatica(),
+    agora: () => relogio,
   };
-  return { tokens, tabela, deps, gravacoes: () => gravacoes };
+  return { tokens, tabela, deps, gravacoes: () => gravacoes, avancar: (ms: number) => { relogio += ms; } };
 }
 
 (async () => {
@@ -66,13 +72,45 @@ function bancoFalso(opts: { gravarFalha?: boolean } = {}) {
   confere('rota: so ver, sem resposta ainda', await responderPorToken({ k: kV, n: '100123', r: null }, b.deps), { ok: true, numero: '100123', resposta: null });
   confere('rota: so ver nao grava', b.gravacoes(), 0);
   confere('rota: grava "oficina_bipfix"', await responderPorToken({ k: kV, n: '100123', r: 'oficina_bipfix' }, b.deps), { ok: true, numero: '100123', resposta: 'oficina_bipfix' });
-  confere('rota: linha com origem email', b.tabela.get('sol-1'), { resposta: 'oficina_bipfix', origem: 'email' });
+  confere('rota: linha com origem email (toque na pagina = nao automatica)', b.tabela.get('sol-1'), { resposta: 'oficina_bipfix', origem: 'email', automatica: false });
   confere('rota: sem numero na URL tambem grava', (await responderPorToken({ k: kV, n: null, r: 'ainda_nao' }, b.deps)).ok, true);
   await responderPorToken({ k: kV, n: '100123', r: 'so_preco' }, b.deps);
   confere('rota: a ultima resposta vale (1 linha por pedido)', [b.tabela.size, b.tabela.get('sol-1')?.resposta], [1, 'so_preco']);
   await responderPorToken({ k: kV, n: '100123', r: 'so_preco' }, b.deps);
   confere('rota: repetir a mesma resposta e idempotente', [b.tabela.size, b.tabela.get('sol-1')?.resposta], [1, 'so_preco']);
   confere('rota: so ver depois mostra a resposta gravada', await responderPorToken({ k: kV, n: '100123', r: null }, b.deps), { ok: true, numero: '100123', resposta: 'so_preco' });
+
+
+  // ---------- M1: gravacao automatica (ao abrir) e assinatura de verificador ----------
+  {
+    const c = bancoFalso();
+    const k1 = tok(), k2 = tok();
+    c.tokens.set(k1, { solicitacaoId: 'sol-a', numero: 1, tipo: 'venceram' });
+    c.tokens.set(k2, { solicitacaoId: 'sol-b', numero: 2, tipo: 'venceram' });
+    confere('auto: 1.a gravacao ao abrir grava, marcada automatica', [(await responderPorToken({ k: k1, n: '1', r: 'ainda_nao', a: true }, c.deps)), c.tabela.get('sol-a')],
+      [{ ok: true, numero: '1', resposta: 'ainda_nao' }, { resposta: 'ainda_nao', origem: 'email', automatica: true }]);
+    c.avancar(30e3);
+    confere('auto: mesma resposta de novo (2.o toque no mesmo link) continua valendo', (await responderPorToken({ k: k1, n: '1', r: 'ainda_nao', a: true }, c.deps)).ok && c.tabela.get('sol-a')?.resposta === 'ainda_nao', true);
+    c.avancar(30e3);
+    const sus = await responderPorToken({ k: k1, n: '1', r: 'so_preco', a: true }, c.deps);
+    confere('auto: resposta DIFERENTE do mesmo token em minutos -> verificador: recusa e apaga a do e-mail', [sus, c.tabela.has('sol-a')], [{ ok: true, numero: '1', resposta: null, recusadaAuto: true }, false]);
+    for (const r of ['outra_oficina', 'oficina_bipfix'] as const) await responderPorToken({ k: k1, n: '1', r, a: true }, c.deps);
+    confere('auto: depois da assinatura, nenhuma gravacao automatica desse token', c.tabela.has('sol-a'), false);
+    confere('auto: o TOQUE na pagina (sem a) continua gravando', [(await responderPorToken({ k: k1, n: '1', r: 'outra_oficina' }, c.deps)).ok, c.tabela.get('sol-a')], [true, { resposta: 'outra_oficina', origem: 'email', automatica: false }]);
+    c.avancar(JANELA_VERIFICADOR_MS * 2);
+    confere('auto: token bloqueado continua bloqueado depois da janela', (await responderPorToken({ k: k1, n: '1', r: 'ainda_nao', a: true }, c.deps)).ok && c.tabela.get('sol-a')?.resposta === 'outra_oficina', true);
+    // outro token: respostas diferentes FORA da janela = pessoa que mudou de ideia dias depois
+    await responderPorToken({ k: k2, n: '2', r: 'ainda_nao', a: true }, c.deps);
+    c.avancar(JANELA_VERIFICADOR_MS + 1000);
+    confere('auto: resposta diferente depois da janela (outro dia) grava normal', [(await responderPorToken({ k: k2, n: '2', r: 'oficina_bipfix', a: true }, c.deps)).ok, c.tabela.get('sol-b')?.resposta], [true, 'oficina_bipfix']);
+    // a assinatura nao apaga resposta do cancelamento
+    const d = bancoFalso(); const k3 = tok(); d.tokens.set(k3, { solicitacaoId: 'sol-c', numero: 3, tipo: 'venceram' });
+    d.tabela.set('sol-c', { resposta: 'so_preco', origem: 'cancelamento', automatica: false });
+    await responderPorToken({ k: k3, n: '3', r: 'ainda_nao', a: true }, d.deps);
+    d.tabela.set('sol-c', { resposta: 'so_preco', origem: 'cancelamento', automatica: false }); // cancelou depois
+    await responderPorToken({ k: k3, n: '3', r: 'so_preco', a: true }, d.deps);
+    confere('auto: assinatura so apaga a resposta de origem email (a do cancelamento fica)', d.tabela.get('sol-c'), { resposta: 'so_preco', origem: 'cancelamento', automatica: false });
+  }
 
   const bf = bancoFalso({ gravarFalha: true });
   const kF = tok(); bf.tokens.set(kF, { solicitacaoId: 'sol-2', numero: 7, tipo: 'venceram' });

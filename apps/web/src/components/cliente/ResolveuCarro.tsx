@@ -7,6 +7,9 @@ import { RESPOSTAS_RESOLVEU, ehResposta, type RespostaResolveu } from '@/lib/res
 // "Ja resolveu o carro?" (128; bipfix.com/r/<n>?s=<token>&q=<resposta> -> /<idioma>/resolveu#k=&n=&q=). Sem login.
 // O toque na resposta foi no e-mail: a pagina grava essa resposta ao abrir e agradece (1 toque, pedido do dono).
 // As 4 respostas ficam na tela para trocar (a ultima vale). Token invalido: "link ja nao funciona" + Ver pedido.
+// Revisao Fable 11/12 (M1): a gravacao ao abrir vai marcada (a=1); o servidor recusa a de robos e a de verificadores
+// de e-mail (mesmo token gravando respostas diferentes) - entao a pagina so mostra as opcoes e o toque grava (sem a).
+// Falha de rede (N1): mostra as opcoes com o aviso de erro, nao "link ja nao funciona".
 type Estado = 'carregando' | 'gravado' | 'pergunta' | 'invalido';
 
 export default function ResolveuCarro() {
@@ -19,8 +22,8 @@ export default function ResolveuCarro() {
   const [erro, setErro] = useState(false);
   const iniciado = useRef(false);
 
-  const chamar = (k: string, n: string, r: RespostaResolveu | null) => fetch('/api/resolveu', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k, n, r }),
+  const chamar = (k: string, n: string, r: RespostaResolveu | null, auto = false) => fetch('/api/resolveu', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k, n, r, ...(auto ? { a: 1 } : {}) }),
   }).then(async (x) => ({ r: x, d: await x.json().catch(() => ({})) }), () => ({ r: null as Response | null, d: {} as any }));
 
   useEffect(() => {
@@ -36,12 +39,12 @@ export default function ResolveuCarro() {
     window.history.replaceState(null, '', window.location.pathname);
     if (!k) { setEstado('invalido'); return; }
     const r0 = ehResposta(q) ? q : null;
-    chamar(k, n, r0).then(({ r, d }) => {
-      if (!r?.ok) { if (d?.codigo === 'LINK_INVALIDO' || !r) setEstado('invalido'); else { setErro(true); setEstado('pergunta'); } return; }
+    chamar(k, n, r0, !!r0).then(({ r, d }) => {
+      if (!r?.ok) { if (r && d?.codigo === 'LINK_INVALIDO') setEstado('invalido'); else { setErro(true); setEstado('pergunta'); } return; }
       if (d.numero) setNumero(String(d.numero));
       const atual = ehResposta(d.resposta) ? d.resposta : null;
       setResposta(atual);
-      setEstado(r0 ? 'gravado' : 'pergunta');
+      setEstado(r0 && !d.recusadaAuto ? 'gravado' : 'pergunta');
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

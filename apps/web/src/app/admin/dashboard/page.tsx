@@ -7,7 +7,7 @@ import type { PlataformaMetricas } from '@fixauto/shared';
 const ROTULO_RESOLVEU: Record<string, string> = {
   oficina_bipfix: 'marcou com oficina do BipFix', outra_oficina: 'foi a outra oficina', ainda_nao: 'ainda não', so_preco: 'só queria saber o preço',
 };
-type Resolveu = { total: number; porResposta: Record<string, number>; porOrigem: Record<string, number> };
+type Resolveu = { total: number; porResposta: Record<string, number>; porOrigem: Record<string, number>; porTipo?: { automatica: number; tocada: number } };
 
 function LinhaResolveu() {
   const [r, setR] = useState<Resolveu | null>(null);
@@ -22,7 +22,7 @@ function LinhaResolveu() {
       {!r ? '…' : r.total === 0 ? 'nenhuma resposta ainda' : (
         <>
           {Object.entries(ROTULO_RESOLVEU).map(([k, rot]) => `${rot}: ${r.porResposta[k] || 0}`).join(' · ')}
-          <span className="text-slate-400"> ({r.total} pedidos; {r.porOrigem.email || 0} pelo e-mail, {r.porOrigem.cancelamento || 0} no cancelamento)</span>
+          <span className="text-slate-400"> ({r.total} pedidos; {r.porOrigem.email || 0} pelo e-mail ({r.porTipo?.automatica || 0} ao abrir o link, {r.porTipo?.tocada || 0} tocando na página), {r.porOrigem.cancelamento || 0} no cancelamento)</span>
         </>
       )}
     </div>

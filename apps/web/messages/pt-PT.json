@@ -1082,6 +1082,7 @@
     "jaEnviadoVer": "Ver o pedido",
     "placaRotulo": "Matrícula (opcional)",
     "placaAjuda": "Com a matrícula, a oficina dá o preço certo mais depressa.",
+    "placaNaoVai": "Assim não segue no pedido – também pode deixar o campo vazio.",
     "listaTitulo": "Todos os problemas comuns",
     "fotosTexto": "A foto ajuda a oficina a indicar um preço mais exato. Pode continuar sem ela.",
     "semFotos": "Continuar sem foto",

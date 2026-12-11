@@ -760,12 +760,13 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
               <div className="pedido-placa mt-4">
                 <label htmlFor="pedido-placa" className="block text-sm font-medium text-gray-700 mb-1">{t('placaRotulo')}</label>
                 <input id="pedido-placa" className={`input-field ${placaOk ? '' : 'border-red-500 focus:border-red-500 focus:ring-red-500'}`} maxLength={10} aria-invalid={!placaOk} aria-describedby="pedido-placa-ajuda" placeholder={exemploPlaca(locale)} value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} />
-                {!placaOk && <p role="alert" className="mt-1 text-sm text-red-700" data-testid="placa-invalida">{te('PLACA_INVALIDA')}</p>}
+                {!placaOk && <p role="alert" className="mt-1 text-sm text-red-700" data-testid="placa-invalida">{te('PLACA_INVALIDA')} {t('placaNaoVai')}</p>}
               </div>
               {/* no celular esta linha fica sob a dupla ano + placa (grade em globals.css) */}
               <p id="pedido-placa-ajuda" className="pedido-ajuda pedido-placa-ajuda text-xs text-gray-500 mt-1">{t('placaAjuda')}</p>
             </div>
-            {/* funil: saiu do passo do carro COM matricula (uma vez por pedido) - % de pedidos com matricula (proposta 5) */}
+            {/* funil: saiu do passo do carro COM matricula (uma vez por pedido) - % de pedidos com matricula (proposta 5) =
+                carro_matricula / local (quem SAIU do passo; 'carro' conta a entrada e inclui quem desistiu ali - revisao Fable N4) */}
             <Navegar voltar="fotos" ok={carroOk} avancar={() => { if (placaOk && placa.trim()) contarUmaVez('carro_matricula'); setEtapa('local'); }} falta={faltaCarro[0]} campo={faltaCarro[1]} motivo={faltaCarro[2]} />
           </div>
         )}

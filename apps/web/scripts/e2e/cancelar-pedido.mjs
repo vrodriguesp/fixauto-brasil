@@ -107,6 +107,8 @@ try {
     await p.getByTestId('reabrir-pedido-cancelado').click(); await p.waitForTimeout(3500);
     const { data: s2 } = await admin.from('solicitacoes').select('status, motivo_cancelamento, reaberta_em').eq('id', P.sol.id).single();
     ok('2: reabrir volta a "em_orcamento" (os orcamentos voltam)', s2.status === 'em_orcamento' && !s2.motivo_cancelamento && !!s2.reaberta_em, JSON.stringify(s2));
+    const { count: prR } = await admin.from('pedido_resolveu').select('solicitacao_id', { count: 'exact', head: true }).eq('solicitacao_id', P.sol.id);
+    ok('2: reabrir apaga a resposta dada no cancelamento (N3)', prR === 0, prR);
     ok('2: a tela volta a mostrar aceitar nos orcamentos', (await p.innerText('main')).includes(T('clienteOrcamentoDetalhe.acceptAndSchedule')));
     const { data: nr } = await admin.from('notificacoes').select('profile_id').eq('tipo', 'pedido_reaberto').eq('dados->>solicitacao_id', P.sol.id);
     ok('2: oficinas com orcamento avisadas da reabertura', (nr || []).length === 2, JSON.stringify(nr));
