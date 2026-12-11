@@ -67,3 +67,5 @@ ORDER BY o.nome_fantasia, c.evento;
 - `npx tsc --noEmit` limpo; `next build` OK (rotas `/api/oficina-evento` e `/api/admin/oficina-eventos` no build).
 - Lista de oficinas do admin: a tabela já passava da caixa em 1280 px antes desta mudança (1119 px em 958; "Ações" cortado);
   agora a caixa rola de lado.
+
+**DEPLOY 11/12 12:26 Tallinn (10:26 UTC)** - site vazio (ultimo humano 10:08 UTC); backup /root/schema-antes-127-20261211.sql; branch medir-oficinas-1112 @ 25196396 no servidor; migracao 127 ok (com NOTIFY); varredura prod 200 selects, so o falso positivo pedido-datas.ts; build ok + pm2 restart na hora. Pos-deploy: paginas 200, prod-publico TUDO OK, prod-release-2111 TUDO OK, 0 5xx, PM2 sem erro novo, rpc oficina_eventos_totais 200 (service) / 42501 (anon), admin ficha "Ultimos 30 dias" e coluna da lista ok. Pendente: toque real em Ligar pelo dono (celular sem admin).
