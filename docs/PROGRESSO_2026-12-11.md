@@ -31,8 +31,8 @@ Só o site; o app (apps/mobile) não muda.
 - Admin: quadro "Últimos 30 dias" em `/admin/oficinas/[id]` e coluna "30d vis./ligar" na lista (`GET /api/admin/oficina-eventos`,
   só admin, soma no banco).
 
-**Ordem do deploy:** 1) migração 127 no banco (`psql -v ON_ERROR_STOP=1 -1 -f 127_oficina_eventos_contagem.sql`) **antes** do
-restart; 2) build + restart do site. Compatível nos dois sentidos: o site antigo não usa a tabela; o site novo sem a tabela só
+**Ordem do deploy (revisão Fable 11/12: APROVADO COM AJUSTES, ajuste feito):** 0) backup; 1) migração 127 no banco (`psql -v ON_ERROR_STOP=1 -1 -f 127_oficina_eventos_contagem.sql`) **antes** do
+restart - a 127 termina com `NOTIFY pgrst, 'reload schema'` (sem isso o rpc() falha calado e nada conta); 2) varredura de embeds em produção; 3) build + restart do site; 4) conferência: toque real em "Ligar" numa oficina real (aparelho que nunca abriu o admin) + consulta abaixo mostra ver/ligar_* de hoje + quadro no admin; prod-publico.mjs + prod-release-2111.mjs. Compatível nos dois sentidos: o site antigo não usa a tabela; o site novo sem a tabela só
 deixa de contar (rota 200, admin mostra "Sem dados") - testado.
 
 **Relatório de hora em hora** (consulta só de leitura):
