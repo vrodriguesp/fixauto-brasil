@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/utils';
 import type { Oficina, Solicitacao, Orcamento } from '@fixauto/shared';
 import TrocarEmail from '@/components/admin/TrocarEmail';
 import { Presenca, usePresenca } from '@/components/admin/Presenca';
+import EventosOficina from '@/components/admin/EventosOficina';
 
 interface ComissaoResumo {
   individual: { taxa: number | null; ate: string | null; motivo: string | null; vigente: boolean } | null;
@@ -227,6 +228,9 @@ export default function AdminOficinaDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* contador anonimo da pagina publica e do orcamento (dono 11/12; migracao 127) */}
+      <EventosOficina oficinaId={oficina.id} />
 
       {/* Comissao: o que vale hoje e de onde vem (edicao em /admin/comissoes) */}
       <div className="bg-slate-800 rounded-xl border border-slate-700 p-6">

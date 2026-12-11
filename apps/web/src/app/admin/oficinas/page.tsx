@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import type { Oficina } from '@fixauto/shared';
 import { Presenca, usePresenca } from '@/components/admin/Presenca';
+import { useEventosOficinas, somaLigar } from '@/components/admin/EventosOficina';
 
 export default function AdminOficinasPage() {
   const [oficinas, setOficinas] = useState<Oficina[]>([]);
@@ -13,6 +14,8 @@ export default function AdminOficinasPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   // "online agora / visto ha X" do dono de cada oficina (dono 19/11, migracao 101)
   const presenca = usePresenca([], oficinas.map((o) => o.id));
+  // aberturas da pagina publica / toques em Ligar nos ultimos 30 dias (dono 11/12; migracao 127)
+  const eventos = useEventosOficinas(oficinas.map((o) => o.id));
 
   const fetchOficinas = async () => {
     setLoading(true);
@@ -142,6 +145,9 @@ export default function AdminOficinasPage() {
                 <th className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider px-6 py-3">
                   Online
                 </th>
+                <th className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider px-6 py-3" title="Aberturas da página pública / toques em Ligar, últimos 30 dias">
+                  Visitas / Ligar 30d
+                </th>
                 <th className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider px-6 py-3">
                   Ações
                 </th>
@@ -193,6 +199,9 @@ export default function AdminOficinasPage() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <Presenca vistoEm={presenca.oficinas[oficina.id]} />
                   </td>
+                  <td className="px-6 py-4 text-slate-300 text-sm tabular-nums whitespace-nowrap" data-testid="admin-visitas-30d">
+                    {eventos ? `${eventos[oficina.id]?.ver || 0} / ${somaLigar(eventos[oficina.id])}` : '–'}
+                  </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3 text-sm">
                       <Link
@@ -224,7 +233,7 @@ export default function AdminOficinasPage() {
               ))}
               {oficinas.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                  <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
                     Nenhuma oficina encontrada
                   </td>
                 </tr>
