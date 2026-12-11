@@ -178,3 +178,5 @@ filtro (formulario GET com `select name="cidade"`) da propria lista - continua f
 
 **Deploy:** nao feito (aguarda OK). Sem migracao; build + restart. Conferir depois: canonical de
 `/ee/ru/avtoservisy?cidade=tallinn` = `/ee/ru/avtoservisy`, Loo inalterado, sitemap sem `cidade=tallinn`.
+
+**DEPLOY 11/12 19:28 Tallinn (17:28 UTC)** - canonical da lista Tallinn. "Sim" do dono por e-mail 17:57 PC; Fable APROVADO sem ajustes (Documentos/Analises/FABLE_REVISAO_canonical_tallinn_2026-12-11.md). Site vazio (0 requisicoes humanas em 15 min). Branch canonical-tallinn-1112 @ ae1f3bd3; build XMFZ-eqivKdq025tjDhLH + restart. Pos-deploy: sitemap 0 cidade=tallinn e 3 cidade=loo; ?cidade=tallinn (et/en) e ?cidade=TALLINN (ru) com canonical da lista geral e index,follow; com servico = noindex,follow; ?cidade=loo com canonical proprio; lista geral igual; prod-publico TUDO OK; 0 5xx; PM2 sem erro novo.
