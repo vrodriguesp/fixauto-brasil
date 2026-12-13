@@ -148,7 +148,7 @@ function AdminSolicitacoesContent() {
             </thead>
             <tbody className="divide-y divide-slate-700">
               {rows.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-700/50 transition-colors">
+                <tr key={r.id} className="hover:bg-slate-700/50 transition-colors [&>td]:align-top">
                   {/* numero do pedido (o mesmo dos e-mails e do /r/<numero>; dono 19/11) */}
                   <td className="px-6 py-4 whitespace-nowrap">
                     <Link href={`/admin/solicitacoes/${r.id}`} className="text-white font-semibold hover:text-blue-300" data-testid="admin-numero-pedido">{r.numero ?? '—'}</Link>
@@ -163,7 +163,7 @@ function AdminSolicitacoesContent() {
                     {r.veiculo?.placa && <span className="text-slate-500"> · {r.veiculo.placa}</span>}
                   </td>
                   {/* descricao inteira, em varias linhas (dono 13/12: "o admin tenha toda a descricao e nao so um pedaco") */}
-                  <td className="px-6 py-4 text-slate-300 text-sm min-w-[16rem] max-w-md whitespace-pre-line break-words align-top" data-testid="admin-descricao-pedido">
+                  <td className="px-6 py-4 text-slate-300 text-sm min-w-[16rem] max-w-md whitespace-pre-line break-words" data-testid="admin-descricao-pedido">
                     {r.emergencia_id && <span className="text-red-400 font-semibold mr-1">⚡</span>}
                     {cleanDescricao(r.descricao)}
                   </td>
