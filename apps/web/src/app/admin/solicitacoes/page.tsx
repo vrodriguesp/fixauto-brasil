@@ -162,7 +162,8 @@ function AdminSolicitacoesContent() {
                     {r.veiculo ? `${r.veiculo.fipe_marca} ${r.veiculo.fipe_modelo}` : '—'}
                     {r.veiculo?.placa && <span className="text-slate-500"> · {r.veiculo.placa}</span>}
                   </td>
-                  <td className="px-6 py-4 text-slate-300 text-sm max-w-xs truncate">
+                  {/* descricao inteira, em varias linhas (dono 13/12: "o admin tenha toda a descricao e nao so um pedaco") */}
+                  <td className="px-6 py-4 text-slate-300 text-sm min-w-[16rem] max-w-md whitespace-pre-line break-words align-top" data-testid="admin-descricao-pedido">
                     {r.emergencia_id && <span className="text-red-400 font-semibold mr-1">⚡</span>}
                     {cleanDescricao(r.descricao)}
                   </td>
