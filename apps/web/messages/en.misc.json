@@ -1688,6 +1688,7 @@
     "titulo": "Request {numero}",
     "pergunta": "Is your car sorted?",
     "perguntaOpcional": "Is your car sorted? (optional)",
+    "escolhaMotivo": "Choose an answer to cancel the request.",
     "respostas": {
       "oficina_bipfix": "I booked with a BipFix repair shop",
       "outra_oficina": "I went to another repair shop",

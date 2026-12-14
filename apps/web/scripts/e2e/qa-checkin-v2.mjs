@@ -959,6 +959,7 @@ try {
     await ir(pc, `/ee/et/cliente/orcamentos/${sB3.id}`, 3000);
     if (await visivel(pc, 'cancelar-pedido')) {
       await pc.getByTestId('cancelar-pedido').click(); await sleep(400);
+      await pc.getByTestId('resolveu-ainda_nao').click(); await sleep(200); // 14/12: resposta obrigatoria
       await pc.getByTestId('confirmar-cancelar-pedido').click(); await sleep(4000);
     } else ok('B6: botao cancelar visivel', false);
     const agC = await agendaDe(sB3.id);

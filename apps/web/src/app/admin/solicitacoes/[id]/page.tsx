@@ -346,8 +346,45 @@ export default function AdminSolicitacaoDetalhePage() {
       {analiseDano && (
         <div className="bg-slate-800 border border-slate-700 rounded-xl p-4 mb-8">
           <p className="text-slate-400 text-xs uppercase tracking-wide mb-2">Análise de dano por IA</p>
-          <p className="text-white text-sm">{analiseDano.resumo}</p>
-          <p className="text-slate-400 text-xs mt-1">Severidade: {analiseDano.severidade} · Confiança: {analiseDano.confianca ? `${Math.round(analiseDano.confianca * 100)}%` : '—'}</p>
+          <p className="text-white text-sm whitespace-pre-line break-words" data-testid="admin-ia-resumo">{analiseDano.resumo}</p>
+          <p className="text-slate-400 text-xs mt-1">Severidade: {analiseDano.severidade} · Confiança: {analiseDano.confianca ? `${Math.round(analiseDano.confianca * 100)}%` : '—'}{analiseDano.raw_response?.so_texto ? ' · só pelo texto (sem fotos)' : ''}</p>
+          {/* analise inteira no admin (dono 14/12: so aparecia o resumo) */}
+          {(() => {
+            const e = analiseDano.estimativa_custo;
+            const moedaIA = currencyForCountry(solicitacao.pais ?? 'EE');
+            const faixa = (a?: number | null, b?: number | null) =>
+              a == null || b == null ? null : a === b ? formatCurrency(a, moedaIA) : `${formatCurrency(a, moedaIA)} – ${formatCurrency(b, moedaIA)}`;
+            const lista = (v: unknown) => (Array.isArray(v) ? (v.filter((x) => typeof x === 'string' && x.trim()) as string[]) : []);
+            const blocos: [string, string[], string][] = [
+              ['Peças afetadas', lista(analiseDano.pecas_afetadas), 'admin-ia-pecas'],
+              ['Checklist de inspeção', lista(analiseDano.checklist_inspecao), 'admin-ia-checklist'],
+              ['Observações', lista(analiseDano.raw_response?.observacoes), 'admin-ia-observacoes'],
+              ['Perguntas sugeridas ao cliente', lista(analiseDano.raw_response?.perguntas_sugeridas), 'admin-ia-perguntas'],
+            ];
+            return (
+              <>
+                {e && Number(e.max) > 0 && (
+                  <div className="mt-3 text-sm text-slate-200" data-testid="admin-ia-estimativa">
+                    <p><span className="text-slate-400">Estimativa:</span> {faixa(e.min, e.max)}</p>
+                    {faixa(e.pecas_min, e.pecas_max) && <p><span className="text-slate-400">Peças:</span> {faixa(e.pecas_min, e.pecas_max)}</p>}
+                    {faixa(e.mao_obra_min, e.mao_obra_max) && (
+                      <p><span className="text-slate-400">Mão de obra:</span> {faixa(e.mao_obra_min, e.mao_obra_max)}
+                        {e.horas_min != null && e.horas_max != null ? ` · ${e.horas_min === e.horas_max ? e.horas_min : `${e.horas_min}–${e.horas_max}`} h` : ''}</p>
+                    )}
+                  </div>
+                )}
+                {blocos.filter(([, itens]) => itens.length > 0).map(([titulo, itens, id]) => (
+                  <div key={id} className="mt-3" data-testid={id}>
+                    <p className="text-slate-400 text-xs mb-1">{titulo}</p>
+                    <ul className="list-disc pl-5 space-y-0.5 text-sm text-slate-200">
+                      {itens.map((x, k) => <li key={k} className="break-words">{x}</li>)}
+                    </ul>
+                  </div>
+                ))}
+                <p className="text-slate-500 text-[11px] mt-3">Gerada em {formatDateTime(analiseDano.created_at)}{analiseDano.modelo_usado ? ` · ${analiseDano.modelo_usado}` : ''}</p>
+              </>
+            );
+          })()}
         </div>
       )}
 

@@ -1380,6 +1380,7 @@
     "titulo": "Pedido {numero}",
     "pergunta": "Já resolveu o carro?",
     "perguntaOpcional": "Já resolveu o carro? (opcional)",
+    "escolhaMotivo": "Escolha uma resposta para cancelar o pedido.",
     "respostas": {
       "oficina_bipfix": "Marquei com uma oficina do BipFix",
       "outra_oficina": "Fui a outra oficina",

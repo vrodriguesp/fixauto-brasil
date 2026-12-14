@@ -137,11 +137,12 @@ export default function SolicitacaoDetailScreen() {
   // comparar orcamentos (auditoria 10/10, C2): ordem escolhida e os "outros" recolhidos
   const [ordemOrc, setOrdemOrc] = useState<Ordem>('preco');
   const [verOutros, setVerOutros] = useState(false);
-  // cancelar o proprio pedido (dono 09/11): painel na tela, motivo opcional; depois, reabrir
+  // cancelar o proprio pedido (dono 09/11): painel na tela, motivo obrigatorio desde 14/12; depois, reabrir
   const [painelCancelar, setPainelCancelar] = useState(false);
   const [motivoCancelar, setMotivoCancelar] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState(false);
   const [avisoCancelar, setAvisoCancelar] = useState('');
+  const [erroMotivo, setErroMotivo] = useState(false); // 14/12: tentou cancelar sem motivo
   // conversa com a oficina escolhida ja encerrada (servico terminou, sem garantia)
   const [conversaFechada, setConversaFechada] = useState(false);
   // orcamento vencido: "ver outro orcamento ativo" rola ate o cartao dele (079)
@@ -267,6 +268,8 @@ export default function SolicitacaoDetailScreen() {
 
   const cancelarPedido = async () => {
     if (!solicitacao || cancelando) return;
+    // 14/12 (dono): motivo obrigatorio para cancelar
+    if (!motivoCancelar) { setErroMotivo(true); return; }
     setCancelando(true); setAvisoCancelar('');
     try {
       const motivoApi = motivoCancelarParaApi(motivoCancelar); // B01: 'outra_oficina', nao a chave da tela
@@ -629,20 +632,21 @@ export default function SolicitacaoDetailScreen() {
           <View className="bg-white border border-red-200 rounded-xl p-4 mb-6" testID="painel-cancelar">
             <Text className="text-base font-semibold text-gray-900">{t('cancelarPedido.titulo')}</Text>
             <Text className="text-sm text-gray-600 mt-1 mb-3">{t('cancelarPedido.texto')}</Text>
-            <Text className="text-sm font-medium text-gray-700 mb-2">{t('cancelarPedido.motivoTitulo')}</Text>
+            <Text className="text-sm font-medium text-gray-700 mb-2">{t('cancelarPedido.motivoTitulo')} <Text className="text-red-600">*</Text></Text>
             <View className="flex-row flex-wrap gap-2 mb-4">
               {MOTIVOS_CANCELAR_TELA.map((m) => (
-                <Pressable key={m} onPress={() => setMotivoCancelar((x) => (x === m ? null : m))} accessibilityRole="radio" accessibilityState={{ checked: motivoCancelar === m }}
+                <Pressable key={m} onPress={() => { setMotivoCancelar(m); setErroMotivo(false); }} accessibilityRole="radio" accessibilityState={{ checked: motivoCancelar === m }}
                   className={`px-3 py-2 rounded-full border ${motivoCancelar === m ? 'bg-red-50 border-red-400' : 'bg-white border-gray-300'}`}>
                   <Text className={motivoCancelar === m ? 'text-red-800 text-sm font-medium' : 'text-gray-700 text-sm'}>{t(`cancelarPedido.motivo_${m}`)}</Text>
                 </Pressable>
               ))}
             </View>
+            {erroMotivo ? <Text className="text-sm text-red-700 -mt-2 mb-3" accessibilityRole="alert" accessibilityLiveRegion="assertive" testID="erro-motivo-cancelar">{t('cancelarPedido.escolhaMotivo')}</Text> : null}
             <Pressable onPress={cancelarPedido} disabled={cancelando} accessibilityRole="button" className="bg-red-600 rounded-lg py-3 items-center mb-2" testID="confirmar-cancelar-pedido"
           style={{ opacity: (cancelando) ? 0.5 : 1 }}>
               {cancelando ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-semibold">{t('cancelarPedido.confirmar')}</Text>}
             </Pressable>
-            <Pressable onPress={() => { setPainelCancelar(false); setMotivoCancelar(null); }} accessibilityRole="button" className="py-2 items-center">
+            <Pressable onPress={() => { setPainelCancelar(false); setMotivoCancelar(null); setErroMotivo(false); }} accessibilityRole="button" className="py-2 items-center">
               <Text className="text-gray-700 font-medium">{t('common.voltar')}</Text>
             </Pressable>
           </View>

@@ -1688,6 +1688,7 @@
     "titulo": "Richiesta {numero}",
     "pergunta": "Hai già sistemato l’auto?",
     "perguntaOpcional": "Hai già sistemato l’auto? (facoltativo)",
+    "escolhaMotivo": "Scegli una risposta per annullare la richiesta.",
     "respostas": {
       "oficina_bipfix": "Ho prenotato con un’officina di BipFix",
       "outra_oficina": "Ho scelto un’altra officina",

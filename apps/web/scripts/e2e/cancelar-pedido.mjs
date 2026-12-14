@@ -4,9 +4,10 @@
 //    nos orcamentos, o pedido some da lista da oficina;
 //  - "Reabrir pedido" -> volta a em_orcamento com os orcamentos;
 //  - carro ja na oficina (check-in) -> a API recusa (409 CARRO_NA_OFICINA).
-//  - 11/12 (128): o motivo virou "Ja resolveu o carro?" (4 respostas, opcional): "fui a outra oficina" grava
+//  - 14/12: no site a resposta e OBRIGATORIA (a API continua aceitando sem, por causa do app antigo).
+//  - 11/12 (128): o motivo virou "Ja resolveu o carro?" (4 respostas; opcional ate 14/12): "fui a outra oficina" grava
 //    pedido_resolveu (origem cancelamento) e vira o motivo outra_oficina das oficinas; "so queria o preco" grava
-//    sem motivo; sem resposta cancela igual; o app ainda manda { motivo } e continua valendo.
+//    sem motivo; pela API sem resposta cancela igual; o app ainda manda { motivo } e continua valendo.
 //   HOST_LAN=<ip-da-rede> node cancelar-pedido.mjs <.env.local>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -77,9 +78,14 @@ try {
     ok('1: botao "Cancelar pedido" no pedido', (await p.getByTestId('cancelar-pedido').count()) === 1);
     await p.getByTestId('cancelar-pedido').click(); await p.waitForTimeout(500);
     const dlg = await p.getByTestId('confirmar-cancelamento').innerText().catch(() => '');
-    ok('1: confirmacao na tela (sem confirm do navegador), com a pergunta "ja resolveu" e as 4 respostas', dlg.includes(T('clienteOrcamentoDetalhe.cancelamento.titulo')) && dlg.includes(T('resolveuCarro.perguntaOpcional'))
+    ok('1: confirmacao na tela (sem confirm do navegador), com a pergunta "ja resolveu" e as 4 respostas', dlg.includes(T('clienteOrcamentoDetalhe.cancelamento.titulo')) && dlg.includes(T('resolveuCarro.pergunta')) && !dlg.includes(T('resolveuCarro.perguntaOpcional'))
       && ['oficina_bipfix', 'outra_oficina', 'ainda_nao', 'so_preco'].every((r) => dlg.includes(T(`resolveuCarro.respostas.${r}`))), dlg);
     await p.screenshot({ path: path.join(OUT, 'confirmar_390.png'), fullPage: true });
+    // 14/12 (dono): sem resposta nao cancela; aparece o pedido de escolher
+    await p.getByTestId('confirmar-cancelar-pedido').click(); await p.waitForTimeout(800);
+    const avisoSem = await p.getByTestId('confirmar-cancelamento').innerText().catch(() => '');
+    const { data: s0 } = await admin.from('solicitacoes').select('status').eq('id', P.sol.id).single();
+    ok('1: sem resposta -> nao cancela e pede para escolher', avisoSem.includes(T('resolveuCarro.escolhaMotivo')) && s0.status !== 'cancelada', JSON.stringify(s0));
     await p.getByTestId('resolveu-outra_oficina').click();
     await p.getByTestId('confirmar-cancelar-pedido').click(); await p.waitForTimeout(3500);
     ok('1: aviso "pedido cancelado" com "Reabrir pedido"', (await p.getByTestId('pedido-cancelado').count()) === 1 && (await p.getByTestId('reabrir-pedido-cancelado').count()) === 1);

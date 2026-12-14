@@ -1688,6 +1688,7 @@
     "titulo": "Päring {numero}",
     "pergunta": "Kas auto on juba korras?",
     "perguntaOpcional": "Kas auto on juba korras? (soovi korral)",
+    "escolhaMotivo": "Päringu tühistamiseks vali üks vastus.",
     "respostas": {
       "oficina_bipfix": "Broneerisin aja BipFixi töökojas",
       "outra_oficina": "Läksin teise töökotta",
