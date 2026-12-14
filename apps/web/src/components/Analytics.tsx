@@ -15,6 +15,8 @@ const CONSENT_KEY = 'bipfix_cookie_consent';
 // Identificadores publicos (aparecem no HTML de qualquer forma).
 const GOOGLE_ADS_ID = 'AW-18533679702';
 const CONVERSAO_CADASTRO = `${GOOGLE_ADS_ID}/C_ZmCI2j8asdENaExoVF`;
+// Conversao "Pedido enviado" (categoria Richiesta preventivo, criada 14/12; oferta 200 EUR)
+const CONVERSAO_PEDIDO = `${GOOGLE_ADS_ID}/ItHTCNPDtswdENaExoVF`;
 
 type Consent = 'accepted' | 'rejected' | null;
 
@@ -41,8 +43,12 @@ const MERCADO_META = new Set(['et', 'ru', 'en']);
 
 // Pedido enviado (Lead) e cadastro de oficina (CompleteRegistration) para a Meta
 // medir e otimizar os anuncios. So existe fbq depois do "Nõustun"; sem dados da pessoa.
+// 'Lead' tambem dispara a conversao "Pedido enviado" do Google Ads (Consent Mode:
+// sem consentimento vai so o sinal anonimo, como no cadastro).
 export function registrarEventoMeta(evento: 'Lead' | 'CompleteRegistration') {
   window.fbq?.('track', evento);
+  // Pedido enviado: tambem a conversao do Google Ads (todos os pontos que chamam Lead)
+  if (evento === 'Lead') window.gtag?.('event', 'conversion', { send_to: CONVERSAO_PEDIDO });
 }
 
 function aplicarConsentimento(valor: 'accepted' | 'rejected') {

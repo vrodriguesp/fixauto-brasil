@@ -491,7 +491,7 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
       const res = await fetch('/api/pedido-sem-conta', { method: 'POST', body: form }).catch(() => null);
       const d = res ? await res.json().catch(() => ({})) : {};
       if (!res || !res.ok) { setErro(textoErroApi(te, res?.status || 500, d)); return; }
-      if (d.solicitacaoId) { limparRascunho(); router.replace(`/cliente/orcamentos/${d.solicitacaoId}`); return; } // ja estava logado
+      if (d.solicitacaoId) { registrarEventoMeta('Lead'); limparRascunho(); router.replace(`/cliente/orcamentos/${d.solicitacaoId}`); return; } // ja estava logado
       setPendente({ id: d.pendenteId, email: d.email });
       setEsperaReenvio(30); setCodigo(''); setAviso('');
       setEtapa('codigo');
