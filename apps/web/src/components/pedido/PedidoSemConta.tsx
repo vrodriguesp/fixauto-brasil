@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/lib/supabase';
 import { exemploPlaca } from '@/lib/exemplos';
 import { textoErroApi } from '@/lib/erro-api';
+import { compressImage } from '@/lib/image-compress';
 import { rotuloTipoMotorista } from '@/lib/utils';
 import FipeAutocomplete from '@/components/forms/FipeAutocomplete';
 import { registrarEventoMeta } from '@/components/Analytics';
@@ -487,7 +488,9 @@ export default function PedidoSemConta({ servicoInicial = '', tema = '' }: { ser
         tipo, descricao: descricaoFinal(), urgencia: URGENCIA_PADRAO, endereco, latitude: local.lat, longitude: local.lon, pais: local.pais,
         veiculo: { tipo: carro.tipo, marca: carro.marca, modelo: carro.modelo, ano: carro.ano, codigo: carro.codigo || null, placa: placaOk ? placa.trim() || null : null },
       }));
-      for (const f of fotos) form.append('fotos', f.file);
+      // fotos reduzidas no aparelho (lado maior 1600 px, JPEG): envio rapido e abaixo do limite do servidor
+      // uma de cada vez: 6 fotos grandes decodificadas juntas podem derrubar a aba em celulares fracos
+      for (const x of fotos) form.append('fotos', await compressImage(x.file));
       const res = await fetch('/api/pedido-sem-conta', { method: 'POST', body: form }).catch(() => null);
       const d = res ? await res.json().catch(() => ({})) : {};
       if (!res || !res.ok) { setErro(textoErroApi(te, res?.status || 500, d)); return; }

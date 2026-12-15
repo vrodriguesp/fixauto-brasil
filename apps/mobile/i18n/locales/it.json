@@ -517,6 +517,7 @@
     "NAO_AUTENTICADO": "La sessione è scaduta. Accedi di nuovo.",
     "DADOS_INVALIDOS": "Controlla i dati inseriti.",
     "GENERICO": "Qualcosa è andato storto. Riprova tra un momento.",
+    "ENVIO_GRANDE": "Le foto sono troppo grandi per essere inviate insieme. Rimuovi alcune foto o scegline di più piccole (max 6 foto, 10 MB ciascuna) e riprova.",
     "FUNCIONARIO_JA_CADASTRADO": "Questo dipendente è già registrato nella tua officina.",
     "SENHA_CURTA": "La password deve avere almeno 8 caratteri.",
     "TERMOS_OBRIGATORIOS": "Per continuare, accetta i Termini di utilizzo e l'Informativa sulla privacy.",

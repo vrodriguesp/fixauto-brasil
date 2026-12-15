@@ -517,6 +517,7 @@
     "NAO_AUTENTICADO": "A sua sessão expirou. Inicie sessão novamente.",
     "DADOS_INVALIDOS": "Confirme os dados indicados.",
     "GENERICO": "Algo correu mal. Tente novamente dentro de instantes.",
+    "ENVIO_GRANDE": "As fotografias são demasiado grandes para enviar em conjunto. Remova algumas ou escolha fotografias mais pequenas (até 6, com 10 MB cada) e tente novamente.",
     "FUNCIONARIO_JA_CADASTRADO": "Este funcionário já está registado na sua oficina.",
     "SENHA_CURTA": "A palavra-passe tem de ter pelo menos 8 caracteres.",
     "TERMOS_OBRIGATORIOS": "Para continuar, aceite os Termos de Utilização e a Política de Privacidade.",

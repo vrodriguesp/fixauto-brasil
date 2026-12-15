@@ -517,6 +517,7 @@
     "NAO_AUTENTICADO": "Your session has expired. Please sign in again.",
     "DADOS_INVALIDOS": "Please check the details you entered.",
     "GENERICO": "Something went wrong. Please try again in a moment.",
+    "ENVIO_GRANDE": "The photos are too large to send together. Remove some photos or choose smaller ones (up to 6 photos, 10 MB each) and try again.",
     "FUNCIONARIO_JA_CADASTRADO": "This employee is already registered at your shop.",
     "SENHA_CURTA": "Password must be at least 8 characters.",
     "TERMOS_OBRIGATORIOS": "To continue, please accept the Terms of Use and the Privacy Policy.",

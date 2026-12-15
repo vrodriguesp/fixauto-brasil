@@ -740,6 +740,7 @@
     "FOTOS_MAX": "Saad saata kuni 6 fotot.",
     "FOTO_TIPO": "Saada fotod JPG-, PNG- või WebP-vormingus.",
     "FOTO_TAMANHO": "Iga foto võib olla kuni 10 MB.",
+    "ENVIO_GRANDE": "Fotod on koos saatmiseks liiga suured. Eemalda mõni foto või vali väiksemad (kuni 6 fotot, igaüks kuni 10 MB) ja proovi uuesti.",
     "MUITAS_TENTATIVAS": "Liiga palju katseid lühikese aja jooksul. Proovi hiljem uuesti.",
     "SEM_ACESSO": "Sul ei ole sellele juurdepääsu.",
     "NAO_AUTENTICADO": "Sinu seanss aegus. Logi uuesti sisse.",

@@ -517,6 +517,7 @@
     "NAO_AUTENTICADO": "Sinu seanss aegus. Logi uuesti sisse.",
     "DADOS_INVALIDOS": "Kontrolli sisestatud andmeid.",
     "GENERICO": "Midagi läks valesti. Proovi hetke pärast uuesti.",
+    "ENVIO_GRANDE": "Fotod on koos saatmiseks liiga suured. Eemalda mõni foto või vali väiksemad (kuni 6 fotot, igaüks kuni 10 MB) ja proovi uuesti.",
     "FUNCIONARIO_JA_CADASTRADO": "See töötaja on sinu töökojas juba registreeritud.",
     "SENHA_CURTA": "Parool peab olema vähemalt 8 tähemärki.",
     "TERMOS_OBRIGATORIOS": "Jätkamiseks nõustu kasutustingimuste ja privaatsuspoliitikaga.",

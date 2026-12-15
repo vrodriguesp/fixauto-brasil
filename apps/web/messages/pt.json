@@ -731,6 +731,7 @@
     "FOTOS_MAX": "Envie no máximo 6 fotos.",
     "FOTO_TIPO": "Envie fotos em JPG, PNG ou WebP.",
     "FOTO_TAMANHO": "Cada foto pode ter no máximo 10 MB.",
+    "ENVIO_GRANDE": "As fotos são grandes demais para enviar juntas. Remova algumas fotos ou escolha fotos menores (até 6 fotos, 10 MB cada) e tente de novo.",
     "MUITAS_TENTATIVAS": "Muitas tentativas em pouco tempo. Tente de novo mais tarde.",
     "SEM_ACESSO": "Você não tem acesso a isso.",
     "NAO_AUTENTICADO": "Sua sessão expirou. Entre de novo.",

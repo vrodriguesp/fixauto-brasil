@@ -21,6 +21,8 @@ export function mensagemErro(e: unknown): string {
     if (e.status === 429) return i18n.t('erros.MUITAS_TENTATIVAS');
     if (e.status === 401) return i18n.t('erros.NAO_AUTENTICADO');
     if (e.status === 403) return i18n.t('erros.SEM_ACESSO');
+    // 413: o servidor recusou o envio por tamanho (fotos grandes demais juntas)
+    if (e.status === 413) return i18n.t('erros.ENVIO_GRANDE');
     if (e.status === 400) return i18n.t('erros.DADOS_INVALIDOS');
   }
   console.error('[erro]', e);

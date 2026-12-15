@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { exemploPlaca } from '@/lib/exemplos';
+import { compressImage } from '@/lib/image-compress';
 import { useRouter } from '@/i18n/navigation';
 import { mercadoDe } from '@/i18n/routing';
 import { useTranslations, useLocale } from 'next-intl';
@@ -252,7 +253,8 @@ export default function NovaSolicitacaoPage() {
       for (const foto of fotos.slice(0, FOTOS_POR_PEDIDO)) {
         try {
           const form = new FormData();
-          form.append('fotos', foto.file, foto.file.name || 'foto.jpg');
+          const arq = await compressImage(foto.file);
+          form.append('fotos', arq, arq.name || 'foto.jpg');
           form.append('origem', 'criacao');
           const res = await fetch(`/api/solicitacoes/${data.id}/fotos`, { method: 'POST', body: form });
           if (!res.ok) console.error('Upload error:', res.status, (await res.json().catch(() => ({}))).codigo);

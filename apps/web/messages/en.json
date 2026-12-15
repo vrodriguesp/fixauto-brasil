@@ -734,6 +734,7 @@
     "FOTOS_MAX": "You can send up to 6 photos.",
     "FOTO_TIPO": "Please send photos in JPG, PNG or WebP.",
     "FOTO_TAMANHO": "Each photo can be up to 10 MB.",
+    "ENVIO_GRANDE": "The photos are too large to send together. Remove some photos or choose smaller ones (up to 6 photos, 10 MB each) and try again.",
     "MUITAS_TENTATIVAS": "Too many attempts in a short time. Please try again later.",
     "SEM_ACESSO": "You don't have access to this.",
     "NAO_AUTENTICADO": "Your session has expired. Please sign in again.",
